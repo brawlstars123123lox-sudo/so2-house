@@ -647,17 +647,58 @@
       }).join('');
     }
 
+      async function revertMatchStats(matchId) {
+      const { data: m } = await db.from('matches').select('*').eq('id', matchId).single();
+      if (!m || m.status !== 'finished' || !m.winner_id) return;
+
+      const oldWinnerId = Number(m.winner_id);
+      const oldLoserId = Number(m.player1_id) === oldWinnerId ? m.player2_id : m.player1_id;
+
+      const { data: w } = await db.from('players').select('*').eq('tg_id', oldWinnerId).single();
+      const { data: l } = await db.from('players').select('*').eq('tg_id', oldLoserId).single();
+
+      if (w) {
+        const isW1 = Number(m.player1_id) === oldWinnerId;
+        const wk = isW1 ? (m.p1_kills || 0) : (m.p2_kills || 0);
+        const wd = isW1 ? (m.p1_deaths || 0) : (m.p2_deaths || 0);
+        await db.from('players').update({
+          elo: Math.max(0, w.elo - 25),
+          total_kills: Math.max(0, (w.total_kills || 0) - wk),
+          total_deaths: Math.max(0, (w.total_deaths || 0) - wd)
+        }).eq('tg_id', oldWinnerId);
+      }
+
+      if (l) {
+        const isL1 = Number(m.player1_id) === Number(oldLoserId);
+        const lk = isL1 ? (m.p1_kills || 0) : (m.p2_kills || 0);
+        const ld = isL1 ? (m.p1_deaths || 0) : (m.p2_deaths || 0);
+        await db.from('players').update({
+          elo: l.elo + 20,
+          total_kills: Math.max(0, (l.total_kills || 0) - lk),
+          total_deaths: Math.max(0, (l.total_deaths || 0) - ld)
+        }).eq('tg_id', oldLoserId);
+      }
+
+      await db.from('matches').update({ status: 'active', winner_id: null }).eq('id', matchId);
+    }
+
     async function adminForceWin(matchId, winnerId, loserId) {
+      await revertMatchStats(matchId);
       await finishMatch(matchId, winnerId, loserId);
+      alert('✅ Результат матча пересчитан!');
       await loadAdminMatches();
       await init();
     }
 
     async function cancelMatch(matchId) {
+      await revertMatchStats(matchId);
       await db.from('matches').update({ status: 'finished', winner_id: null }).eq('id', matchId);
+      alert('🚫 Матч аннулирован, ELO и K/D возвращены!');
       await loadAdminMatches();
       await checkActiveMatch();
+      await init();
     }
+
 
     async function toggleSearch() {
       const btn = document.getElementById('searchBtn');
