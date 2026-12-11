@@ -149,22 +149,32 @@
         }
       }
     }
-
-       async function init() {
+    async function init() {
       let userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
-      if (!userObj) {
-        await new Promise(r => setTimeout(r, 800));
-        userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
-      }
 
-      if (!userObj) {
-        document.getElementById('username').innerText = 'Открой через Telegram!';
-        document.getElementById('elo').style.display = 'none';
-        document.getElementById('so2Display').innerText = 'Вход через обычный браузер отключен';
-        await loadLeaderboard();
-        return;
+           if (!userObj) {
+        const savedId = localStorage.getItem('so2_pc_id');
+        const savedName = localStorage.getItem('so2_pc_name');
+        if (savedId && savedName) {
+          userObj = { id: Number(savedId), username: savedName.replace('@', ''), first_name: savedName };
+        } else {
+          const manualName = prompt('Telegram ПК не передал профиль. Введи свой @username из Telegram для входа:');
+          if (!manualName || manualName.trim().length < 2) {
+            document.getElementById('username').innerText = 'Открой через телефон!';
+            document.getElementById('elo').style.display = 'none';
+            await loadLeaderboard();
+            return;
+          }
+          const cleanName = manualName.trim().startsWith('@') ? manualName.trim() : '@' + manualName.trim();
+          const { data: existing } = await db.from('players').select('*').ilike('username', cleanName).maybeSingle();
+          const finalId = existing ? existing.tg_id : Math.floor(100000000 + Math.random() * 900000000);
+          localStorage.setItem('so2_pc_id', finalId);
+          localStorage.setItem('so2_pc_name', cleanName);
+          userObj = { id: finalId, username: cleanName.replace('@', ''), first_name: cleanName };
+        }
       }
       const tgUser = userObj;
+
 
 
       const displayName = tgUser.username ? '@' + tgUser.username : tgUser.first_name;
