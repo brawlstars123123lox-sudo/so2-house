@@ -22,29 +22,41 @@
     .btn {
       background-color: var(--tg-theme-button-color, #2563eb);
       color: var(--tg-theme-button-text-color, #ffffff);
-      border: none; border-radius: 12px; padding: 16px; width: 100%; max-width: 400px;
-      font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 10px;
+      border: none; border-radius: 12px; padding: 14px; width: 100%; max-width: 400px;
+      font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 8px;
     }
     .btn.searching { background-color: #dc2626; }
     .btn.win { background-color: #16a34a; }
     .btn.lose { background-color: #dc2626; }
+    .btn.small { padding: 8px 12px; font-size: 13px; width: auto; margin: 4px; }
+    .input-box {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #3f3f46;
+      background: #18181b; color: #fff; font-size: 15px; box-sizing: border-box; margin-bottom: 10px; text-align: center;
+    }
     .match-box { background: #065f46; border: 1px solid #10b981; }
     .dispute-box { background: #7f1d1d; border: 1px solid #ef4444; }
+    .admin-box { background: #311042; border: 1px solid #a855f7; text-align: left; }
     .leader-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 14px; }
   </style>
 </head>
 <body>
 
   <div class="card">
-    <h2 id="username" style="margin: 0;">Игрок</h2>
+    <h2 id="username" style="margin: 0;">Загрузка...</h2>
     <div id="elo" class="elo">1000 ELO</div>
-    <div style="opacity: 0.7; font-size: 14px;">Режим: Дуэль 1 на 1</div>
+    <div id="so2Display" style="opacity: 0.8; font-size: 14px; margin-bottom: 8px;">ID в игре: не указан</div>
+    
+    <div id="idForm" style="display: none; margin-top: 10px;">
+      <input id="so2Input" class="input-box" type="number" placeholder="Введи свой ID из Standoff 2">
+      <button class="btn" onclick="saveSo2Id()">Сохранить игровой ID</button>
+    </div>
   </div>
 
   <div id="matchCard" class="card match-box" style="display: none;">
     <h3 id="matchTitle" style="margin-top: 0;">🔥 Матч найден!</h3>
-    <p id="opponentInfo" style="font-weight: bold; font-size: 18px;"></p>
-    <p style="font-size: 13px; opacity: 0.9;">Создайте лобби 1v1 в Standoff 2. После игры выберите исход:</p>
+    <p id="opponentInfo" style="font-weight: bold; font-size: 18px; margin-bottom: 4px;"></p>
+    <p id="opponentSo2Id" style="font-size: 15px; color: #fde047; margin-top: 0; font-weight: bold;"></p>
+    <p style="font-size: 13px; opacity: 0.9;">Добавь соперника по ID в Standoff 2, сыграй дуэль 1v1 и выбери исход:</p>
     <div id="voteButtons" style="display: flex; gap: 10px; margin-top: 15px;">
       <button class="btn win" onclick="submitResult('win')">🏆 Я победил</button>
       <button class="btn lose" onclick="submitResult('lose')">💀 Я проиграл</button>
@@ -52,7 +64,7 @@
     <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fde047;"></p>
   </div>
 
-  <button id="searchBtn" class="btn" onclick="toggleSearch()">Найти матч (1v1)</button>
+  <button id="searchBtn" class="btn" style="display: none;" onclick="toggleSearch()">Найти матч (1v1)</button>
   <p id="status" style="opacity: 0.7; font-size: 14px; margin-top: 4px;"></p>
 
   <div class="card" style="text-align: left; margin-top: 10px;">
@@ -60,44 +72,108 @@
     <div id="leaderboard">Загрузка топа...</div>
   </div>
 
+  <div id="adminPanel" class="card admin-box" style="display: none;">
+    <h3 style="margin-top: 0; text-align: center; color: #e9d5ff;">👑 Панель админа (Споры)</h3>
+    <div id="disputesList">Нет спорных матчей</div>
+  </div>
   <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) tg.expand();
-
-    const tgUser = tg?.initDataUnsafe?.user || { id: Math.floor(Math.random() * 1000000), first_name: 'Игрок_' + Math.floor(Math.random() * 999) };
-    const displayName = tgUser.username ? '@' + tgUser.username : tgUser.first_name;
-    document.getElementById('username').innerText = displayName;
-
+    const ADMIN_USERNAME = '@Pav3lLDurovv';
     const SUPABASE_URL = 'https://' + 'zordbemzkebskunqxzrr.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_0P2u4lX1cqqrwfVQWFZBPA_Pa6M2kvD';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let currentPlayer = { tg_id: tgUser.id, username: displayName, elo: 1000 };
+    const tg = window.Telegram?.WebApp;
+    if (tg) tg.expand();
+
+    const tgUser = tg?.initDataUnsafe?.user;
+    let currentPlayer = null;
     let activeMatch = null;
     let isSearching = false;
     let pollInterval = null;
 
     async function init() {
-      let { data } = await db.from('players').select('*').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+      if (!tgUser) {
+        document.getElementById('username').innerText = 'Открой через Telegram!';
+        document.getElementById('elo').style.display = 'none';
+        document.getElementById('so2Display').innerText = 'Вход через обычный браузер отключен';
+        await loadLeaderboard();
+        return;
+      }
+
+      const displayName = tgUser.username ? '@' + tgUser.username : tgUser.first_name;
+      document.getElementById('username').innerText = displayName;
+
+      let { data } = await db.from('players').select('*').eq('tg_id', tgUser.id).maybeSingle();
       if (!data) {
-        const res = await db.from('players').insert(currentPlayer).select().single();
+        const res = await db.from('players').insert({ tg_id: tgUser.id, username: displayName, elo: 1000 }).select().single();
         data = res.data;
       }
+
       if (data) {
         currentPlayer = data;
         document.getElementById('elo').innerText = data.elo + ' ELO';
+        if (data.so2_id) {
+          document.getElementById('so2Display').innerText = 'ID в игре: ' + data.so2_id;
+          document.getElementById('idForm').style.display = 'none';
+          document.getElementById('searchBtn').style.display = 'block';
+        } else {
+          document.getElementById('idForm').style.display = 'block';
+          document.getElementById('searchBtn').style.display = 'none';
+        }
+
+        if (displayName.toLowerCase() === ADMIN_USERNAME.toLowerCase()) {
+          document.getElementById('adminPanel').style.display = 'block';
+          await loadDisputes();
+        }
       }
+
       await loadLeaderboard();
       await checkActiveMatch();
+    }
+
+    async function saveSo2Id() {
+      const val = document.getElementById('so2Input').value.trim();
+      if (val.length < 5) return alert('Введи корректный цифровой ID из Standoff 2');
+      await db.from('players').update({ so2_id: val }).eq('tg_id', currentPlayer.tg_id);
+      await init();
     }
 
     async function loadLeaderboard() {
       const { data } = await db.from('players').select('*').order('elo', { ascending: false }).limit(10);
       if (data) {
         document.getElementById('leaderboard').innerHTML = data.map((p, i) => 
-          `<div class="leader-row"><span><b>#${i+1}</b> ${p.username}</span><span style="color:#f59e0b; font-weight:bold;">${p.elo} ELO</span></div>`
+          '<div class="leader-row"><span><b>#' + (i+1) + '</b> ' + p.username + '</span><span style="color:#f59e0b; font-weight:bold;">' + p.elo + ' ELO</span></div>'
         ).join('');
       }
+    }
+
+    async function loadDisputes() {
+      const { data } = await db.from('matches').select('*').eq('status', 'dispute');
+      const box = document.getElementById('disputesList');
+      if (!data || data.length === 0) {
+        box.innerHTML = '<div style="opacity:0.7; font-size:13px; text-align:center;">Спорных матчей сейчас нет</div>';
+        return;
+      }
+      box.innerHTML = data.map(m => 
+        '<div style="background:rgba(0,0,0,0.3); padding:10px; border-radius:10px; margin-bottom:8px; font-size:13px;">' +
+        '<div><b>' + m.player1_name + '</b> vs <b>' + m.player2_name + '</b></div>' +
+        '<div style="margin-top:6px;">' +
+        '<button class="btn win small" onclick="resolveDispute(\'' + m.id + '\', ' + m.player1_id + ', ' + m.player2_id + ')">Победа ' + m.player1_name + '</button>' +
+        '<button class="btn win small" onclick="resolveDispute(\'' + m.id + '\', ' + m.player2_id + ', ' + m.player1_id + ')">Победа ' + m.player2_name + '</button>' +
+        '<button class="btn lose small" onclick="cancelMatch(\'' + m.id + '\')">Отменить</button>' +
+        '</div></div>'
+      ).join('');
+    }
+    async function resolveDispute(matchId, winnerId, loserId) {
+      await finishMatch(matchId, winnerId, loserId);
+      await loadDisputes();
+      await init();
+    }
+
+    async function cancelMatch(matchId) {
+      await db.from('matches').update({ status: 'finished' }).eq('id', matchId);
+      await loadDisputes();
+      await checkActiveMatch();
     }
 
     async function toggleSearch() {
@@ -136,10 +212,12 @@
     }
 
     async function checkActiveMatch() {
+      if (!currentPlayer) return;
+      const filterStr = 'player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + currentPlayer.tg_id;
       const { data: match } = await db.from('matches')
         .select('*')
         .in('status', ['active', 'dispute'])
-        .or(`player1_id.eq.${currentPlayer.tg_id},player2_id.eq.${currentPlayer.tg_id}`)
+        .or(filterStr)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -153,15 +231,20 @@
         card.style.display = 'block';
         const isP1 = match.player1_id === currentPlayer.tg_id;
         const oppName = isP1 ? match.player2_name : match.player1_name;
+        const oppId = isP1 ? match.player2_id : match.player1_id;
+
         document.getElementById('opponentInfo').innerText = 'Соперник: ' + oppName;
+        const { data: oppData } = await db.from('players').select('so2_id').eq('tg_id', oppId).maybeSingle();
+        document.getElementById('opponentSo2Id').innerText = 'ID в Standoff 2: ' + (oppData?.so2_id || 'не указан');
 
         const myVote = isP1 ? match.p1_vote : match.p2_vote;
         if (match.status === 'dispute') {
           card.className = 'card dispute-box';
           document.getElementById('matchTitle').innerText = '⚠️ Спорный матч!';
           document.getElementById('voteButtons').style.display = 'none';
-          document.getElementById('voteStatus').innerText = 'Оба игрока нажали «Я победил». Матч передан модератору.';
+          document.getElementById('voteStatus').innerText = 'Оба нажали «Я победил». Ожидайте решения админа.';
           clearInterval(pollInterval);
+          if (currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) await loadDisputes();
         } else if (myVote) {
           document.getElementById('voteButtons').style.display = 'none';
           document.getElementById('voteStatus').innerText = 'Ваш голос учтен. Ждем подтверждения соперника...';
@@ -183,7 +266,6 @@
       if (!activeMatch) return;
       const isP1 = activeMatch.player1_id === currentPlayer.tg_id;
       const updateField = isP1 ? { p1_vote: result } : { p2_vote: result };
-
       const { data: updated } = await db.from('matches').update(updateField).eq('id', activeMatch.id).select().single();
       
       if (updated && updated.p1_vote && updated.p2_vote) {
