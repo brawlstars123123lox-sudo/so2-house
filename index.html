@@ -701,31 +701,56 @@
     }
 
 
+     let searchStartTime = 0;
+
+    function getAllowedEloSpread() {
+      const waitSec = Math.floor((Date.now() - searchStartTime) / 1000);
+      if (waitSec < 20) return 200;
+      if (waitSec < 45) return 400;
+      return 700;
+    }
+
     async function toggleSearch() {
       const btn = document.getElementById('searchBtn');
       const status = document.getElementById('status');
       isSearching = !isSearching;
 
       if (isSearching) {
+        searchStartTime = Date.now();
         btn.innerText = 'Отменить поиск';
         btn.classList.add('searching');
-        status.innerText = 'Поиск соперника в сети...';
         await findOrJoinQueue();
-        pollInterval = setInterval(checkActiveMatch, 3000);
+        pollInterval = setInterval(async () => {
+          if (isSearching) await findOrJoinQueue();
+          await checkActiveMatch();
+        }, 3000);
       } else {
         btn.innerText = 'Найти матч 1v1';
         btn.classList.remove('searching');
         status.innerText = '';
         clearInterval(pollInterval);
+        pollInterval = null;
         await db.from('queue').delete().eq('tg_id', currentPlayer.tg_id);
       }
     }
 
     async function findOrJoinQueue() {
-      const { data: opponents } = await db.from('queue').select('*').neq('tg_id', currentPlayer.tg_id);
+      const spread = getAllowedEloSpread();
+      const minElo = Math.max(0, currentPlayer.elo - spread);
+      const maxElo = currentPlayer.elo + spread;
+      document.getElementById('status').innerText = 'Поиск соперника (' + minElo + ' – ' + maxElo + ' ELO)...';
+
+      const { data: opponents } = await db.from('queue')
+        .select('*')
+        .neq('tg_id', currentPlayer.tg_id)
+        .gte('elo', minElo)
+        .lte('elo', maxElo);
+
       const cooldownAgo = new Date(Date.now() - COOLDOWN_HOURS * 60 * 60 * 1000).toISOString();
 
       if (opponents && opponents.length > 0) {
+        opponents.sort((a, b) => Math.abs(a.elo - currentPlayer.elo) - Math.abs(b.elo - currentPlayer.elo));
+
         for (const opp of opponents) {
           const pairFilter = 'and(player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + opp.tg_id + '),and(player1_id.eq.' + opp.tg_id + ',player2_id.eq.' + currentPlayer.tg_id + ')';
           const { data: recent } = await db.from('matches')
@@ -736,6 +761,7 @@
 
           if (!recent || recent.length === 0) {
             await db.from('queue').delete().eq('tg_id', opp.tg_id);
+            await db.from('queue').delete().eq('tg_id', currentPlayer.tg_id);
             await db.from('matches').insert({
               player1_id: opp.tg_id, player1_name: opp.username,
               player2_id: currentPlayer.tg_id, player2_name: currentPlayer.username,
@@ -748,6 +774,7 @@
       }
       await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
     }
+
     async function banMap(mapName) {
       if (!activeMatch || activeMatch.picked_map) return;
       const banned = activeMatch.banned_maps || [];
