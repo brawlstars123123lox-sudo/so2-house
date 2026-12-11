@@ -94,6 +94,17 @@
     }
     .nav-btn.active { background: rgba(255, 85, 0, 0.16); color: #ff6b22; border: 1px solid rgba(255, 85, 0, 0.45); }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+        .chat-box { background: #121418; border: 1px solid #2b2f3a; border-radius: 14px; padding: 10px; margin: 12px 0; text-align: left; }
+    .chat-messages { height: 135px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; margin-bottom: 8px; }
+    .msg-item { max-width: 82%; padding: 7px 11px; border-radius: 12px; font-size: 13px; line-height: 1.35; word-wrap: break-word; }
+    .msg-mine { align-self: flex-end; background: linear-gradient(135deg, #ff5500, #d94800); color: #fff; border-bottom-right-radius: 3px; }
+    .msg-opp { align-self: flex-start; background: #242832; color: #f4f4f5; border-bottom-left-radius: 3px; }
+    .msg-author { font-size: 10px; opacity: 0.75; margin-bottom: 2px; font-weight: 700; }
+    .chat-input-row { display: flex; gap: 6px; }
+    .chat-input { flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid #383c47; background: #1a1d24; color: #fff; font-size: 13px; }
+    .chat-input:focus { outline: none; border-color: #ff5500; }
+    .chat-send { background: #ff5500; color: #fff; border: none; border-radius: 10px; padding: 0 14px; font-weight: 800; font-size: 14px; cursor: pointer; }
+
   </style>
 </head>
 <body>
@@ -164,6 +175,17 @@
           </div>
         </div>
         <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fbbf24; font-weight: 700;"></p>
+              <div class="chat-box">
+        <div style="font-size: 11px; color: #a1a1aa; text-transform: uppercase; font-weight: 800; margin-bottom: 6px;">💬 Чат лобби</div>
+        <div id="chatMessages" class="chat-messages">
+          <div style="opacity:0.5; font-size:12px; text-align:center; margin-top:45px;">Напиши сопернику первым...</div>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" class="chat-input" type="text" maxlength="200" placeholder="Сообщение..." onkeydown="if(event.key==='Enter') sendChatMsg()">
+          <button class="chat-send" onclick="sendChatMsg()">➤</button>
+        </div>
+      </div>
+
       </div>
     </div>
 
@@ -907,6 +929,59 @@
     }
 
     init();
+        let lastChatCount = -1;
+
+    async function loadChatMessages() {
+      if (!activeMatch) return;
+      const { data } = await db.from('match_messages')
+        .select('*')
+        .eq('match_id', activeMatch.id)
+        .order('created_at', { ascending: true })
+        .limit(50);
+
+      if (!data) return;
+      const box = document.getElementById('chatMessages');
+      if (data.length === 0) {
+        if (lastChatCount !== 0) {
+          box.innerHTML = '<div style="opacity:0.5; font-size:12px; text-align:center; margin-top:45px;">Напиши сопернику первым...</div>';
+          lastChatCount = 0;
+        }
+        return;
+      }
+
+      if (data.length !== lastChatCount) {
+        lastChatCount = data.length;
+        box.innerHTML = data.map(m => {
+          const isMine = Number(m.sender_id) === Number(currentPlayer.tg_id);
+          const safeText = m.text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          return '<div class="msg-item ' + (isMine ? 'msg-mine' : 'msg-opp') + '">' +
+            (!isMine ? '<div class="msg-author">' + m.sender_name + '</div>' : '') +
+            '<div>' + safeText + '</div></div>';
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    async function sendChatMsg() {
+      if (!activeMatch || !currentPlayer) return;
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+
+      await db.from('match_messages').insert({
+        match_id: activeMatch.id,
+        sender_id: currentPlayer.tg_id,
+        sender_name: currentPlayer.username,
+        text: txt
+      });
+      await loadChatMessages();
+    }
+
+    setInterval(() => {
+      if (activeMatch) loadChatMessages();
+    }, 2000);
+
   </script>
 </body>
 </html>
