@@ -305,9 +305,15 @@
           document.getElementById('voteStatus').innerText = 'Оба нажали «Я победил». Ожидайте решения админа.';
           clearInterval(pollInterval);
           if (currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) await loadDisputes();
-        } else if (myVote) {
+            } else if (myVote) {
           document.getElementById('voteButtons').style.display = 'none';
           document.getElementById('voteStatus').innerText = 'Ваш голос учтен. Ждем подтверждения соперника...';
+        } else {
+          card.className = 'card match-box';
+          document.getElementById('matchTitle').innerText = '🔥 Матч найден!';
+          document.getElementById('voteButtons').style.display = 'flex';
+          document.getElementById('voteStatus').innerText = '';
+        }
         }
         if (!pollInterval) pollInterval = setInterval(checkActiveMatch, 3000);
       } else if (activeMatch) {
