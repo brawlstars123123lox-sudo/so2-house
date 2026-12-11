@@ -93,7 +93,7 @@
     const tg = window.Telegram?.WebApp;
     if (tg) tg.expand();
 
-    const tgUser = tg?.initDataUnsafe?.user;
+   
     let currentPlayer = null;
     let activeMatch = null;
     let isSearching = false;
@@ -150,14 +150,22 @@
       }
     }
 
-    async function init() {
-      if (!tgUser) {
+       async function init() {
+      let userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
+      if (!userObj) {
+        await new Promise(r => setTimeout(r, 800));
+        userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
+      }
+
+      if (!userObj) {
         document.getElementById('username').innerText = 'Открой через Telegram!';
         document.getElementById('elo').style.display = 'none';
         document.getElementById('so2Display').innerText = 'Вход через обычный браузер отключен';
         await loadLeaderboard();
         return;
       }
+      const tgUser = userObj;
+
 
       const displayName = tgUser.username ? '@' + tgUser.username : tgUser.first_name;
       document.getElementById('username').innerText = displayName;
