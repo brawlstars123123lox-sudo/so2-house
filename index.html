@@ -68,9 +68,10 @@
     .btn.tg-dm { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); padding: 11px; font-size: 13px; }
     .btn.small { padding: 8px 12px; font-size: 12px; width: auto; margin: 4px; border-radius: 10px; }
     .input-box {
-      width: 100%; padding: 13px; border-radius: 12px; border: 1px solid #383c47;
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #383c47;
       background: #121316; color: #fff; font-size: 15px; margin-bottom: 10px; text-align: center;
     }
+    .input-box:focus { outline: none; border-color: #ff5500; }
     .match-box { background: linear-gradient(145deg, #1b2421, #141918); border: 1px solid #ff5500; box-shadow: 0 12px 32px rgba(255, 85, 0, 0.18); }
     .dispute-box { background: linear-gradient(145deg, #2a1618, #1a1112); border: 1px solid #ef4444; }
     .admin-box { background: linear-gradient(145deg, #211829, #16121b); border: 1px solid #a855f7; text-align: left; }
@@ -125,7 +126,11 @@
         <button id="dmOppBtn" class="btn tg-dm" onclick="openOppDm()">💬 Написать в ЛС</button>
       </div>
 
-      <p style="font-size: 12px; color: #a1a1aa; margin-bottom: 10px;">Добавь соперника в Standoff 2, сыграй 1v1 и выбери исход:</p>
+      <div id="kdInputs" style="display: flex; gap: 10px; margin-bottom: 6px;">
+        <input id="myKillsInput" class="input-box" type="number" min="0" max="50" placeholder="Убийства (K)">
+        <input id="myDeathsInput" class="input-box" type="number" min="0" max="50" placeholder="Смерти (D)">
+      </div>
+
       <div id="voteButtons" style="display: flex; gap: 10px;">
         <button class="btn win" onclick="submitResult('win')">🏆 Победа</button>
         <button class="btn lose" onclick="submitResult('lose')">💀 Поражение</button>
@@ -165,8 +170,8 @@
           <div class="stat-lbl">Винрейт</div>
         </div>
         <div class="stat-cell">
-          <div id="statKd" class="stat-val" style="color:#ff7733;">1.00</div>
-          <div class="stat-lbl">Расч. K/D</div>
+          <div id="statKd" class="stat-val" style="color:#ff7733;">0.00</div>
+          <div class="stat-lbl" id="statKdSub">K/D (0 / 0)</div>
         </div>
         <div class="stat-cell">
           <div id="statStreak" class="stat-val">0 🔥</div>
@@ -319,7 +324,7 @@
 
       let { data } = await db.from('players').select('*').eq('tg_id', tgUser.id).maybeSingle();
       if (!data) {
-        const res = await db.from('players').insert({ tg_id: tgUser.id, username: displayName, elo: 1000 }).select().single();
+        const res = await db.from('players').insert({ tg_id: tgUser.id, username: displayName, elo: 1000, total_kills: 0, total_deaths: 0 }).select().single();
         data = res.data;
       }
 
@@ -349,12 +354,21 @@
 
     async function loadProfileStats() {
       if (!currentPlayer) return;
+      const { data: fresh } = await db.from('players').select('*').eq('tg_id', currentPlayer.tg_id).single();
+      if (fresh) currentPlayer = fresh;
+
       document.getElementById('profName').innerText = currentPlayer.username;
       document.getElementById('profElo').innerText = currentPlayer.elo + ' ELO';
       applyLevelBadge(document.getElementById('profLvl'), currentPlayer.elo);
 
       const lvlInfo = getLevelData(currentPlayer.elo);
       document.getElementById('nextLvlElo').innerText = lvlInfo.next ? (lvlInfo.next - currentPlayer.elo) + ' ELO' : 'Макс. уровень';
+
+      const k = currentPlayer.total_kills || 0;
+      const d = currentPlayer.total_deaths || 0;
+      const realKd = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
+      document.getElementById('statKd').innerText = realKd;
+      document.getElementById('statKdSub').innerText = 'K/D (' + k + ' / ' + d + ')';
 
       const filterStr = 'player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + currentPlayer.tg_id;
       const { data: matches } = await db.from('matches')
@@ -368,9 +382,7 @@
       const list = matches || [];
       const total = list.length;
       const wins = list.filter(m => m.winner_id === currentPlayer.tg_id).length;
-      const losses = total - wins;
       const winrate = total > 0 ? Math.round((wins / total) * 100) : 0;
-      const kd = total > 0 ? ((wins * 1.25 + losses * 0.78) / total).toFixed(2) : '1.00';
 
       let streak = 0;
       for (const m of list) {
@@ -380,7 +392,6 @@
 
       document.getElementById('statMatches').innerText = total;
       document.getElementById('statWinrate').innerText = winrate + '%';
-      document.getElementById('statKd').innerText = kd;
       document.getElementById('statStreak').innerText = streak + ' 🔥';
 
       const histBox = document.getElementById('matchHistory');
@@ -388,17 +399,19 @@
         histBox.innerHTML = '<div style="opacity:0.6; font-size:13px; text-align:center;">Сыграй первый матч, чтобы появилась статистика</div>';
       } else {
         histBox.innerHTML = list.slice(0, 10).map(m => {
+          const isP1 = m.player1_id === currentPlayer.tg_id;
           const isWin = m.winner_id === currentPlayer.tg_id;
-          const opp = m.player1_id === currentPlayer.tg_id ? m.player2_name : m.player1_name;
+          const opp = isP1 ? m.player2_name : m.player1_name;
+          const myK = isP1 ? (m.p1_kills ?? '-') : (m.p2_kills ?? '-');
+          const myD = isP1 ? (m.p1_deaths ?? '-') : (m.p2_deaths ?? '-');
           return '<div class="hist-row">' +
-            '<span>' + (isWin ? '<span class="badge-w">W</span>' : '<span class="badge-l">L</span>') + ' vs <b>' + opp + '</b></span>' +
+            '<span>' + (isWin ? '<span class="badge-w">W</span>' : '<span class="badge-l">L</span>') + ' vs <b>' + opp + '</b> <span style="color:#a1a1aa; font-size:12px;">(' + myK + '/' + myD + ')</span></span>' +
             '<span style="font-weight:800; color:' + (isWin ? '#4ade80' : '#f87171') + ';">' + (isWin ? '+25 ELO' : '-20 ELO') + '</span></div>';
         }).join('');
       }
 
       renderEloChart(list.slice(0, 10).reverse(), currentPlayer.elo);
     }
-
     function renderEloChart(chronologicalMatches, currentElo) {
       const box = document.getElementById('eloChartBox');
       let points = [currentElo];
@@ -428,6 +441,7 @@
         '<polyline fill="none" stroke="#ff5500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + coords.join(' ') + '"/>' +
         dotsHtml + '</svg>';
     }
+
     async function saveSo2Id() {
       const val = document.getElementById('so2Input').value.trim();
       if (val.length < 5) return alert('Введи корректный цифровой ID из Standoff 2');
@@ -468,7 +482,6 @@
         '</div></div>'
       ).join('');
     }
-
     async function resolveDispute(matchId, winnerId, loserId) {
       await finishMatch(matchId, winnerId, loserId);
       await loadDisputes();
@@ -527,6 +540,7 @@
       }
       await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
     }
+
     function updateMatchTimer(match) {
       const timerEl = document.getElementById('matchTimer');
       if (!match || match.status === 'dispute') {
@@ -559,7 +573,6 @@
       }
       await checkActiveMatch();
     }
-
     async function checkActiveMatch() {
       if (!currentPlayer) return;
       const filterStr = 'player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + currentPlayer.tg_id;
@@ -594,15 +607,18 @@
         if (match.status === 'dispute') {
           card.className = 'card dispute-box';
           document.getElementById('matchTitle').innerText = '⚠️ Спорный матч';
+          document.getElementById('kdInputs').style.display = 'none';
           document.getElementById('voteButtons').style.display = 'none';
           document.getElementById('voteStatus').innerText = 'Оба нажали «Победа». Ожидайте решения админа.';
           if (currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) await loadDisputes();
         } else if (myVote) {
+          document.getElementById('kdInputs').style.display = 'none';
           document.getElementById('voteButtons').style.display = 'none';
           document.getElementById('voteStatus').innerText = 'Голос учтен. Ждем соперника (или конца таймера)...';
         } else {
           card.className = 'card match-box';
           document.getElementById('matchTitle').innerText = '🔥 Матч найден';
+          document.getElementById('kdInputs').style.display = 'flex';
           document.getElementById('voteButtons').style.display = 'flex';
           document.getElementById('voteStatus').innerText = '';
         }
@@ -623,8 +639,17 @@
 
     async function submitResult(result) {
       if (!activeMatch) return;
+      const kVal = parseInt(document.getElementById('myKillsInput').value, 10);
+      const dVal = parseInt(document.getElementById('myDeathsInput').value, 10);
+      if (isNaN(kVal) || isNaN(dVal) || kVal < 0 || dVal < 0) {
+        return alert('Введи свои убийства и смерти за этот матч!');
+      }
+
       const isP1 = activeMatch.player1_id === currentPlayer.tg_id;
-      const updateField = isP1 ? { p1_vote: result } : { p2_vote: result };
+      const updateField = isP1
+        ? { p1_vote: result, p1_kills: kVal, p1_deaths: dVal }
+        : { p2_vote: result, p2_kills: kVal, p2_deaths: dVal };
+
       const { data: updated } = await db.from('matches').update(updateField).eq('id', activeMatch.id).select().single();
       
       if (updated && updated.p1_vote && updated.p2_vote) {
@@ -640,10 +665,32 @@
     }
 
     async function finishMatch(matchId, winnerId, loserId) {
-      const { data: w } = await db.from('players').select('elo').eq('tg_id', winnerId).single();
-      const { data: l } = await db.from('players').select('elo').eq('tg_id', loserId).single();
-      if (w) await db.from('players').update({ elo: w.elo + 25 }).eq('tg_id', winnerId);
-      if (l) await db.from('players').update({ elo: Math.max(0, l.elo - 20) }).eq('tg_id', loserId);
+      const { data: m } = await db.from('matches').select('*').eq('id', matchId).single();
+      const { data: w } = await db.from('players').select('*').eq('tg_id', winnerId).single();
+      const { data: l } = await db.from('players').select('*').eq('tg_id', loserId).single();
+
+      if (w && m) {
+        const isW1 = m.player1_id === winnerId;
+        const wk = isW1 ? (m.p1_kills || 0) : (m.p2_kills || 0);
+        const wd = isW1 ? (m.p1_deaths || 0) : (m.p2_deaths || 0);
+        await db.from('players').update({
+          elo: w.elo + 25,
+          total_kills: (w.total_kills || 0) + wk,
+          total_deaths: (w.total_deaths || 0) + wd
+        }).eq('tg_id', winnerId);
+      }
+
+      if (l && m) {
+        const isL1 = m.player1_id === loserId;
+        const lk = isL1 ? (m.p1_kills || 0) : (m.p2_kills || 0);
+        const ld = isL1 ? (m.p1_deaths || 0) : (m.p2_deaths || 0);
+        await db.from('players').update({
+          elo: Math.max(0, l.elo - 20),
+          total_kills: (l.total_kills || 0) + lk,
+          total_deaths: (l.total_deaths || 0) + ld
+        }).eq('tg_id', loserId);
+      }
+
       await db.from('matches').update({ status: 'finished', winner_id: winnerId }).eq('id', matchId);
     }
 
