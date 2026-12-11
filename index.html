@@ -377,7 +377,7 @@
           document.getElementById('matchTitle').innerText = '⚠️ Спорный матч!';
           document.getElementById('voteButtons').style.display = 'none';
           document.getElementById('voteStatus').innerText = 'Оба нажали «Я победил». Ожидайте решения админа.';
-          clearInterval(pollInterval);
+          
           if (currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) await loadDisputes();
         } else if (myVote) {
           document.getElementById('voteButtons').style.display = 'none';
