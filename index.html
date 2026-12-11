@@ -314,7 +314,6 @@
           document.getElementById('voteButtons').style.display = 'flex';
           document.getElementById('voteStatus').innerText = '';
         }
-        }
         if (!pollInterval) pollInterval = setInterval(checkActiveMatch, 3000);
       } else if (activeMatch) {
         clearInterval(pollInterval);
