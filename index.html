@@ -813,21 +813,31 @@
       await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
     }
 
+    let isBanningMap = false;
+
     async function banMap(mapName) {
-      if (!activeMatch || activeMatch.picked_map) return;
-      const banned = activeMatch.banned_maps || [];
-      if (banned.includes(mapName)) return;
+      if (!activeMatch || activeMatch.picked_map || isBanningMap) return;
+      isBanningMap = true;
+      try {
+        const { data: freshMatch } = await db.from('matches').select('*').eq('id', activeMatch.id).single();
+        if (!freshMatch || freshMatch.picked_map) return;
 
-      const isP1 = activeMatch.player1_id === currentPlayer.tg_id;
-      const isP1Turn = banned.length % 2 === 0;
-      if ((isP1 && !isP1Turn) || (!isP1 && isP1Turn)) return;
+        const banned = freshMatch.banned_maps || [];
+        if (banned.includes(mapName)) return;
 
-      const newBanned = [...banned, mapName];
-      const remaining = MAP_POOL.filter(m => !newBanned.includes(m));
-      const picked = remaining.length === 1 ? remaining[0] : null;
+        const isP1 = freshMatch.player1_id === currentPlayer.tg_id;
+        const isP1Turn = banned.length % 2 === 0;
+        if ((isP1 && !isP1Turn) || (!isP1 && isP1Turn)) return;
 
-      await db.from('matches').update({ banned_maps: newBanned, picked_map: picked }).eq('id', activeMatch.id);
-      await checkActiveMatch();
+        const newBanned = [...banned, mapName];
+        const remaining = MAP_POOL.filter(m => !newBanned.includes(m));
+        const picked = remaining.length === 1 ? remaining[0] : null;
+
+        await db.from('matches').update({ banned_maps: newBanned, picked_map: picked }).eq('id', freshMatch.id);
+        await checkActiveMatch();
+      } finally {
+        isBanningMap = false;
+      }
     }
 
     function renderVeto(match) {
@@ -945,18 +955,24 @@
           document.getElementById('voteStatus').innerText = '';
         }
         if (!pollInterval) pollInterval = setInterval(checkActiveMatch, 3000);
-      } else if (activeMatch) {
+           } else if (activeMatch) {
         clearInterval(pollInterval);
         clearInterval(timerInterval);
         pollInterval = null;
         timerInterval = null;
         activeMatch = null;
+        lastChatCount = -1;
+        document.getElementById('myKillsInput').value = '';
+        document.getElementById('myDeathsInput').value = '';
+        document.getElementById('screenFile').value = '';
+        document.getElementById('fileLabelText').innerText = '📸 Прикрепить скрин финала (обязательно)';
         document.getElementById('matchCard').style.display = 'none';
         document.getElementById('searchBtn').style.display = 'block';
         document.getElementById('searchBtn').innerText = 'Найти матч 1v1';
         document.getElementById('searchBtn').classList.remove('searching');
         await init();
       }
+
     }
 
     async function submitResult(result) {
