@@ -12,7 +12,7 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: radial-gradient(circle at top, #1f2229 0%, #111215 100%);
       color: #f4f4f5;
-      margin: 0; padding: 18px; display: flex; flex-direction: column; align-items: center;
+      margin: 0; padding: 18px 18px 85px 18px; display: flex; flex-direction: column; align-items: center;
       min-height: 100vh;
     }
     .card {
@@ -26,7 +26,7 @@
     .profile-header { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
     .lvl-badge {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 30px; height: 30px; border-radius: 50%; font-weight: 900; font-size: 14px;
+      width: 32px; height: 32px; border-radius: 50%; font-weight: 900; font-size: 14px;
       border: 2px solid #ff5500; color: #ff5500; background: rgba(255, 85, 0, 0.12);
       box-shadow: 0 0 12px rgba(255, 85, 0, 0.35);
     }
@@ -51,15 +51,10 @@
       box-shadow: 0 6px 20px rgba(255, 85, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
     }
-    .btn:hover { filter: brightness(1.06); }
-    .btn:active {
-      transform: scale(0.96) translateY(2px);
-      box-shadow: 0 2px 8px rgba(255, 85, 0, 0.25);
-    }
+    .btn:active { transform: scale(0.96) translateY(2px); box-shadow: 0 2px 8px rgba(255, 85, 0, 0.25); }
     .btn.searching {
       background: linear-gradient(135deg, #3f3f46 0%, #27272a 100%);
       border: 1px solid #ff5500; color: #ff6b22;
-      box-shadow: 0 0 18px rgba(255, 85, 0, 0.25);
       animation: pulseSearch 1.8s infinite;
     }
     @keyframes pulseSearch {
@@ -67,103 +62,133 @@
       70% { box-shadow: 0 0 0 10px rgba(255, 85, 0, 0); }
       100% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0); }
     }
-    .btn.win {
-      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
-    }
-    .btn.lose {
-      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
-    }
-    .btn.copy {
-      background: linear-gradient(135deg, #2d3139 0%, #22252b 100%);
-      border: 1px solid #3f4450; padding: 11px; font-size: 13px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-    }
-    .btn.tg-dm {
-      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-      padding: 11px; font-size: 13px;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
-    }
+    .btn.win { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35); }
+    .btn.lose { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35); }
+    .btn.copy { background: linear-gradient(135deg, #2d3139 0%, #22252b 100%); border: 1px solid #3f4450; padding: 11px; font-size: 13px; }
+    .btn.tg-dm { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); padding: 11px; font-size: 13px; }
     .btn.small { padding: 8px 12px; font-size: 12px; width: auto; margin: 4px; border-radius: 10px; }
     .input-box {
       width: 100%; padding: 13px; border-radius: 12px; border: 1px solid #383c47;
       background: #121316; color: #fff; font-size: 15px; margin-bottom: 10px; text-align: center;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .input-box:focus { outline: none; border-color: #ff5500; box-shadow: 0 0 12px rgba(255, 85, 0, 0.25); }
-    .match-box {
-      background: linear-gradient(145deg, #1b2421, #141918);
-      border: 1px solid #ff5500;
-      box-shadow: 0 12px 32px rgba(255, 85, 0, 0.18);
+    .match-box { background: linear-gradient(145deg, #1b2421, #141918); border: 1px solid #ff5500; box-shadow: 0 12px 32px rgba(255, 85, 0, 0.18); }
+    .dispute-box { background: linear-gradient(145deg, #2a1618, #1a1112); border: 1px solid #ef4444; }
+    .admin-box { background: linear-gradient(145deg, #211829, #16121b); border: 1px solid #a855f7; text-align: left; }
+    .leader-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 14px; }
+    .timer-badge { background: rgba(255, 85, 0, 0.15); border: 1px solid rgba(255, 85, 0, 0.4); padding: 6px 14px; border-radius: 20px; display: inline-block; font-weight: 800; color: #ff7733; margin-bottom: 12px; font-size: 13px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+    .stat-cell { background: #141519; border: 1px solid #282b33; border-radius: 14px; padding: 12px; text-align: center; }
+    .stat-val { font-size: 20px; font-weight: 900; color: #fff; }
+    .stat-lbl { font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 4px; }
+    .chart-wrap { background: #131418; border: 1px solid #282b33; border-radius: 14px; padding: 12px; margin-top: 14px; }
+    .hist-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+    .badge-w { background: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #16a34a; padding: 2px 8px; border-radius: 6px; font-weight: 900; font-size: 11px; }
+    .badge-l { background: rgba(220, 38, 38, 0.2); color: #f87171; border: 1px solid #dc2626; padding: 2px 8px; border-radius: 6px; font-weight: 900; font-size: 11px; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+      background: rgba(20, 22, 27, 0.95); backdrop-filter: blur(12px);
+      border-top: 1px solid #2b2e36; display: flex; justify-content: center; gap: 12px; padding: 8px 16px; z-index: 100;
     }
-    .dispute-box {
-      background: linear-gradient(145deg, #2a1618, #1a1112);
-      border: 1px solid #ef4444;
-      box-shadow: 0 12px 32px rgba(239, 68, 68, 0.22);
+    .nav-btn {
+      flex: 1; max-width: 195px; border: none; border-radius: 12px; background: transparent;
+      color: #a1a1aa; font-weight: 800; font-size: 13px; text-transform: uppercase; cursor: pointer;
+      transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .admin-box {
-      background: linear-gradient(145deg, #211829, #16121b);
-      border: 1px solid #a855f7; text-align: left;
-    }
-    .leader-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 14px;
-    }
-    .leader-row:last-child { border-bottom: none; }
-    .timer-badge {
-      background: rgba(255, 85, 0, 0.15); border: 1px solid rgba(255, 85, 0, 0.4);
-      padding: 6px 14px; border-radius: 20px; display: inline-block;
-      font-weight: 800; color: #ff7733; margin-bottom: 12px; font-size: 13px;
-    }
+    .nav-btn.active { background: rgba(255, 85, 0, 0.16); color: #ff6b22; border: 1px solid rgba(255, 85, 0, 0.45); }
   </style>
 </head>
 <body>
 
-  <div class="card">
-    <div class="profile-header">
-      <div id="myLvl" class="lvl-badge">3</div>
-      <h2 id="username" style="margin: 0; font-size: 20px; font-weight: 800;">Загрузка...</h2>
+  <div id="tabPlay" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+    <div class="card">
+      <div class="profile-header">
+        <div id="myLvl" class="lvl-badge">3</div>
+        <h2 id="username" style="margin: 0; font-size: 20px; font-weight: 800;">Загрузка...</h2>
+      </div>
+      <div id="elo" class="elo">1000 ELO</div>
+      <div id="so2Display" class="id-pill" onclick="copyMyId()">ID в игре: не указан</div>
+      
+      <div id="idForm" style="display: none; margin-top: 14px;">
+        <input id="so2Input" class="input-box" type="number" placeholder="Введи свой ID из Standoff 2">
+        <button class="btn" onclick="saveSo2Id()">Сохранить игровой ID</button>
+      </div>
     </div>
-    <div id="elo" class="elo">1000 ELO</div>
-    <div id="so2Display" class="id-pill" onclick="copyMyId()">ID в игре: не указан</div>
-    
-    <div id="idForm" style="display: none; margin-top: 14px;">
-      <input id="so2Input" class="input-box" type="number" placeholder="Введи свой ID из Standoff 2">
-      <button class="btn" onclick="saveSo2Id()">Сохранить игровой ID</button>
+
+    <div id="matchCard" class="card match-box" style="display: none;">
+      <h3 id="matchTitle" style="margin-top: 0; margin-bottom: 8px; color: #ff6b22; text-transform: uppercase;">🔥 Матч найден</h3>
+      <div id="matchTimer" class="timer-badge">⏳ Осталось: 30:00</div>
+      <p id="opponentInfo" style="font-weight: 800; font-size: 19px; margin: 4px 0;"></p>
+      <p id="opponentSo2Id" style="font-size: 14px; color: #fbbf24; margin-top: 0; margin-bottom: 14px; font-weight: 700;"></p>
+      
+      <div style="display: flex; gap: 10px; margin-bottom: 14px;">
+        <button id="copyOppBtn" class="btn copy" onclick="copyOppId()">📋 Копировать ID</button>
+        <button id="dmOppBtn" class="btn tg-dm" onclick="openOppDm()">💬 Написать в ЛС</button>
+      </div>
+
+      <p style="font-size: 12px; color: #a1a1aa; margin-bottom: 10px;">Добавь соперника в Standoff 2, сыграй 1v1 и выбери исход:</p>
+      <div id="voteButtons" style="display: flex; gap: 10px;">
+        <button class="btn win" onclick="submitResult('win')">🏆 Победа</button>
+        <button class="btn lose" onclick="submitResult('lose')">💀 Поражение</button>
+      </div>
+      <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fbbf24; font-weight: 600;"></p>
+    </div>
+
+    <button id="searchBtn" class="btn" style="display: none;" onclick="toggleSearch()">Найти матч 1v1</button>
+    <p id="status" style="color: #ff7733; font-size: 13px; font-weight: 600; margin-top: 4px;"></p>
+
+    <div class="card" style="text-align: left; margin-top: 8px;">
+      <h3 style="margin-top: 0; margin-bottom: 12px; text-align: center; font-size: 16px; text-transform: uppercase; color: #e4e4e7;">🏆 Топ-10 Лиги</h3>
+      <div id="leaderboard">Загрузка топа...</div>
+    </div>
+
+    <div id="adminPanel" class="card admin-box" style="display: none;">
+      <h3 style="margin-top: 0; text-align: center; color: #e9d5ff; font-size: 15px;">👑 Панель админа (Споры)</h3>
+      <div id="disputesList">Нет спорных матчей</div>
+    </div>
+  </div>
+  <div id="tabProfile" style="width: 100%; display: none; flex-direction: column; align-items: center;">
+    <div class="card">
+      <div class="profile-header">
+        <div id="profLvl" class="lvl-badge">3</div>
+        <h2 id="profName" style="margin: 0; font-size: 20px; font-weight: 800;">Игрок</h2>
+      </div>
+      <div id="profElo" class="elo">1000 ELO</div>
+      <div style="font-size: 12px; color: #a1a1aa;">До следующего уровня: <b id="nextLvlElo" style="color:#fff;">101 ELO</b></div>
+
+      <div class="stats-grid">
+        <div class="stat-cell">
+          <div id="statMatches" class="stat-val">0</div>
+          <div class="stat-lbl">Матчей</div>
+        </div>
+        <div class="stat-cell">
+          <div id="statWinrate" class="stat-val" style="color:#4ade80;">0%</div>
+          <div class="stat-lbl">Винрейт</div>
+        </div>
+        <div class="stat-cell">
+          <div id="statKd" class="stat-val" style="color:#ff7733;">1.00</div>
+          <div class="stat-lbl">Расч. K/D</div>
+        </div>
+        <div class="stat-cell">
+          <div id="statStreak" class="stat-val">0 🔥</div>
+          <div class="stat-lbl">Серия побед</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <div style="font-size: 12px; color: #a1a1aa; text-transform: uppercase; font-weight: 700; margin-bottom: 8px; text-align: left;">📈 График ELO (последние игры)</div>
+        <div id="eloChartBox" style="width: 100%; height: 110px;"></div>
+      </div>
+    </div>
+
+    <div class="card" style="text-align: left;">
+      <h3 style="margin-top: 0; margin-bottom: 10px; text-align: center; font-size: 15px; text-transform: uppercase; color: #e4e4e7;">📜 История матчей</h3>
+      <div id="matchHistory">Пока нет сыгранных матчей</div>
     </div>
   </div>
 
-  <div id="matchCard" class="card match-box" style="display: none;">
-    <h3 id="matchTitle" style="margin-top: 0; margin-bottom: 8px; color: #ff6b22; text-transform: uppercase; letter-spacing: 0.5px;">🔥 Матч найден</h3>
-    <div id="matchTimer" class="timer-badge">⏳ Осталось: 30:00</div>
-    <p id="opponentInfo" style="font-weight: 800; font-size: 19px; margin: 4px 0;"></p>
-    <p id="opponentSo2Id" style="font-size: 14px; color: #fbbf24; margin-top: 0; margin-bottom: 14px; font-weight: 700;"></p>
-    
-    <div style="display: flex; gap: 10px; margin-bottom: 14px;">
-      <button id="copyOppBtn" class="btn copy" onclick="copyOppId()">📋 Копировать ID</button>
-      <button id="dmOppBtn" class="btn tg-dm" onclick="openOppDm()">💬 Написать в ЛС</button>
-    </div>
-
-    <p style="font-size: 12px; color: #a1a1aa; margin-bottom: 10px;">Добавь соперника в Standoff 2, сыграй 1v1 и выбери исход до конца таймера:</p>
-    <div id="voteButtons" style="display: flex; gap: 10px;">
-      <button class="btn win" onclick="submitResult('win')">🏆 Победа</button>
-      <button class="btn lose" onclick="submitResult('lose')">💀 Поражение</button>
-    </div>
-    <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fbbf24; font-weight: 600;"></p>
-  </div>
-
-  <button id="searchBtn" class="btn" style="display: none;" onclick="toggleSearch()">Найти матч 1v1</button>
-  <p id="status" style="color: #ff7733; font-size: 13px; font-weight: 600; margin-top: 4px;"></p>
-
-  <div class="card" style="text-align: left; margin-top: 8px;">
-    <h3 style="margin-top: 0; margin-bottom: 12px; text-align: center; font-size: 16px; text-transform: uppercase; letter-spacing: 0.8px; color: #e4e4e7;">🏆 Топ-10 Лиги</h3>
-    <div id="leaderboard">Загрузка топа...</div>
-  </div>
-
-  <div id="adminPanel" class="card admin-box" style="display: none;">
-    <h3 style="margin-top: 0; text-align: center; color: #e9d5ff; font-size: 15px;">👑 Панель админа (Споры)</h3>
-    <div id="disputesList">Нет спорных матчей</div>
+  <div class="bottom-nav">
+    <button id="navPlay" class="nav-btn active" onclick="switchTab('play')">⚔️ Играть</button>
+    <button id="navProfile" class="nav-btn" onclick="switchTab('profile')">📊 Профиль</button>
   </div>
   <script>
     const ADMIN_USERNAME = '@Pav3lLDurovv';
@@ -186,17 +211,25 @@
     let currentOppUsername = '';
     let currentOppTgId = null;
 
+    function switchTab(tab) {
+      document.getElementById('tabPlay').style.display = tab === 'play' ? 'flex' : 'none';
+      document.getElementById('tabProfile').style.display = tab === 'profile' ? 'flex' : 'none';
+      document.getElementById('navPlay').classList.toggle('active', tab === 'play');
+      document.getElementById('navProfile').classList.toggle('active', tab === 'profile');
+      if (tab === 'profile') loadProfileStats();
+    }
+
     function getLevelData(elo) {
-      if (elo >= 2001) return { lvl: 10, color: '#ef4444' };
-      if (elo >= 1851) return { lvl: 9, color: '#f97316' };
-      if (elo >= 1701) return { lvl: 8, color: '#f97316' };
-      if (elo >= 1551) return { lvl: 7, color: '#eab308' };
-      if (elo >= 1401) return { lvl: 6, color: '#eab308' };
-      if (elo >= 1251) return { lvl: 5, color: '#eab308' };
-      if (elo >= 1101) return { lvl: 4, color: '#eab308' };
-      if (elo >= 951) return { lvl: 3, color: '#22c55e' };
-      if (elo >= 801) return { lvl: 2, color: '#22c55e' };
-      return { lvl: 1, color: '#a1a1aa' };
+      if (elo >= 2001) return { lvl: 10, color: '#ef4444', next: null };
+      if (elo >= 1851) return { lvl: 9, color: '#f97316', next: 2001 };
+      if (elo >= 1701) return { lvl: 8, color: '#f97316', next: 1851 };
+      if (elo >= 1551) return { lvl: 7, color: '#eab308', next: 1701 };
+      if (elo >= 1401) return { lvl: 6, color: '#eab308', next: 1551 };
+      if (elo >= 1251) return { lvl: 5, color: '#eab308', next: 1401 };
+      if (elo >= 1101) return { lvl: 4, color: '#eab308', next: 1251 };
+      if (elo >= 951) return { lvl: 3, color: '#22c55e', next: 1101 };
+      if (elo >= 801) return { lvl: 2, color: '#22c55e', next: 951 };
+      return { lvl: 1, color: '#a1a1aa', next: 801 };
     }
 
     function applyLevelBadge(el, elo) {
@@ -314,13 +347,92 @@
       await checkActiveMatch();
     }
 
+    async function loadProfileStats() {
+      if (!currentPlayer) return;
+      document.getElementById('profName').innerText = currentPlayer.username;
+      document.getElementById('profElo').innerText = currentPlayer.elo + ' ELO';
+      applyLevelBadge(document.getElementById('profLvl'), currentPlayer.elo);
+
+      const lvlInfo = getLevelData(currentPlayer.elo);
+      document.getElementById('nextLvlElo').innerText = lvlInfo.next ? (lvlInfo.next - currentPlayer.elo) + ' ELO' : 'Макс. уровень';
+
+      const filterStr = 'player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + currentPlayer.tg_id;
+      const { data: matches } = await db.from('matches')
+        .select('*')
+        .eq('status', 'finished')
+        .not('winner_id', 'is', null)
+        .or(filterStr)
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      const list = matches || [];
+      const total = list.length;
+      const wins = list.filter(m => m.winner_id === currentPlayer.tg_id).length;
+      const losses = total - wins;
+      const winrate = total > 0 ? Math.round((wins / total) * 100) : 0;
+      const kd = total > 0 ? ((wins * 1.25 + losses * 0.78) / total).toFixed(2) : '1.00';
+
+      let streak = 0;
+      for (const m of list) {
+        if (m.winner_id === currentPlayer.tg_id) streak++;
+        else break;
+      }
+
+      document.getElementById('statMatches').innerText = total;
+      document.getElementById('statWinrate').innerText = winrate + '%';
+      document.getElementById('statKd').innerText = kd;
+      document.getElementById('statStreak').innerText = streak + ' 🔥';
+
+      const histBox = document.getElementById('matchHistory');
+      if (total === 0) {
+        histBox.innerHTML = '<div style="opacity:0.6; font-size:13px; text-align:center;">Сыграй первый матч, чтобы появилась статистика</div>';
+      } else {
+        histBox.innerHTML = list.slice(0, 10).map(m => {
+          const isWin = m.winner_id === currentPlayer.tg_id;
+          const opp = m.player1_id === currentPlayer.tg_id ? m.player2_name : m.player1_name;
+          return '<div class="hist-row">' +
+            '<span>' + (isWin ? '<span class="badge-w">W</span>' : '<span class="badge-l">L</span>') + ' vs <b>' + opp + '</b></span>' +
+            '<span style="font-weight:800; color:' + (isWin ? '#4ade80' : '#f87171') + ';">' + (isWin ? '+25 ELO' : '-20 ELO') + '</span></div>';
+        }).join('');
+      }
+
+      renderEloChart(list.slice(0, 10).reverse(), currentPlayer.elo);
+    }
+
+    function renderEloChart(chronologicalMatches, currentElo) {
+      const box = document.getElementById('eloChartBox');
+      let points = [currentElo];
+      let tempElo = currentElo;
+      for (let i = chronologicalMatches.length - 1; i >= 0; i--) {
+        const isWin = chronologicalMatches[i].winner_id === currentPlayer.tg_id;
+        tempElo = isWin ? tempElo - 25 : tempElo + 20;
+        points.unshift(tempElo);
+      }
+      if (points.length === 1) points = [currentElo, currentElo];
+
+      const minVal = Math.min(...points) - 15;
+      const maxVal = Math.max(...points) + 15;
+      const w = 320, h = 95;
+      const coords = points.map((val, idx) => {
+        const x = 12 + (idx / (points.length - 1)) * (w - 24);
+        const y = h - 14 - ((val - minVal) / (maxVal - minVal || 1)) * (h - 28);
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      });
+
+      const dotsHtml = points.map((val, idx) => {
+        const [cx, cy] = coords[idx].split(',');
+        return '<circle cx="' + cx + '" cy="' + cy + '" r="3.5" fill="#ff5500" stroke="#fff" stroke-width="1.2"/>';
+      }).join('');
+
+      box.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%; height:100%; overflow:visible;">' +
+        '<polyline fill="none" stroke="#ff5500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + coords.join(' ') + '"/>' +
+        dotsHtml + '</svg>';
+    }
     async function saveSo2Id() {
       const val = document.getElementById('so2Input').value.trim();
       if (val.length < 5) return alert('Введи корректный цифровой ID из Standoff 2');
       const { error } = await db.from('players').update({ so2_id: val }).eq('tg_id', currentPlayer.tg_id);
-      if (error) {
-        return alert('Этот игровой ID уже привязан к другому аккаунту Telegram!');
-      }
+      if (error) return alert('Этот игровой ID уже привязан к другому аккаунту Telegram!');
       await init();
     }
 
@@ -356,6 +468,7 @@
         '</div></div>'
       ).join('');
     }
+
     async function resolveDispute(matchId, winnerId, loserId) {
       await finishMatch(matchId, winnerId, loserId);
       await loadDisputes();
@@ -414,7 +527,6 @@
       }
       await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
     }
-
     function updateMatchTimer(match) {
       const timerEl = document.getElementById('matchTimer');
       if (!match || match.status === 'dispute') {
@@ -430,9 +542,7 @@
       const secs = String(leftSec % 60).padStart(2, '0');
       timerEl.innerText = '⏳ Осталось: ' + mins + ':' + secs;
 
-      if (leftSec === 0) {
-        handleMatchTimeout(match);
-      }
+      if (leftSec === 0) handleMatchTimeout(match);
     }
 
     async function handleMatchTimeout(match) {
@@ -534,7 +644,7 @@
       const { data: l } = await db.from('players').select('elo').eq('tg_id', loserId).single();
       if (w) await db.from('players').update({ elo: w.elo + 25 }).eq('tg_id', winnerId);
       if (l) await db.from('players').update({ elo: Math.max(0, l.elo - 20) }).eq('tg_id', loserId);
-      await db.from('matches').update({ status: 'finished' }).eq('id', matchId);
+      await db.from('matches').update({ status: 'finished', winner_id: winnerId }).eq('id', matchId);
     }
 
     init();
