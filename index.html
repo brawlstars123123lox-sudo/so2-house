@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SO2 1v1 League</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
   <style>
     body {
@@ -39,6 +39,7 @@
     .dispute-box { background: #7f1d1d; border: 1px solid #ef4444; }
     .admin-box { background: #311042; border: 1px solid #a855f7; text-align: left; }
     .leader-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 14px; }
+    .timer-badge { background: rgba(0,0,0,0.35); padding: 6px 12px; border-radius: 8px; display: inline-block; font-weight: bold; color: #fde047; margin-bottom: 10px; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -55,7 +56,8 @@
   </div>
 
   <div id="matchCard" class="card match-box" style="display: none;">
-    <h3 id="matchTitle" style="margin-top: 0;">🔥 Матч найден!</h3>
+    <h3 id="matchTitle" style="margin-top: 0; margin-bottom: 8px;">🔥 Матч найден!</h3>
+    <div id="matchTimer" class="timer-badge">⏳ Осталось: 30:00</div>
     <p id="opponentInfo" style="font-weight: bold; font-size: 18px; margin-bottom: 4px;"></p>
     <p id="opponentSo2Id" style="font-size: 15px; color: #fde047; margin-top: 0; margin-bottom: 12px; font-weight: bold;"></p>
     
@@ -64,7 +66,7 @@
       <button id="dmOppBtn" class="btn tg-dm" onclick="openOppDm()">💬 Написать в ЛС</button>
     </div>
 
-    <p style="font-size: 13px; opacity: 0.9; margin-bottom: 8px;">Добавь соперника по ID в Standoff 2, сыграй дуэль 1v1 и выбери исход:</p>
+    <p style="font-size: 13px; opacity: 0.9; margin-bottom: 8px;">Добавь соперника в Standoff 2, сыграй 1v1 и выбери исход до конца таймера:</p>
     <div id="voteButtons" style="display: flex; gap: 10px;">
       <button class="btn win" onclick="submitResult('win')">🏆 Я победил</button>
       <button class="btn lose" onclick="submitResult('lose')">💀 Я проиграл</button>
@@ -86,6 +88,9 @@
   </div>
   <script>
     const ADMIN_USERNAME = '@Pav3lLDurovv';
+    const MATCH_DURATION_SEC = 30 * 60;
+    const COOLDOWN_HOURS = 2;
+
     const SUPABASE_URL = 'https://' + 'zordbemzkebskunqxzrr.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_0P2u4lX1cqqrwfVQWFZBPA_Pa6M2kvD';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -93,11 +98,11 @@
     const tg = window.Telegram?.WebApp;
     if (tg) tg.expand();
 
-   
     let currentPlayer = null;
     let activeMatch = null;
     let isSearching = false;
     let pollInterval = null;
+    let timerInterval = null;
     let currentOppSo2Id = '';
     let currentOppUsername = '';
     let currentOppTgId = null;
@@ -151,31 +156,29 @@
     }
     async function init() {
       let userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
-
-           if (!userObj) {
+      if (!userObj) {
         const savedId = localStorage.getItem('so2_pc_id');
         const savedName = localStorage.getItem('so2_pc_name');
         if (savedId && savedName) {
           userObj = { id: Number(savedId), username: savedName.replace('@', ''), first_name: savedName };
         } else {
-          const manualName = prompt('Telegram ПК не передал профиль. Введи свой @username из Telegram для входа:');
-          if (!manualName || manualName.trim().length < 2) {
+          const manualName = prompt('Вход для ПК (только для админа): введи @username');
+          if (manualName && manualName.trim().toLowerCase() === ADMIN_USERNAME.toLowerCase()) {
+            const { data: existing } = await db.from('players').select('*').ilike('username', ADMIN_USERNAME).maybeSingle();
+            const finalId = existing ? existing.tg_id : 777777777;
+            localStorage.setItem('so2_pc_id', finalId);
+            localStorage.setItem('so2_pc_name', ADMIN_USERNAME);
+            userObj = { id: finalId, username: ADMIN_USERNAME.replace('@', ''), first_name: ADMIN_USERNAME };
+          } else {
             document.getElementById('username').innerText = 'Открой через телефон!';
             document.getElementById('elo').style.display = 'none';
+            document.getElementById('so2Display').innerText = 'Вход разрешен только через мобильный Telegram';
             await loadLeaderboard();
             return;
           }
-          const cleanName = manualName.trim().startsWith('@') ? manualName.trim() : '@' + manualName.trim();
-          const { data: existing } = await db.from('players').select('*').ilike('username', cleanName).maybeSingle();
-          const finalId = existing ? existing.tg_id : Math.floor(100000000 + Math.random() * 900000000);
-          localStorage.setItem('so2_pc_id', finalId);
-          localStorage.setItem('so2_pc_name', cleanName);
-          userObj = { id: finalId, username: cleanName.replace('@', ''), first_name: cleanName };
         }
       }
       const tgUser = userObj;
-
-
 
       const displayName = tgUser.username ? '@' + tgUser.username : tgUser.first_name;
       document.getElementById('username').innerText = displayName;
@@ -207,10 +210,14 @@
       await loadLeaderboard();
       await checkActiveMatch();
     }
+
     async function saveSo2Id() {
       const val = document.getElementById('so2Input').value.trim();
       if (val.length < 5) return alert('Введи корректный цифровой ID из Standoff 2');
-      await db.from('players').update({ so2_id: val }).eq('tg_id', currentPlayer.tg_id);
+      const { error } = await db.from('players').update({ so2_id: val }).eq('tg_id', currentPlayer.tg_id);
+      if (error) {
+        return alert('Этот игровой ID уже привязан к другому аккаунту Telegram!');
+      }
       await init();
     }
 
@@ -240,7 +247,6 @@
         '</div></div>'
       ).join('');
     }
-
     async function resolveDispute(matchId, winnerId, loserId) {
       await finishMatch(matchId, winnerId, loserId);
       await loadDisputes();
@@ -274,18 +280,65 @@
     }
 
     async function findOrJoinQueue() {
-      const { data: opponents } = await db.from('queue').select('*').neq('tg_id', currentPlayer.tg_id).limit(1);
+      const { data: opponents } = await db.from('queue').select('*').neq('tg_id', currentPlayer.tg_id);
+      const twoHoursAgo = new Date(Date.now() - COOLDOWN_HOURS * 60 * 60 * 1000).toISOString();
+
       if (opponents && opponents.length > 0) {
-        const opp = opponents[0];
-        await db.from('queue').delete().eq('tg_id', opp.tg_id);
-        await db.from('matches').insert({
-          player1_id: opp.tg_id, player1_name: opp.username,
-          player2_id: currentPlayer.tg_id, player2_name: currentPlayer.username
-        });
-        await checkActiveMatch();
-      } else {
-        await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
+        for (const opp of opponents) {
+          const pairFilter = 'and(player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + opp.tg_id + '),and(player1_id.eq.' + opp.tg_id + ',player2_id.eq.' + currentPlayer.tg_id + ')';
+          const { data: recent } = await db.from('matches')
+            .select('id')
+            .or(pairFilter)
+            .gte('created_at', twoHoursAgo)
+            .limit(1);
+
+          if (!recent || recent.length === 0) {
+            await db.from('queue').delete().eq('tg_id', opp.tg_id);
+            await db.from('matches').insert({
+              player1_id: opp.tg_id, player1_name: opp.username,
+              player2_id: currentPlayer.tg_id, player2_name: currentPlayer.username
+            });
+            await checkActiveMatch();
+            return;
+          }
+        }
       }
+      await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
+    }
+
+    function updateMatchTimer(match) {
+      const timerEl = document.getElementById('matchTimer');
+      if (!match || match.status === 'dispute') {
+        timerEl.style.display = 'none';
+        return;
+      }
+      timerEl.style.display = 'inline-block';
+      const createdMs = new Date(match.created_at).getTime();
+      const elapsedSec = Math.floor((Date.now() - createdMs) / 1000);
+      const leftSec = Math.max(0, MATCH_DURATION_SEC - elapsedSec);
+
+      const mins = String(Math.floor(leftSec / 60)).padStart(2, '0');
+      const secs = String(leftSec % 60).padStart(2, '0');
+      timerEl.innerText = '⏳ Осталось: ' + mins + ':' + secs;
+
+      if (leftSec === 0) {
+        handleMatchTimeout(match);
+      }
+    }
+
+    async function handleMatchTimeout(match) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      if (match.p1_vote && !match.p2_vote) {
+        if (match.p1_vote === 'win') await finishMatch(match.id, match.player1_id, match.player2_id);
+        else await finishMatch(match.id, match.player2_id, match.player1_id);
+      } else if (match.p2_vote && !match.p1_vote) {
+        if (match.p2_vote === 'win') await finishMatch(match.id, match.player2_id, match.player1_id);
+        else await finishMatch(match.id, match.player1_id, match.player2_id);
+      } else {
+        await db.from('matches').update({ status: 'finished' }).eq('id', match.id);
+      }
+      await checkActiveMatch();
     }
 
     async function checkActiveMatch() {
@@ -315,6 +368,9 @@
         currentOppSo2Id = oppData?.so2_id || '';
         document.getElementById('opponentSo2Id').innerText = 'ID в Standoff 2: ' + (currentOppSo2Id || 'не указан');
 
+        updateMatchTimer(match);
+        if (!timerInterval) timerInterval = setInterval(() => updateMatchTimer(activeMatch), 1000);
+
         const myVote = isP1 ? match.p1_vote : match.p2_vote;
         if (match.status === 'dispute') {
           card.className = 'card dispute-box';
@@ -323,9 +379,9 @@
           document.getElementById('voteStatus').innerText = 'Оба нажали «Я победил». Ожидайте решения админа.';
           clearInterval(pollInterval);
           if (currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) await loadDisputes();
-            } else if (myVote) {
+        } else if (myVote) {
           document.getElementById('voteButtons').style.display = 'none';
-          document.getElementById('voteStatus').innerText = 'Ваш голос учтен. Ждем подтверждения соперника...';
+          document.getElementById('voteStatus').innerText = 'Ваш голос учтен. Ждем подтверждения соперника (или конца таймера)...';
         } else {
           card.className = 'card match-box';
           document.getElementById('matchTitle').innerText = '🔥 Матч найден!';
@@ -335,7 +391,9 @@
         if (!pollInterval) pollInterval = setInterval(checkActiveMatch, 3000);
       } else if (activeMatch) {
         clearInterval(pollInterval);
+        clearInterval(timerInterval);
         pollInterval = null;
+        timerInterval = null;
         activeMatch = null;
         document.getElementById('matchCard').style.display = 'none';
         document.getElementById('searchBtn').style.display = 'block';
