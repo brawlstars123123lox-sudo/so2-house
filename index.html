@@ -3,87 +3,166 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SO2 1v1 League</title>
+  <title>SO2 FACEIT 1v1</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
   <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--tg-theme-bg-color, #18181b);
-      color: var(--tg-theme-text-color, #ffffff);
-      margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1f2229 0%, #111215 100%);
+      color: #f4f4f5;
+      margin: 0; padding: 18px; display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh;
     }
     .card {
-      background-color: var(--tg-theme-secondary-bg-color, #27272a);
-      border-radius: 16px; padding: 20px; width: 100%; max-width: 400px;
-      box-sizing: border-box; text-align: center; margin-bottom: 16px;
+      background: linear-gradient(145deg, #1e2025, #17181c);
+      border: 1px solid #2b2e36;
+      border-radius: 18px; padding: 20px; width: 100%; max-width: 410px;
+      text-align: center; margin-bottom: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
-    .elo { font-size: 24px; font-weight: bold; color: #f59e0b; margin: 8px 0; }
+    .profile-header { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+    .lvl-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 50%; font-weight: 900; font-size: 14px;
+      border: 2px solid #ff5500; color: #ff5500; background: rgba(255, 85, 0, 0.12);
+      box-shadow: 0 0 12px rgba(255, 85, 0, 0.35);
+    }
+    .lvl-badge.small-lvl { width: 22px; height: 22px; font-size: 11px; border-width: 1.5px; margin-right: 6px; box-shadow: none; }
+    .elo {
+      font-size: 26px; font-weight: 900; letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #ff5500, #ff8800);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin: 6px 0;
+    }
+    .id-pill {
+      display: inline-block; background: #23262e; border: 1px solid #323640;
+      padding: 6px 14px; border-radius: 20px; font-size: 13px; color: #a1a1aa;
+      cursor: pointer; transition: all 0.2s ease; margin-top: 4px;
+    }
+    .id-pill:active { transform: scale(0.95); background: #2e323c; color: #fff; }
     .btn {
-      background-color: var(--tg-theme-button-color, #2563eb);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      border: none; border-radius: 12px; padding: 14px; width: 100%; max-width: 400px;
-      font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 8px;
+      background: linear-gradient(135deg, #ff5500 0%, #e04800 100%);
+      color: #ffffff; border: none; border-radius: 14px; padding: 15px;
+      width: 100%; max-width: 410px; font-size: 15px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.8px; cursor: pointer; margin-bottom: 10px;
+      box-shadow: 0 6px 20px rgba(255, 85, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
     }
-    .btn.searching { background-color: #dc2626; }
-    .btn.win { background-color: #16a34a; }
-    .btn.lose { background-color: #dc2626; }
-    .btn.copy { background-color: #3f3f46; padding: 10px; font-size: 14px; }
-    .btn.tg-dm { background-color: #0284c7; padding: 10px; font-size: 14px; }
-    .btn.small { padding: 8px 12px; font-size: 13px; width: auto; margin: 4px; }
+    .btn:hover { filter: brightness(1.06); }
+    .btn:active {
+      transform: scale(0.96) translateY(2px);
+      box-shadow: 0 2px 8px rgba(255, 85, 0, 0.25);
+    }
+    .btn.searching {
+      background: linear-gradient(135deg, #3f3f46 0%, #27272a 100%);
+      border: 1px solid #ff5500; color: #ff6b22;
+      box-shadow: 0 0 18px rgba(255, 85, 0, 0.25);
+      animation: pulseSearch 1.8s infinite;
+    }
+    @keyframes pulseSearch {
+      0% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(255, 85, 0, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0); }
+    }
+    .btn.win {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .btn.lose {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .btn.copy {
+      background: linear-gradient(135deg, #2d3139 0%, #22252b 100%);
+      border: 1px solid #3f4450; padding: 11px; font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .btn.tg-dm {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      padding: 11px; font-size: 13px;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+    }
+    .btn.small { padding: 8px 12px; font-size: 12px; width: auto; margin: 4px; border-radius: 10px; }
     .input-box {
-      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #3f3f46;
-      background: #18181b; color: #fff; font-size: 15px; box-sizing: border-box; margin-bottom: 10px; text-align: center;
+      width: 100%; padding: 13px; border-radius: 12px; border: 1px solid #383c47;
+      background: #121316; color: #fff; font-size: 15px; margin-bottom: 10px; text-align: center;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .match-box { background: #065f46; border: 1px solid #10b981; }
-    .dispute-box { background: #7f1d1d; border: 1px solid #ef4444; }
-    .admin-box { background: #311042; border: 1px solid #a855f7; text-align: left; }
-    .leader-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 14px; }
-    .timer-badge { background: rgba(0,0,0,0.35); padding: 6px 12px; border-radius: 8px; display: inline-block; font-weight: bold; color: #fde047; margin-bottom: 10px; font-size: 14px; }
+    .input-box:focus { outline: none; border-color: #ff5500; box-shadow: 0 0 12px rgba(255, 85, 0, 0.25); }
+    .match-box {
+      background: linear-gradient(145deg, #1b2421, #141918);
+      border: 1px solid #ff5500;
+      box-shadow: 0 12px 32px rgba(255, 85, 0, 0.18);
+    }
+    .dispute-box {
+      background: linear-gradient(145deg, #2a1618, #1a1112);
+      border: 1px solid #ef4444;
+      box-shadow: 0 12px 32px rgba(239, 68, 68, 0.22);
+    }
+    .admin-box {
+      background: linear-gradient(145deg, #211829, #16121b);
+      border: 1px solid #a855f7; text-align: left;
+    }
+    .leader-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 14px;
+    }
+    .leader-row:last-child { border-bottom: none; }
+    .timer-badge {
+      background: rgba(255, 85, 0, 0.15); border: 1px solid rgba(255, 85, 0, 0.4);
+      padding: 6px 14px; border-radius: 20px; display: inline-block;
+      font-weight: 800; color: #ff7733; margin-bottom: 12px; font-size: 13px;
+    }
   </style>
 </head>
 <body>
 
   <div class="card">
-    <h2 id="username" style="margin: 0;">Загрузка...</h2>
+    <div class="profile-header">
+      <div id="myLvl" class="lvl-badge">3</div>
+      <h2 id="username" style="margin: 0; font-size: 20px; font-weight: 800;">Загрузка...</h2>
+    </div>
     <div id="elo" class="elo">1000 ELO</div>
-    <div id="so2Display" style="opacity: 0.85; font-size: 14px; margin-bottom: 8px; cursor: pointer;" onclick="copyMyId()">ID в игре: не указан</div>
+    <div id="so2Display" class="id-pill" onclick="copyMyId()">ID в игре: не указан</div>
     
-    <div id="idForm" style="display: none; margin-top: 10px;">
+    <div id="idForm" style="display: none; margin-top: 14px;">
       <input id="so2Input" class="input-box" type="number" placeholder="Введи свой ID из Standoff 2">
       <button class="btn" onclick="saveSo2Id()">Сохранить игровой ID</button>
     </div>
   </div>
 
   <div id="matchCard" class="card match-box" style="display: none;">
-    <h3 id="matchTitle" style="margin-top: 0; margin-bottom: 8px;">🔥 Матч найден!</h3>
+    <h3 id="matchTitle" style="margin-top: 0; margin-bottom: 8px; color: #ff6b22; text-transform: uppercase; letter-spacing: 0.5px;">🔥 Матч найден</h3>
     <div id="matchTimer" class="timer-badge">⏳ Осталось: 30:00</div>
-    <p id="opponentInfo" style="font-weight: bold; font-size: 18px; margin-bottom: 4px;"></p>
-    <p id="opponentSo2Id" style="font-size: 15px; color: #fde047; margin-top: 0; margin-bottom: 12px; font-weight: bold;"></p>
+    <p id="opponentInfo" style="font-weight: 800; font-size: 19px; margin: 4px 0;"></p>
+    <p id="opponentSo2Id" style="font-size: 14px; color: #fbbf24; margin-top: 0; margin-bottom: 14px; font-weight: 700;"></p>
     
-    <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+    <div style="display: flex; gap: 10px; margin-bottom: 14px;">
       <button id="copyOppBtn" class="btn copy" onclick="copyOppId()">📋 Копировать ID</button>
       <button id="dmOppBtn" class="btn tg-dm" onclick="openOppDm()">💬 Написать в ЛС</button>
     </div>
 
-    <p style="font-size: 13px; opacity: 0.9; margin-bottom: 8px;">Добавь соперника в Standoff 2, сыграй 1v1 и выбери исход до конца таймера:</p>
+    <p style="font-size: 12px; color: #a1a1aa; margin-bottom: 10px;">Добавь соперника в Standoff 2, сыграй 1v1 и выбери исход до конца таймера:</p>
     <div id="voteButtons" style="display: flex; gap: 10px;">
-      <button class="btn win" onclick="submitResult('win')">🏆 Я победил</button>
-      <button class="btn lose" onclick="submitResult('lose')">💀 Я проиграл</button>
+      <button class="btn win" onclick="submitResult('win')">🏆 Победа</button>
+      <button class="btn lose" onclick="submitResult('lose')">💀 Поражение</button>
     </div>
-    <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fde047;"></p>
+    <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fbbf24; font-weight: 600;"></p>
   </div>
 
-  <button id="searchBtn" class="btn" style="display: none;" onclick="toggleSearch()">Найти матч (1v1)</button>
-  <p id="status" style="opacity: 0.7; font-size: 14px; margin-top: 4px;"></p>
+  <button id="searchBtn" class="btn" style="display: none;" onclick="toggleSearch()">Найти матч 1v1</button>
+  <p id="status" style="color: #ff7733; font-size: 13px; font-weight: 600; margin-top: 4px;"></p>
 
-  <div class="card" style="text-align: left; margin-top: 10px;">
-    <h3 style="margin-top: 0; text-align: center;">🏆 Топ-10 игроков</h3>
+  <div class="card" style="text-align: left; margin-top: 8px;">
+    <h3 style="margin-top: 0; margin-bottom: 12px; text-align: center; font-size: 16px; text-transform: uppercase; letter-spacing: 0.8px; color: #e4e4e7;">🏆 Топ-10 Лиги</h3>
     <div id="leaderboard">Загрузка топа...</div>
   </div>
 
   <div id="adminPanel" class="card admin-box" style="display: none;">
-    <h3 style="margin-top: 0; text-align: center; color: #e9d5ff;">👑 Панель админа (Споры)</h3>
+    <h3 style="margin-top: 0; text-align: center; color: #e9d5ff; font-size: 15px;">👑 Панель админа (Споры)</h3>
     <div id="disputesList">Нет спорных матчей</div>
   </div>
   <script>
@@ -106,6 +185,28 @@
     let currentOppSo2Id = '';
     let currentOppUsername = '';
     let currentOppTgId = null;
+
+    function getLevelData(elo) {
+      if (elo >= 2001) return { lvl: 10, color: '#ef4444' };
+      if (elo >= 1851) return { lvl: 9, color: '#f97316' };
+      if (elo >= 1701) return { lvl: 8, color: '#f97316' };
+      if (elo >= 1551) return { lvl: 7, color: '#eab308' };
+      if (elo >= 1401) return { lvl: 6, color: '#eab308' };
+      if (elo >= 1251) return { lvl: 5, color: '#eab308' };
+      if (elo >= 1101) return { lvl: 4, color: '#eab308' };
+      if (elo >= 951) return { lvl: 3, color: '#22c55e' };
+      if (elo >= 801) return { lvl: 2, color: '#22c55e' };
+      return { lvl: 1, color: '#a1a1aa' };
+    }
+
+    function applyLevelBadge(el, elo) {
+      if (!el) return;
+      const info = getLevelData(elo);
+      el.innerText = info.lvl;
+      el.style.borderColor = info.color;
+      el.style.color = info.color;
+      el.style.boxShadow = '0 0 12px ' + info.color + '55';
+    }
 
     function copyText(text, btnElement, originalText) {
       if (!text) return;
@@ -130,7 +231,7 @@
         copyText(currentPlayer.so2_id, null, '');
         const el = document.getElementById('so2Display');
         el.innerText = '✅ ID ' + currentPlayer.so2_id + ' скопирован!';
-        setTimeout(() => { el.innerText = 'ID в игре: ' + currentPlayer.so2_id + ' (нажми чтобы скопировать)'; }, 2000);
+        setTimeout(() => { el.innerText = 'ID: ' + currentPlayer.so2_id + ' 📋'; }, 2000);
       }
     }
 
@@ -192,8 +293,10 @@
       if (data) {
         currentPlayer = data;
         document.getElementById('elo').innerText = data.elo + ' ELO';
+        applyLevelBadge(document.getElementById('myLvl'), data.elo);
+
         if (data.so2_id) {
-          document.getElementById('so2Display').innerText = 'ID в игре: ' + data.so2_id + ' (нажми чтобы скопировать)';
+          document.getElementById('so2Display').innerText = 'ID: ' + data.so2_id + ' 📋';
           document.getElementById('idForm').style.display = 'none';
           document.getElementById('searchBtn').style.display = 'block';
         } else {
@@ -224,9 +327,15 @@
     async function loadLeaderboard() {
       const { data } = await db.from('players').select('*').order('elo', { ascending: false }).limit(10);
       if (data) {
-        document.getElementById('leaderboard').innerHTML = data.map((p, i) => 
-          '<div class="leader-row"><span><b>#' + (i+1) + '</b> ' + p.username + '</span><span style="color:#f59e0b; font-weight:bold;">' + p.elo + ' ELO</span></div>'
-        ).join('');
+        document.getElementById('leaderboard').innerHTML = data.map((p, i) => {
+          const lvl = getLevelData(p.elo);
+          return '<div class="leader-row">' +
+            '<span style="display:flex; align-items:center;">' +
+            '<span style="color:#71717a; width:24px; font-weight:bold;">#' + (i+1) + '</span>' +
+            '<span class="lvl-badge small-lvl" style="border-color:' + lvl.color + '; color:' + lvl.color + ';">' + lvl.lvl + '</span>' +
+            '<b style="color:#f4f4f5;">' + p.username + '</b></span>' +
+            '<span style="color:#ff6b22; font-weight:800;">' + p.elo + ' ELO</span></div>';
+        }).join('');
       }
     }
 
@@ -238,9 +347,9 @@
         return;
       }
       box.innerHTML = data.map(m => 
-        '<div style="background:rgba(0,0,0,0.3); padding:10px; border-radius:10px; margin-bottom:8px; font-size:13px;">' +
+        '<div style="background:rgba(0,0,0,0.35); padding:10px; border-radius:12px; margin-bottom:8px; font-size:13px; border:1px solid rgba(168,85,247,0.3);">' +
         '<div><b>' + m.player1_name + '</b> vs <b>' + m.player2_name + '</b></div>' +
-        '<div style="margin-top:6px;">' +
+        '<div style="margin-top:8px;">' +
         '<button class="btn win small" onclick="resolveDispute(\'' + m.id + '\', ' + m.player1_id + ', ' + m.player2_id + ')">Победа ' + m.player1_name + '</button>' +
         '<button class="btn win small" onclick="resolveDispute(\'' + m.id + '\', ' + m.player2_id + ', ' + m.player1_id + ')">Победа ' + m.player2_name + '</button>' +
         '<button class="btn lose small" onclick="cancelMatch(\'' + m.id + '\')">Отменить</button>' +
@@ -267,11 +376,11 @@
       if (isSearching) {
         btn.innerText = 'Отменить поиск';
         btn.classList.add('searching');
-        status.innerText = 'Ищем соперника...';
+        status.innerText = 'Поиск соперника в сети...';
         await findOrJoinQueue();
         pollInterval = setInterval(checkActiveMatch, 3000);
       } else {
-        btn.innerText = 'Найти матч (1v1)';
+        btn.innerText = 'Найти матч 1v1';
         btn.classList.remove('searching');
         status.innerText = '';
         clearInterval(pollInterval);
@@ -281,7 +390,7 @@
 
     async function findOrJoinQueue() {
       const { data: opponents } = await db.from('queue').select('*').neq('tg_id', currentPlayer.tg_id);
-      const twoHoursAgo = new Date(Date.now() - COOLDOWN_HOURS * 60 * 60 * 1000).toISOString();
+      const cooldownAgo = new Date(Date.now() - COOLDOWN_HOURS * 60 * 60 * 1000).toISOString();
 
       if (opponents && opponents.length > 0) {
         for (const opp of opponents) {
@@ -289,7 +398,7 @@
           const { data: recent } = await db.from('matches')
             .select('id')
             .or(pairFilter)
-            .gte('created_at', twoHoursAgo)
+            .gte('created_at', cooldownAgo)
             .limit(1);
 
           if (!recent || recent.length === 0) {
@@ -363,10 +472,10 @@
         currentOppUsername = isP1 ? match.player2_name : match.player1_name;
         currentOppTgId = isP1 ? match.player2_id : match.player1_id;
 
-        document.getElementById('opponentInfo').innerText = 'Соперник: ' + currentOppUsername;
+        document.getElementById('opponentInfo').innerText = currentOppUsername;
         const { data: oppData } = await db.from('players').select('so2_id').eq('tg_id', currentOppTgId).maybeSingle();
         currentOppSo2Id = oppData?.so2_id || '';
-        document.getElementById('opponentSo2Id').innerText = 'ID в Standoff 2: ' + (currentOppSo2Id || 'не указан');
+        document.getElementById('opponentSo2Id').innerText = 'ID в игре: ' + (currentOppSo2Id || 'не указан');
 
         updateMatchTimer(match);
         if (!timerInterval) timerInterval = setInterval(() => updateMatchTimer(activeMatch), 1000);
@@ -374,17 +483,16 @@
         const myVote = isP1 ? match.p1_vote : match.p2_vote;
         if (match.status === 'dispute') {
           card.className = 'card dispute-box';
-          document.getElementById('matchTitle').innerText = '⚠️ Спорный матч!';
+          document.getElementById('matchTitle').innerText = '⚠️ Спорный матч';
           document.getElementById('voteButtons').style.display = 'none';
-          document.getElementById('voteStatus').innerText = 'Оба нажали «Я победил». Ожидайте решения админа.';
-          
+          document.getElementById('voteStatus').innerText = 'Оба нажали «Победа». Ожидайте решения админа.';
           if (currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) await loadDisputes();
         } else if (myVote) {
           document.getElementById('voteButtons').style.display = 'none';
-          document.getElementById('voteStatus').innerText = 'Ваш голос учтен. Ждем подтверждения соперника (или конца таймера)...';
+          document.getElementById('voteStatus').innerText = 'Голос учтен. Ждем соперника (или конца таймера)...';
         } else {
           card.className = 'card match-box';
-          document.getElementById('matchTitle').innerText = '🔥 Матч найден!';
+          document.getElementById('matchTitle').innerText = '🔥 Матч найден';
           document.getElementById('voteButtons').style.display = 'flex';
           document.getElementById('voteStatus').innerText = '';
         }
@@ -397,7 +505,7 @@
         activeMatch = null;
         document.getElementById('matchCard').style.display = 'none';
         document.getElementById('searchBtn').style.display = 'block';
-        document.getElementById('searchBtn').innerText = 'Найти матч (1v1)';
+        document.getElementById('searchBtn').innerText = 'Найти матч 1v1';
         document.getElementById('searchBtn').classList.remove('searching');
         await init();
       }
