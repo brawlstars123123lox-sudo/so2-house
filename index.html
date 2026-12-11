@@ -12,143 +12,170 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: radial-gradient(circle at top, #1f2229 0%, #111215 100%);
       color: #f4f4f5;
-      margin: 0; padding: 18px 18px 85px 18px; display: flex; flex-direction: column; align-items: center;
+      margin: 0; padding: 16px 16px 85px 16px; display: flex; flex-direction: column; align-items: center;
       min-height: 100vh;
     }
     .card {
       background: linear-gradient(145deg, #1e2025, #17181c);
-      border: 1px solid #2b2e36;
-      border-radius: 18px; padding: 20px; width: 100%; max-width: 410px;
-      text-align: center; margin-bottom: 16px;
+      border: 1px solid #2b2e36; border-radius: 18px; padding: 18px; width: 100%; max-width: 420px;
+      text-align: center; margin-bottom: 14px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
     .profile-header { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
     .lvl-badge {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 32px; height: 32px; border-radius: 50%; font-weight: 900; font-size: 14px;
+      width: 30px; height: 30px; border-radius: 50%; font-weight: 900; font-size: 13px;
       border: 2px solid #ff5500; color: #ff5500; background: rgba(255, 85, 0, 0.12);
-      box-shadow: 0 0 12px rgba(255, 85, 0, 0.35);
     }
-    .lvl-badge.small-lvl { width: 22px; height: 22px; font-size: 11px; border-width: 1.5px; margin-right: 6px; box-shadow: none; }
+    .lvl-badge.small-lvl { width: 22px; height: 22px; font-size: 11px; border-width: 1.5px; margin-right: 6px; }
     .elo {
-      font-size: 26px; font-weight: 900; letter-spacing: 0.5px;
+      font-size: 25px; font-weight: 900;
       background: linear-gradient(90deg, #ff5500, #ff8800);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      margin: 6px 0;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 4px 0;
     }
     .id-pill {
       display: inline-block; background: #23262e; border: 1px solid #323640;
-      padding: 6px 14px; border-radius: 20px; font-size: 13px; color: #a1a1aa;
-      cursor: pointer; transition: all 0.2s ease; margin-top: 4px;
+      padding: 6px 14px; border-radius: 20px; font-size: 12px; color: #a1a1aa; cursor: pointer;
     }
-    .id-pill:active { transform: scale(0.95); background: #2e323c; color: #fff; }
     .btn {
       background: linear-gradient(135deg, #ff5500 0%, #e04800 100%);
-      color: #ffffff; border: none; border-radius: 14px; padding: 15px;
-      width: 100%; max-width: 410px; font-size: 15px; font-weight: 800;
-      text-transform: uppercase; letter-spacing: 0.8px; cursor: pointer; margin-bottom: 10px;
-      box-shadow: 0 6px 20px rgba(255, 85, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+      color: #fff; border: none; border-radius: 13px; padding: 14px;
+      width: 100%; max-width: 420px; font-size: 14px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.7px; cursor: pointer; margin-bottom: 8px;
+      box-shadow: 0 6px 20px rgba(255, 85, 0, 0.35); transition: transform 0.15s ease;
     }
-    .btn:active { transform: scale(0.96) translateY(2px); box-shadow: 0 2px 8px rgba(255, 85, 0, 0.25); }
-    .btn.searching {
-      background: linear-gradient(135deg, #3f3f46 0%, #27272a 100%);
-      border: 1px solid #ff5500; color: #ff6b22;
-      animation: pulseSearch 1.8s infinite;
-    }
-    @keyframes pulseSearch {
-      0% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0.45); }
-      70% { box-shadow: 0 0 0 10px rgba(255, 85, 0, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0); }
-    }
+    .btn:active { transform: scale(0.96); }
+    .btn.searching { background: #27272a; border: 1px solid #ff5500; color: #ff6b22; animation: pulseSearch 1.8s infinite; }
+    @keyframes pulseSearch { 0% { box-shadow: 0 0 0 0 rgba(255,85,0,0.45); } 70% { box-shadow: 0 0 0 10px rgba(255,85,0,0); } 100% { box-shadow: 0 0 0 0 rgba(255,85,0,0); } }
     .btn.win { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35); }
     .btn.lose { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35); }
-    .btn.copy { background: linear-gradient(135deg, #2d3139 0%, #22252b 100%); border: 1px solid #3f4450; padding: 11px; font-size: 13px; }
-    .btn.tg-dm { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); padding: 11px; font-size: 13px; }
-    .btn.small { padding: 8px 12px; font-size: 12px; width: auto; margin: 4px; border-radius: 10px; }
+    .btn.copy { background: #272a32; border: 1px solid #3f4450; padding: 10px; font-size: 12px; }
+    .btn.tg-dm { background: #0284c7; padding: 10px; font-size: 12px; }
+    .btn.small { padding: 7px 10px; font-size: 11px; width: auto; margin: 3px; border-radius: 9px; }
     .input-box {
-      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #383c47;
-      background: #121316; color: #fff; font-size: 15px; margin-bottom: 10px; text-align: center;
+      width: 100%; padding: 11px; border-radius: 11px; border: 1px solid #383c47;
+      background: #121316; color: #fff; font-size: 14px; margin-bottom: 8px; text-align: center;
     }
-    .input-box:focus { outline: none; border-color: #ff5500; }
-    .match-box { background: linear-gradient(145deg, #1b2421, #141918); border: 1px solid #ff5500; box-shadow: 0 12px 32px rgba(255, 85, 0, 0.18); }
+    .lobby-box { background: linear-gradient(145deg, #1a1f24, #13161a); border: 1px solid #ff5500; box-shadow: 0 12px 32px rgba(255, 85, 0, 0.2); }
     .dispute-box { background: linear-gradient(145deg, #2a1618, #1a1112); border: 1px solid #ef4444; }
     .admin-box { background: linear-gradient(145deg, #211829, #16121b); border: 1px solid #a855f7; text-align: left; }
-    .leader-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 14px; }
-    .timer-badge { background: rgba(255, 85, 0, 0.15); border: 1px solid rgba(255, 85, 0, 0.4); padding: 6px 14px; border-radius: 20px; display: inline-block; font-weight: 800; color: #ff7733; margin-bottom: 12px; font-size: 13px; }
+    .vs-grid { display: flex; justify-content: space-between; align-items: center; background: #121418; border: 1px solid #2a2e38; border-radius: 14px; padding: 12px; margin: 10px 0; }
+    .vs-player { flex: 1; text-align: center; font-size: 13px; }
+    .vs-badge { font-weight: 900; color: #ff5500; font-size: 16px; padding: 0 8px; }
+    .maps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .map-btn {
+      background: #22252d; border: 1px solid #3a3f4b; color: #fff; padding: 10px;
+      border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .map-btn.banned { background: #18191d; border-color: #2a2c32; color: #52525b; text-decoration: line-through; cursor: not-allowed; }
+    .map-btn.picked { background: rgba(255, 85, 0, 0.2); border: 2px solid #ff5500; color: #ff7733; box-shadow: 0 0 15px rgba(255, 85, 0, 0.35); }
+    .file-label {
+      display: block; background: #232730; border: 1px dashed #ff5500; color: #ff8844;
+      padding: 11px; border-radius: 11px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
+    }
+    .leader-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+    .timer-badge { background: rgba(255, 85, 0, 0.15); border: 1px solid rgba(255, 85, 0, 0.4); padding: 5px 12px; border-radius: 20px; display: inline-block; font-weight: 800; color: #ff7733; font-size: 12px; }
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
     .stat-cell { background: #141519; border: 1px solid #282b33; border-radius: 14px; padding: 12px; text-align: center; }
     .stat-val { font-size: 20px; font-weight: 900; color: #fff; }
-    .stat-lbl { font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 4px; }
+    .stat-lbl { font-size: 11px; color: #a1a1aa; text-transform: uppercase; margin-top: 4px; }
     .chart-wrap { background: #131418; border: 1px solid #282b33; border-radius: 14px; padding: 12px; margin-top: 14px; }
-    .hist-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
-    .badge-w { background: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #16a34a; padding: 2px 8px; border-radius: 6px; font-weight: 900; font-size: 11px; }
-    .badge-l { background: rgba(220, 38, 38, 0.2); color: #f87171; border: 1px solid #dc2626; padding: 2px 8px; border-radius: 6px; font-weight: 900; font-size: 11px; }
+    .hist-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
+    .badge-w { background: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #16a34a; padding: 2px 7px; border-radius: 6px; font-weight: 900; font-size: 11px; }
+    .badge-l { background: rgba(220, 38, 38, 0.2); color: #f87171; border: 1px solid #dc2626; padding: 2px 7px; border-radius: 6px; font-weight: 900; font-size: 11px; }
     .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
-      background: rgba(20, 22, 27, 0.95); backdrop-filter: blur(12px);
-      border-top: 1px solid #2b2e36; display: flex; justify-content: center; gap: 12px; padding: 8px 16px; z-index: 100;
+      position: fixed; bottom: 0; left: 0; right: 0; height: 62px; background: rgba(20, 22, 27, 0.96);
+      border-top: 1px solid #2b2e36; display: flex; justify-content: center; gap: 10px; padding: 8px 14px; z-index: 100;
     }
     .nav-btn {
       flex: 1; max-width: 195px; border: none; border-radius: 12px; background: transparent;
       color: #a1a1aa; font-weight: 800; font-size: 13px; text-transform: uppercase; cursor: pointer;
-      transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .nav-btn.active { background: rgba(255, 85, 0, 0.16); color: #ff6b22; border: 1px solid rgba(255, 85, 0, 0.45); }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
   </style>
 </head>
 <body>
 
   <div id="tabPlay" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-    <div class="card">
+    <div id="profileMiniCard" class="card">
       <div class="profile-header">
         <div id="myLvl" class="lvl-badge">3</div>
-        <h2 id="username" style="margin: 0; font-size: 20px; font-weight: 800;">Загрузка...</h2>
+        <h2 id="username" style="margin: 0; font-size: 19px; font-weight: 800;">Загрузка...</h2>
       </div>
       <div id="elo" class="elo">1000 ELO</div>
       <div id="so2Display" class="id-pill" onclick="copyMyId()">ID в игре: не указан</div>
       
-      <div id="idForm" style="display: none; margin-top: 14px;">
+      <div id="idForm" style="display: none; margin-top: 12px;">
         <input id="so2Input" class="input-box" type="number" placeholder="Введи свой ID из Standoff 2">
         <button class="btn" onclick="saveSo2Id()">Сохранить игровой ID</button>
       </div>
     </div>
 
-    <div id="matchCard" class="card match-box" style="display: none;">
-      <h3 id="matchTitle" style="margin-top: 0; margin-bottom: 8px; color: #ff6b22; text-transform: uppercase;">🔥 Матч найден</h3>
-      <div id="matchTimer" class="timer-badge">⏳ Осталось: 30:00</div>
-      <p id="opponentInfo" style="font-weight: 800; font-size: 19px; margin: 4px 0;"></p>
-      <p id="opponentSo2Id" style="font-size: 14px; color: #fbbf24; margin-top: 0; margin-bottom: 14px; font-weight: 700;"></p>
-      
-      <div style="display: flex; gap: 10px; margin-bottom: 14px;">
-        <button id="copyOppBtn" class="btn copy" onclick="copyOppId()">📋 Копировать ID</button>
-        <button id="dmOppBtn" class="btn tg-dm" onclick="openOppDm()">💬 Написать в ЛС</button>
+    <!-- ЛОББИ МАТЧА FACEIT -->
+    <div id="matchCard" class="card lobby-box" style="display: none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <span id="matchTitle" style="font-weight:900; color:#ff6b22; font-size:14px; text-transform:uppercase;">🔥 ЛОББИ 1v1</span>
+        <span id="matchTimer" class="timer-badge">⏳ 30:00</span>
       </div>
 
-      <div id="kdInputs" style="display: flex; gap: 10px; margin-bottom: 6px;">
-        <input id="myKillsInput" class="input-box" type="number" min="0" max="50" placeholder="Убийства (K)">
-        <input id="myDeathsInput" class="input-box" type="number" min="0" max="50" placeholder="Смерти (D)">
+      <div class="vs-grid">
+        <div class="vs-player">
+          <div id="p1Lvl" class="lvl-badge small-lvl" style="margin:0 auto 4px auto;">3</div>
+          <div id="p1Name" style="font-weight:800; color:#fff;">Игрок 1</div>
+          <div id="p1Elo" style="font-size:11px; color:#ff7733;">1000 ELO</div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="vs-player">
+          <div id="p2Lvl" class="lvl-badge small-lvl" style="margin:0 auto 4px auto;">3</div>
+          <div id="p2Name" style="font-weight:800; color:#fff;">Игрок 2</div>
+          <div id="p2Elo" style="font-size:11px; color:#ff7733;">1000 ELO</div>
+        </div>
       </div>
 
-      <div id="voteButtons" style="display: flex; gap: 10px;">
-        <button class="btn win" onclick="submitResult('win')">🏆 Победа</button>
-        <button class="btn lose" onclick="submitResult('lose')">💀 Поражение</button>
+      <div id="vetoSection" style="margin-bottom: 12px;">
+        <div id="vetoTurnText" style="font-size: 13px; font-weight: 800; color: #fbbf24; margin-bottom: 6px;">Вычеркивание карт...</div>
+        <div id="mapsGrid" class="maps-grid"></div>
       </div>
-      <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fbbf24; font-weight: 600;"></p>
+
+      <div id="playSection" style="display: none;">
+        <div id="pickedMapBanner" style="background:rgba(255,85,0,0.18); border:1px solid #ff5500; padding:8px; border-radius:10px; font-weight:900; color:#ff8844; margin-bottom:10px; font-size:14px;">🗺 Карта: Rust</div>
+        <p id="opponentSo2Id" style="font-size: 14px; color: #fbbf24; margin: 4px 0 10px 0; font-weight: 800;"></p>
+        
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+          <button id="copyOppBtn" class="btn copy" onclick="copyOppId()">📋 Копировать ID</button>
+          <button id="dmOppBtn" class="btn tg-dm" onclick="openOppDm()">💬 ЛС соперника</button>
+        </div>
+
+        <div id="resultForm">
+          <div style="display: flex; gap: 8px; margin-bottom: 4px;">
+            <input id="myKillsInput" class="input-box" type="number" min="0" max="50" placeholder="Убийства (K)">
+            <input id="myDeathsInput" class="input-box" type="number" min="0" max="50" placeholder="Смерти (D)">
+          </div>
+
+          <label class="file-label" for="screenFile" id="fileLabelText">📸 Прикрепить скрин финала (обязательно)</label>
+          <input id="screenFile" type="file" accept="image/*" style="display: none;" onchange="onFileSelected()">
+
+          <div style="display: flex; gap: 8px;">
+            <button id="btnWin" class="btn win" onclick="submitResult('win')">🏆 Победа</button>
+            <button id="btnLose" class="btn lose" onclick="submitResult('lose')">💀 Поражение</button>
+          </div>
+        </div>
+        <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fbbf24; font-weight: 700;"></p>
+      </div>
     </div>
 
     <button id="searchBtn" class="btn" style="display: none;" onclick="toggleSearch()">Найти матч 1v1</button>
     <p id="status" style="color: #ff7733; font-size: 13px; font-weight: 600; margin-top: 4px;"></p>
 
     <div class="card" style="text-align: left; margin-top: 8px;">
-      <h3 style="margin-top: 0; margin-bottom: 12px; text-align: center; font-size: 16px; text-transform: uppercase; color: #e4e4e7;">🏆 Топ-10 Лиги</h3>
+      <h3 style="margin-top: 0; margin-bottom: 10px; text-align: center; font-size: 15px; text-transform: uppercase; color: #e4e4e7;">🏆 Топ-10 Лиги</h3>
       <div id="leaderboard">Загрузка топа...</div>
     </div>
 
     <div id="adminPanel" class="card admin-box" style="display: none;">
-      <h3 style="margin-top: 0; text-align: center; color: #e9d5ff; font-size: 15px;">👑 Панель админа (Споры)</h3>
-      <div id="disputesList">Нет спорных матчей</div>
+      <h3 style="margin-top: 0; text-align: center; color: #e9d5ff; font-size: 15px;">👑 Админ: Все матчи и Скрины</h3>
+      <div id="adminMatchesList">Загрузка матчей...</div>
     </div>
   </div>
   <div id="tabProfile" style="width: 100%; display: none; flex-direction: column; align-items: center;">
@@ -195,10 +222,16 @@
     <button id="navPlay" class="nav-btn active" onclick="switchTab('play')">⚔️ Играть</button>
     <button id="navProfile" class="nav-btn" onclick="switchTab('profile')">📊 Профиль</button>
   </div>
+
+  <div id="imgModal" class="modal-bg" onclick="this.style.display='none'">
+    <img id="modalImg" src="" style="max-width: 100%; max-height: 82vh; border-radius: 12px; border: 2px solid #ff5500;">
+    <button class="btn small" style="margin-top: 12px;">Закрыть скрин</button>
+  </div>
   <script>
     const ADMIN_USERNAME = '@Pav3lLDurovv';
     const MATCH_DURATION_SEC = 30 * 60;
     const COOLDOWN_HOURS = 10 / 60;
+    const MAP_POOL = ['Rust', 'Sand Yards', 'Province', 'Zone 7', 'Sandstone'];
 
     const SUPABASE_URL = 'https://' + 'zordbemzkebskunqxzrr.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_0P2u4lX1cqqrwfVQWFZBPA_Pa6M2kvD';
@@ -215,6 +248,17 @@
     let currentOppSo2Id = '';
     let currentOppUsername = '';
     let currentOppTgId = null;
+
+    function openScreenModal(url) {
+      if (!url) return alert('Игрок не прикрепил скриншот');
+      document.getElementById('modalImg').src = url;
+      document.getElementById('imgModal').style.display = 'flex';
+    }
+
+    function onFileSelected() {
+      const f = document.getElementById('screenFile').files[0];
+      document.getElementById('fileLabelText').innerText = f ? '✅ Выбран: ' + f.name.slice(0, 22) : '📸 Прикрепить скрин финала';
+    }
 
     function switchTab(tab) {
       document.getElementById('tabPlay').style.display = tab === 'play' ? 'flex' : 'none';
@@ -243,9 +287,7 @@
       el.innerText = info.lvl;
       el.style.borderColor = info.color;
       el.style.color = info.color;
-      el.style.boxShadow = '0 0 12px ' + info.color + '55';
     }
-
     function copyText(text, btnElement, originalText) {
       if (!text) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -293,6 +335,7 @@
         }
       }
     }
+
     async function init() {
       let userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
       if (!userObj) {
@@ -318,7 +361,6 @@
         }
       }
       const tgUser = userObj;
-
       const displayName = tgUser.username ? '@' + tgUser.username : tgUser.first_name;
       document.getElementById('username').innerText = displayName;
 
@@ -344,14 +386,13 @@
 
         if (displayName.toLowerCase() === ADMIN_USERNAME.toLowerCase()) {
           document.getElementById('adminPanel').style.display = 'block';
-          await loadDisputes();
+          await loadAdminMatches();
         }
       }
 
       await loadLeaderboard();
       await checkActiveMatch();
     }
-
     async function loadProfileStats() {
       if (!currentPlayer) return;
       const { data: fresh } = await db.from('players').select('*').eq('tg_id', currentPlayer.tg_id).single();
@@ -404,14 +445,16 @@
           const opp = isP1 ? m.player2_name : m.player1_name;
           const myK = isP1 ? (m.p1_kills ?? '-') : (m.p2_kills ?? '-');
           const myD = isP1 ? (m.p1_deaths ?? '-') : (m.p2_deaths ?? '-');
+          const mapTag = m.picked_map ? ' [' + m.picked_map + ']' : '';
           return '<div class="hist-row">' +
-            '<span>' + (isWin ? '<span class="badge-w">W</span>' : '<span class="badge-l">L</span>') + ' vs <b>' + opp + '</b> <span style="color:#a1a1aa; font-size:12px;">(' + myK + '/' + myD + ')</span></span>' +
-            '<span style="font-weight:800; color:' + (isWin ? '#4ade80' : '#f87171') + ';">' + (isWin ? '+25 ELO' : '-20 ELO') + '</span></div>';
+            '<span>' + (isWin ? '<span class="badge-w">W</span>' : '<span class="badge-l">L</span>') + ' vs <b>' + opp + '</b> <span style="color:#a1a1aa;">(' + myK + '/' + myD + ')' + mapTag + '</span></span>' +
+            '<span style="font-weight:800; color:' + (isWin ? '#4ade80' : '#f87171') + ';">' + (isWin ? '+25' : '-20') + '</span></div>';
         }).join('');
       }
 
       renderEloChart(list.slice(0, 10).reverse(), currentPlayer.elo);
     }
+
     function renderEloChart(chronologicalMatches, currentElo) {
       const box = document.getElementById('eloChartBox');
       let points = [currentElo];
@@ -441,7 +484,6 @@
         '<polyline fill="none" stroke="#ff5500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + coords.join(' ') + '"/>' +
         dotsHtml + '</svg>';
     }
-
     async function saveSo2Id() {
       const val = document.getElementById('so2Input').value.trim();
       if (val.length < 5) return alert('Введи корректный цифровой ID из Standoff 2');
@@ -465,35 +507,43 @@
       }
     }
 
-    async function loadDisputes() {
-      const { data } = await db.from('matches').select('*').eq('status', 'dispute');
-      const box = document.getElementById('disputesList');
+    async function loadAdminMatches() {
+      const { data } = await db.from('matches').select('*').order('created_at', { ascending: false }).limit(15);
+      const box = document.getElementById('adminMatchesList');
       if (!data || data.length === 0) {
-        box.innerHTML = '<div style="opacity:0.7; font-size:13px; text-align:center;">Спорных матчей сейчас нет</div>';
+        box.innerHTML = '<div style="opacity:0.7; font-size:13px; text-align:center;">Матчей пока нет</div>';
         return;
       }
-      box.innerHTML = data.map(m => 
-        '<div style="background:rgba(0,0,0,0.35); padding:10px; border-radius:12px; margin-bottom:8px; font-size:13px; border:1px solid rgba(168,85,247,0.3);">' +
-        '<div><b>' + m.player1_name + '</b> vs <b>' + m.player2_name + '</b></div>' +
-        '<div style="margin-top:8px;">' +
-        '<button class="btn win small" onclick="resolveDispute(\'' + m.id + '\', ' + m.player1_id + ', ' + m.player2_id + ')">Победа ' + m.player1_name + '</button>' +
-        '<button class="btn win small" onclick="resolveDispute(\'' + m.id + '\', ' + m.player2_id + ', ' + m.player1_id + ')">Победа ' + m.player2_name + '</button>' +
-        '<button class="btn lose small" onclick="cancelMatch(\'' + m.id + '\')">Отменить</button>' +
-        '</div></div>'
-      ).join('');
+      box.innerHTML = data.map(m => {
+        const stColor = m.status === 'dispute' ? '#ef4444' : (m.status === 'active' ? '#f59e0b' : '#4ade80');
+        const stText = m.status === 'dispute' ? '⚠️ СПОР' : (m.status === 'active' ? '⏳ ИДЕТ' : '✅ ЗАВЕРШЕН');
+        const k1 = (m.p1_kills ?? '-') + '/' + (m.p1_deaths ?? '-');
+        const k2 = (m.p2_kills ?? '-') + '/' + (m.p2_deaths ?? '-');
+        return '<div style="background:rgba(0,0,0,0.4); padding:10px; border-radius:12px; margin-bottom:8px; font-size:12px; border:1px solid ' + stColor + ';">' +
+          '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><b>' + (m.picked_map || 'Бан карт') + '</b><span style="color:' + stColor + '; font-weight:800;">' + stText + '</span></div>' +
+          '<div>1: <b>' + m.player1_name + '</b> (' + k1 + ')</div>' +
+          '<div>2: <b>' + m.player2_name + '</b> (' + k2 + ')</div>' +
+          '<div style="margin-top:6px;">' +
+          '<button class="btn copy small" onclick="openScreenModal(\'' + (m.p1_screen || '') + '\')">🖼 Скрин 1</button>' +
+          '<button class="btn copy small" onclick="openScreenModal(\'' + (m.p2_screen || '') + '\')">🖼 Скрин 2</button>' +
+          '<button class="btn win small" onclick="adminForceWin(\'' + m.id + '\', ' + m.player1_id + ', ' + m.player2_id + ')">Поб. 1</button>' +
+          '<button class="btn win small" onclick="adminForceWin(\'' + m.id + '\', ' + m.player2_id + ', ' + m.player1_id + ')">Поб. 2</button>' +
+          '<button class="btn lose small" onclick="cancelMatch(\'' + m.id + '\')">Отмена</button>' +
+          '</div></div>';
+      }).join('');
     }
-    async function resolveDispute(matchId, winnerId, loserId) {
+
+    async function adminForceWin(matchId, winnerId, loserId) {
       await finishMatch(matchId, winnerId, loserId);
-      await loadDisputes();
+      await loadAdminMatches();
       await init();
     }
 
     async function cancelMatch(matchId) {
-      await db.from('matches').update({ status: 'finished' }).eq('id', matchId);
-      await loadDisputes();
+      await db.from('matches').update({ status: 'finished', winner_id: null }).eq('id', matchId);
+      await loadAdminMatches();
       await checkActiveMatch();
     }
-
     async function toggleSearch() {
       const btn = document.getElementById('searchBtn');
       const status = document.getElementById('status');
@@ -531,7 +581,8 @@
             await db.from('queue').delete().eq('tg_id', opp.tg_id);
             await db.from('matches').insert({
               player1_id: opp.tg_id, player1_name: opp.username,
-              player2_id: currentPlayer.tg_id, player2_name: currentPlayer.username
+              player2_id: currentPlayer.tg_id, player2_name: currentPlayer.username,
+              banned_maps: []
             });
             await checkActiveMatch();
             return;
@@ -541,6 +592,46 @@
       await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
     }
 
+    async function banMap(mapName) {
+      if (!activeMatch || activeMatch.picked_map) return;
+      const banned = activeMatch.banned_maps || [];
+      if (banned.includes(mapName)) return;
+
+      const isP1 = activeMatch.player1_id === currentPlayer.tg_id;
+      const isP1Turn = banned.length % 2 === 0;
+      if ((isP1 && !isP1Turn) || (!isP1 && isP1Turn)) return;
+
+      const newBanned = [...banned, mapName];
+      const remaining = MAP_POOL.filter(m => !newBanned.includes(m));
+      const picked = remaining.length === 1 ? remaining[0] : null;
+
+      await db.from('matches').update({ banned_maps: newBanned, picked_map: picked }).eq('id', activeMatch.id);
+      await checkActiveMatch();
+    }
+
+    function renderVeto(match) {
+      const vetoSec = document.getElementById('vetoSection');
+      const playSec = document.getElementById('playSection');
+      if (match.picked_map) {
+        vetoSec.style.display = 'none';
+        playSec.style.display = 'block';
+        document.getElementById('pickedMapBanner').innerText = '🗺 Карта дуэли: ' + match.picked_map;
+        return;
+      }
+
+      vetoSec.style.display = 'block';
+      playSec.style.display = 'none';
+      const banned = match.banned_maps || [];
+      const isP1 = match.player1_id === currentPlayer.tg_id;
+      const isP1Turn = banned.length % 2 === 0;
+      const isMyTurn = (isP1 && isP1Turn) || (!isP1 && !isP1Turn);
+
+      document.getElementById('vetoTurnText').innerText = isMyTurn ? '👉 Твой ход: забань карту!' : '⏳ Соперник банит карту...';
+      document.getElementById('mapsGrid').innerHTML = MAP_POOL.map(m => {
+        const isBanned = banned.includes(m);
+        return '<button class="map-btn ' + (isBanned ? 'banned' : '') + '" onclick="banMap(\'' + m + '\')">' + (isBanned ? '❌ ' : '🗺 ') + m + '</button>';
+      }).join('');
+    }
     function updateMatchTimer(match) {
       const timerEl = document.getElementById('matchTimer');
       if (!match || match.status === 'dispute') {
@@ -554,7 +645,7 @@
 
       const mins = String(Math.floor(leftSec / 60)).padStart(2, '0');
       const secs = String(leftSec % 60).padStart(2, '0');
-      timerEl.innerText = '⏳ Осталось: ' + mins + ':' + secs;
+      timerEl.innerText = '⏳ ' + mins + ':' + secs;
 
       if (leftSec === 0) handleMatchTimeout(match);
     }
@@ -573,6 +664,7 @@
       }
       await checkActiveMatch();
     }
+
     async function checkActiveMatch() {
       if (!currentPlayer) return;
       const filterStr = 'player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + currentPlayer.tg_id;
@@ -591,15 +683,25 @@
         document.getElementById('status').innerText = '';
         const card = document.getElementById('matchCard');
         card.style.display = 'block';
+
+        const { data: p1Data } = await db.from('players').select('*').eq('tg_id', match.player1_id).maybeSingle();
+        const { data: p2Data } = await db.from('players').select('*').eq('tg_id', match.player2_id).maybeSingle();
+
+        document.getElementById('p1Name').innerText = match.player1_name;
+        document.getElementById('p1Elo').innerText = (p1Data?.elo || 1000) + ' ELO';
+        applyLevelBadge(document.getElementById('p1Lvl'), p1Data?.elo || 1000);
+
+        document.getElementById('p2Name').innerText = match.player2_name;
+        document.getElementById('p2Elo').innerText = (p2Data?.elo || 1000) + ' ELO';
+        applyLevelBadge(document.getElementById('p2Lvl'), p2Data?.elo || 1000);
+
         const isP1 = match.player1_id === currentPlayer.tg_id;
         currentOppUsername = isP1 ? match.player2_name : match.player1_name;
         currentOppTgId = isP1 ? match.player2_id : match.player1_id;
+        currentOppSo2Id = isP1 ? (p2Data?.so2_id || '') : (p1Data?.so2_id || '');
+        document.getElementById('opponentSo2Id').innerText = 'ID соперника: ' + (currentOppSo2Id || 'не указан');
 
-        document.getElementById('opponentInfo').innerText = currentOppUsername;
-        const { data: oppData } = await db.from('players').select('so2_id').eq('tg_id', currentOppTgId).maybeSingle();
-        currentOppSo2Id = oppData?.so2_id || '';
-        document.getElementById('opponentSo2Id').innerText = 'ID в игре: ' + (currentOppSo2Id || 'не указан');
-
+        renderVeto(match);
         updateMatchTimer(match);
         if (!timerInterval) timerInterval = setInterval(() => updateMatchTimer(activeMatch), 1000);
 
@@ -607,19 +709,18 @@
         if (match.status === 'dispute') {
           card.className = 'card dispute-box';
           document.getElementById('matchTitle').innerText = '⚠️ Спорный матч';
-          document.getElementById('kdInputs').style.display = 'none';
-          document.getElementById('voteButtons').style.display = 'none';
-          document.getElementById('voteStatus').innerText = 'Оба нажали «Победа». Ожидайте решения админа.';
-          if (currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) await loadDisputes();
+          document.getElementById('vetoSection').style.display = 'none';
+          document.getElementById('playSection').style.display = 'block';
+          document.getElementById('resultForm').style.display = 'none';
+          document.getElementById('voteStatus').innerText = 'Оба нажали «Победа». Админ проверяет скриншоты.';
+          if (currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase()) await loadAdminMatches();
         } else if (myVote) {
-          document.getElementById('kdInputs').style.display = 'none';
-          document.getElementById('voteButtons').style.display = 'none';
-          document.getElementById('voteStatus').innerText = 'Голос учтен. Ждем соперника (или конца таймера)...';
+          document.getElementById('resultForm').style.display = 'none';
+          document.getElementById('voteStatus').innerText = 'Голос и скрин учтены. Ждем соперника...';
         } else {
-          card.className = 'card match-box';
-          document.getElementById('matchTitle').innerText = '🔥 Матч найден';
-          document.getElementById('kdInputs').style.display = 'flex';
-          document.getElementById('voteButtons').style.display = 'flex';
+          card.className = 'card lobby-box';
+          document.getElementById('matchTitle').innerText = '🔥 Лобби 1v1';
+          document.getElementById('resultForm').style.display = 'block';
           document.getElementById('voteStatus').innerText = '';
         }
         if (!pollInterval) pollInterval = setInterval(checkActiveMatch, 3000);
@@ -636,22 +737,45 @@
         await init();
       }
     }
-
     async function submitResult(result) {
       if (!activeMatch) return;
       const kVal = parseInt(document.getElementById('myKillsInput').value, 10);
       const dVal = parseInt(document.getElementById('myDeathsInput').value, 10);
+      const file = document.getElementById('screenFile').files[0];
+
       if (isNaN(kVal) || isNaN(dVal) || kVal < 0 || dVal < 0) {
-        return alert('Введи свои убийства и смерти за этот матч!');
+        return alert('Введи свои убийства и смерти за матч!');
       }
+      if (!file) {
+        return alert('Обязательно прикрепи скриншот финала матча!');
+      }
+
+      document.getElementById('btnWin').disabled = true;
+      document.getElementById('btnLose').disabled = true;
+      document.getElementById('voteStatus').innerText = '⏳ Загружаем скриншот...';
+
+      const ext = file.name.split('.').pop() || 'jpg';
+      const filePath = activeMatch.id + '_' + currentPlayer.tg_id + '_' + Date.now() + '.' + ext;
+      const { error: upErr } = await db.storage.from('screenshots').upload(filePath, file);
+      if (upErr) {
+        document.getElementById('btnWin').disabled = false;
+        document.getElementById('btnLose').disabled = false;
+        return alert('Ошибка загрузки фото: ' + upErr.message);
+      }
+
+      const { data: pub } = db.storage.from('screenshots').getPublicUrl(filePath);
+      const screenUrl = pub.publicUrl;
 
       const isP1 = activeMatch.player1_id === currentPlayer.tg_id;
       const updateField = isP1
-        ? { p1_vote: result, p1_kills: kVal, p1_deaths: dVal }
-        : { p2_vote: result, p2_kills: kVal, p2_deaths: dVal };
+        ? { p1_vote: result, p1_kills: kVal, p1_deaths: dVal, p1_screen: screenUrl }
+        : { p2_vote: result, p2_kills: kVal, p2_deaths: dVal, p2_screen: screenUrl };
 
       const { data: updated } = await db.from('matches').update(updateField).eq('id', activeMatch.id).select().single();
       
+      document.getElementById('btnWin').disabled = false;
+      document.getElementById('btnLose').disabled = false;
+
       if (updated && updated.p1_vote && updated.p2_vote) {
         if (updated.p1_vote === 'win' && updated.p2_vote === 'lose') {
           await finishMatch(updated.id, updated.player1_id, updated.player2_id);
@@ -669,7 +793,7 @@
       const { data: w } = await db.from('players').select('*').eq('tg_id', winnerId).single();
       const { data: l } = await db.from('players').select('*').eq('tg_id', loserId).single();
 
-      if (w && m) {
+      if (w && m && m.status !== 'finished') {
         const isW1 = m.player1_id === winnerId;
         const wk = isW1 ? (m.p1_kills || 0) : (m.p2_kills || 0);
         const wd = isW1 ? (m.p1_deaths || 0) : (m.p2_deaths || 0);
@@ -680,7 +804,7 @@
         }).eq('tg_id', winnerId);
       }
 
-      if (l && m) {
+      if (l && m && m.status !== 'finished') {
         const isL1 = m.player1_id === loserId;
         const lk = isL1 ? (m.p1_kills || 0) : (m.p2_kills || 0);
         const ld = isL1 ? (m.p1_deaths || 0) : (m.p2_deaths || 0);
