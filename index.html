@@ -60,7 +60,8 @@
     .dispute-box { background: linear-gradient(145deg, #2a1618, #1a1112); border: 1px solid #ef4444; }
     .admin-box { background: linear-gradient(145deg, #211829, #16121b); border: 1px solid #a855f7; text-align: left; }
     .vs-grid { display: flex; justify-content: space-between; align-items: center; background: #121418; border: 1px solid #2a2e38; border-radius: 14px; padding: 12px; margin: 10px 0; }
-    .vs-player { flex: 1; text-align: center; font-size: 13px; }
+    .vs-player { flex: 1; text-align: center; font-size: 13px; cursor: pointer; padding: 6px; border-radius: 10px; transition: background 0.2s; }
+    .vs-player:active { background: rgba(255, 85, 0, 0.15); }
     .vs-badge { font-weight: 900; color: #ff5500; font-size: 16px; padding: 0 8px; }
     .maps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
     .map-btn {
@@ -68,19 +69,19 @@
       border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; transition: all 0.2s;
     }
     .map-btn.banned { background: #18191d; border-color: #2a2c32; color: #52525b; text-decoration: line-through; cursor: not-allowed; }
-    .map-btn.picked { background: rgba(255, 85, 0, 0.2); border: 2px solid #ff5500; color: #ff7733; box-shadow: 0 0 15px rgba(255, 85, 0, 0.35); }
     .file-label {
       display: block; background: #232730; border: 1px dashed #ff5500; color: #ff8844;
       padding: 11px; border-radius: 11px; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
     }
-    .leader-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
+    .leader-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; cursor: pointer; border-radius: 8px; }
+    .leader-row:active { background: rgba(255, 85, 0, 0.12); }
     .timer-badge { background: rgba(255, 85, 0, 0.15); border: 1px solid rgba(255, 85, 0, 0.4); padding: 5px 12px; border-radius: 20px; display: inline-block; font-weight: 800; color: #ff7733; font-size: 12px; }
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
     .stat-cell { background: #141519; border: 1px solid #282b33; border-radius: 14px; padding: 12px; text-align: center; }
     .stat-val { font-size: 20px; font-weight: 900; color: #fff; }
     .stat-lbl { font-size: 11px; color: #a1a1aa; text-transform: uppercase; margin-top: 4px; }
     .chart-wrap { background: #131418; border: 1px solid #282b33; border-radius: 14px; padding: 12px; margin-top: 14px; }
-    .hist-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
+    .hist-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 6px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; cursor: pointer; }
     .badge-w { background: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #16a34a; padding: 2px 7px; border-radius: 6px; font-weight: 900; font-size: 11px; }
     .badge-l { background: rgba(220, 38, 38, 0.2); color: #f87171; border: 1px solid #dc2626; padding: 2px 7px; border-radius: 6px; font-weight: 900; font-size: 11px; }
     .bottom-nav {
@@ -112,7 +113,6 @@
       </div>
     </div>
 
-    <!-- ЛОББИ МАТЧА FACEIT -->
     <div id="matchCard" class="card lobby-box" style="display: none;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <span id="matchTitle" style="font-weight:900; color:#ff6b22; font-size:14px; text-transform:uppercase;">🔥 ЛОББИ 1v1</span>
@@ -120,16 +120,18 @@
       </div>
 
       <div class="vs-grid">
-        <div class="vs-player">
+        <div class="vs-player" onclick="openLobbyPlayer(1)">
           <div id="p1Lvl" class="lvl-badge small-lvl" style="margin:0 auto 4px auto;">3</div>
           <div id="p1Name" style="font-weight:800; color:#fff;">Игрок 1</div>
           <div id="p1Elo" style="font-size:11px; color:#ff7733;">1000 ELO</div>
+          <div style="font-size:10px; color:#71717a; margin-top:2px;">👤 профиль</div>
         </div>
         <div class="vs-badge">VS</div>
-        <div class="vs-player">
+        <div class="vs-player" onclick="openLobbyPlayer(2)">
           <div id="p2Lvl" class="lvl-badge small-lvl" style="margin:0 auto 4px auto;">3</div>
           <div id="p2Name" style="font-weight:800; color:#fff;">Игрок 2</div>
           <div id="p2Elo" style="font-size:11px; color:#ff7733;">1000 ELO</div>
+          <div style="font-size:10px; color:#71717a; margin-top:2px;">👤 профиль</div>
         </div>
       </div>
 
@@ -169,7 +171,8 @@
     <p id="status" style="color: #ff7733; font-size: 13px; font-weight: 600; margin-top: 4px;"></p>
 
     <div class="card" style="text-align: left; margin-top: 8px;">
-      <h3 style="margin-top: 0; margin-bottom: 10px; text-align: center; font-size: 15px; text-transform: uppercase; color: #e4e4e7;">🏆 Топ-10 Лиги</h3>
+      <h3 style="margin-top: 0; margin-bottom: 4px; text-align: center; font-size: 15px; text-transform: uppercase; color: #e4e4e7;">🏆 Топ-10 Лиги</h3>
+      <div style="text-align:center; font-size:11px; color:#71717a; margin-bottom:10px;">Нажми на игрока, чтобы открыть его профиль</div>
       <div id="leaderboard">Загрузка топа...</div>
     </div>
 
@@ -179,12 +182,17 @@
     </div>
   </div>
   <div id="tabProfile" style="width: 100%; display: none; flex-direction: column; align-items: center;">
+    <div id="backToPlayBar" style="width: 100%; max-width: 420px; display: none; margin-bottom: 8px;">
+      <button class="btn copy" style="margin:0; text-align:left;" onclick="closeOtherProfile()">← Назад к игре / лобби</button>
+    </div>
+
     <div class="card">
       <div class="profile-header">
         <div id="profLvl" class="lvl-badge">3</div>
         <h2 id="profName" style="margin: 0; font-size: 20px; font-weight: 800;">Игрок</h2>
       </div>
       <div id="profElo" class="elo">1000 ELO</div>
+      <div id="profSo2Pill" class="id-pill" style="margin-bottom: 6px;" onclick="copyViewedId()">ID в игре: не указан</div>
       <div style="font-size: 12px; color: #a1a1aa;">До следующего уровня: <b id="nextLvlElo" style="color:#fff;">101 ELO</b></div>
 
       <div class="stats-grid">
@@ -210,6 +218,26 @@
         <div style="font-size: 12px; color: #a1a1aa; text-transform: uppercase; font-weight: 700; margin-bottom: 8px; text-align: left;">📈 График ELO (последние игры)</div>
         <div id="eloChartBox" style="width: 100%; height: 110px;"></div>
       </div>
+    </div>
+
+    <!-- СЕКРЕТНЫЙ БЛОК АДМИНА ДЛЯ ИЗМЕНЕНИЯ K/D И ELO ИГРОКА -->
+    <div id="adminEditPlayerBox" class="card admin-box" style="display: none;">
+      <h3 style="margin-top: 0; margin-bottom: 10px; text-align: center; color: #e9d5ff; font-size: 14px;">👑 Админ: Изменить стату игрока</h3>
+      <div style="display: flex; gap: 8px;">
+        <div style="flex:1;">
+          <div style="font-size:11px; color:#a1a1aa; margin-bottom:3px; text-align:center;">ELO</div>
+          <input id="editEloInput" class="input-box" type="number">
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:11px; color:#a1a1aa; margin-bottom:3px; text-align:center;">Убийства (K)</div>
+          <input id="editKillsInput" class="input-box" type="number">
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:11px; color:#a1a1aa; margin-bottom:3px; text-align:center;">Смерти (D)</div>
+          <input id="editDeathsInput" class="input-box" type="number">
+        </div>
+      </div>
+      <button class="btn" style="margin-top:4px; margin-bottom:0;" onclick="savePlayerStatsAdmin()">💾 Сохранить изменения</button>
     </div>
 
     <div class="card" style="text-align: left;">
@@ -241,6 +269,7 @@
     if (tg) tg.expand();
 
     let currentPlayer = null;
+    let viewedPlayer = null;
     let activeMatch = null;
     let isSearching = false;
     let pollInterval = null;
@@ -260,14 +289,34 @@
       document.getElementById('fileLabelText').innerText = f ? '✅ Выбран: ' + f.name.slice(0, 22) : '📸 Прикрепить скрин финала';
     }
 
-    function switchTab(tab) {
+    function switchTab(tab, targetTgId = null) {
       document.getElementById('tabPlay').style.display = tab === 'play' ? 'flex' : 'none';
       document.getElementById('tabProfile').style.display = tab === 'profile' ? 'flex' : 'none';
       document.getElementById('navPlay').classList.toggle('active', tab === 'play');
       document.getElementById('navProfile').classList.toggle('active', tab === 'profile');
-      if (tab === 'profile') loadProfileStats();
+
+      if (tab === 'profile') {
+        const idToLoad = targetTgId || currentPlayer?.tg_id;
+        const isOther = targetTgId && currentPlayer && Number(targetTgId) !== Number(currentPlayer.tg_id);
+        document.getElementById('backToPlayBar').style.display = isOther ? 'block' : 'none';
+        loadProfileStats(idToLoad);
+      }
     }
 
+    function openPlayerProfile(tgId) {
+      if (!tgId) return;
+      switchTab('profile', tgId);
+    }
+
+    function openLobbyPlayer(num) {
+      if (!activeMatch) return;
+      const targetId = num === 1 ? activeMatch.player1_id : activeMatch.player2_id;
+      openPlayerProfile(targetId);
+    }
+
+    function closeOtherProfile() {
+      switchTab('play');
+    }
     function getLevelData(elo) {
       if (elo >= 2001) return { lvl: 10, color: '#ef4444', next: null };
       if (elo >= 1851) return { lvl: 9, color: '#f97316', next: 2001 };
@@ -288,6 +337,7 @@
       el.style.borderColor = info.color;
       el.style.color = info.color;
     }
+
     function copyText(text, btnElement, originalText) {
       if (!text) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -315,6 +365,15 @@
       }
     }
 
+    function copyViewedId() {
+      if (viewedPlayer && viewedPlayer.so2_id) {
+        copyText(viewedPlayer.so2_id, null, '');
+        const el = document.getElementById('profSo2Pill');
+        el.innerText = '✅ ID ' + viewedPlayer.so2_id + ' скопирован!';
+        setTimeout(() => { el.innerText = 'ID в игре: ' + viewedPlayer.so2_id + ' 📋'; }, 2000);
+      }
+    }
+
     function copyOppId() {
       if (!currentOppSo2Id) return alert('Соперник еще не указал игровой ID');
       copyText(currentOppSo2Id, document.getElementById('copyOppBtn'), '📋 Копировать ID');
@@ -335,7 +394,6 @@
         }
       }
     }
-
     async function init() {
       let userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
       if (!userObj) {
@@ -393,25 +451,39 @@
       await loadLeaderboard();
       await checkActiveMatch();
     }
-    async function loadProfileStats() {
-      if (!currentPlayer) return;
-      const { data: fresh } = await db.from('players').select('*').eq('tg_id', currentPlayer.tg_id).single();
-      if (fresh) currentPlayer = fresh;
+    async function loadProfileStats(targetTgId) {
+      if (!targetTgId) return;
+      const { data: p } = await db.from('players').select('*').eq('tg_id', targetTgId).maybeSingle();
+      if (!p) return;
+      viewedPlayer = p;
+      if (currentPlayer && Number(p.tg_id) === Number(currentPlayer.tg_id)) currentPlayer = p;
 
-      document.getElementById('profName').innerText = currentPlayer.username;
-      document.getElementById('profElo').innerText = currentPlayer.elo + ' ELO';
-      applyLevelBadge(document.getElementById('profLvl'), currentPlayer.elo);
+      document.getElementById('profName').innerText = p.username;
+      document.getElementById('profElo').innerText = p.elo + ' ELO';
+      document.getElementById('profSo2Pill').innerText = p.so2_id ? ('ID в игре: ' + p.so2_id + ' 📋') : 'ID в игре: не указан';
+      applyLevelBadge(document.getElementById('profLvl'), p.elo);
 
-      const lvlInfo = getLevelData(currentPlayer.elo);
-      document.getElementById('nextLvlElo').innerText = lvlInfo.next ? (lvlInfo.next - currentPlayer.elo) + ' ELO' : 'Макс. уровень';
+      const lvlInfo = getLevelData(p.elo);
+      document.getElementById('nextLvlElo').innerText = lvlInfo.next ? (lvlInfo.next - p.elo) + ' ELO' : 'Макс. уровень';
 
-      const k = currentPlayer.total_kills || 0;
-      const d = currentPlayer.total_deaths || 0;
+      const k = p.total_kills || 0;
+      const d = p.total_deaths || 0;
       const realKd = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
       document.getElementById('statKd').innerText = realKd;
       document.getElementById('statKdSub').innerText = 'K/D (' + k + ' / ' + d + ')';
 
-      const filterStr = 'player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + currentPlayer.tg_id;
+      const isAdmin = currentPlayer && currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase();
+      const adminEditBox = document.getElementById('adminEditPlayerBox');
+      if (isAdmin) {
+        adminEditBox.style.display = 'block';
+        document.getElementById('editEloInput').value = p.elo;
+        document.getElementById('editKillsInput').value = k;
+        document.getElementById('editDeathsInput').value = d;
+      } else {
+        adminEditBox.style.display = 'none';
+      }
+
+      const filterStr = 'player1_id.eq.' + p.tg_id + ',player2_id.eq.' + p.tg_id;
       const { data: matches } = await db.from('matches')
         .select('*')
         .eq('status', 'finished')
@@ -422,12 +494,12 @@
 
       const list = matches || [];
       const total = list.length;
-      const wins = list.filter(m => m.winner_id === currentPlayer.tg_id).length;
+      const wins = list.filter(m => Number(m.winner_id) === Number(p.tg_id)).length;
       const winrate = total > 0 ? Math.round((wins / total) * 100) : 0;
 
       let streak = 0;
       for (const m of list) {
-        if (m.winner_id === currentPlayer.tg_id) streak++;
+        if (Number(m.winner_id) === Number(p.tg_id)) streak++;
         else break;
       }
 
@@ -437,30 +509,50 @@
 
       const histBox = document.getElementById('matchHistory');
       if (total === 0) {
-        histBox.innerHTML = '<div style="opacity:0.6; font-size:13px; text-align:center;">Сыграй первый матч, чтобы появилась статистика</div>';
+        histBox.innerHTML = '<div style="opacity:0.6; font-size:13px; text-align:center;">Пока нет сыгранных матчей</div>';
       } else {
         histBox.innerHTML = list.slice(0, 10).map(m => {
-          const isP1 = m.player1_id === currentPlayer.tg_id;
-          const isWin = m.winner_id === currentPlayer.tg_id;
+          const isP1 = Number(m.player1_id) === Number(p.tg_id);
+          const isWin = Number(m.winner_id) === Number(p.tg_id);
           const opp = isP1 ? m.player2_name : m.player1_name;
+          const oppId = isP1 ? m.player2_id : m.player1_id;
           const myK = isP1 ? (m.p1_kills ?? '-') : (m.p2_kills ?? '-');
           const myD = isP1 ? (m.p1_deaths ?? '-') : (m.p2_deaths ?? '-');
           const mapTag = m.picked_map ? ' [' + m.picked_map + ']' : '';
-          return '<div class="hist-row">' +
+          return '<div class="hist-row" onclick="openPlayerProfile(' + oppId + ')">' +
             '<span>' + (isWin ? '<span class="badge-w">W</span>' : '<span class="badge-l">L</span>') + ' vs <b>' + opp + '</b> <span style="color:#a1a1aa;">(' + myK + '/' + myD + ')' + mapTag + '</span></span>' +
             '<span style="font-weight:800; color:' + (isWin ? '#4ade80' : '#f87171') + ';">' + (isWin ? '+25' : '-20') + '</span></div>';
         }).join('');
       }
 
-      renderEloChart(list.slice(0, 10).reverse(), currentPlayer.elo);
+      renderEloChart(list.slice(0, 10).reverse(), p.elo, p.tg_id);
     }
 
-    function renderEloChart(chronologicalMatches, currentElo) {
+    async function savePlayerStatsAdmin() {
+      if (!viewedPlayer) return;
+      const newElo = parseInt(document.getElementById('editEloInput').value, 10);
+      const newK = parseInt(document.getElementById('editKillsInput').value, 10);
+      const newD = parseInt(document.getElementById('editDeathsInput').value, 10);
+      if (isNaN(newElo) || isNaN(newK) || isNaN(newD) || newElo < 0 || newK < 0 || newD < 0) {
+        return alert('Введи корректные положительные числа!');
+      }
+      await db.from('players').update({
+        elo: newElo,
+        total_kills: newK,
+        total_deaths: newD
+      }).eq('tg_id', viewedPlayer.tg_id);
+
+      alert('✅ Статистика ' + viewedPlayer.username + ' обновлена!');
+      await loadProfileStats(viewedPlayer.tg_id);
+      await loadLeaderboard();
+      if (currentPlayer && Number(viewedPlayer.tg_id) === Number(currentPlayer.tg_id)) await init();
+    }
+    function renderEloChart(chronologicalMatches, currentElo, targetTgId) {
       const box = document.getElementById('eloChartBox');
       let points = [currentElo];
       let tempElo = currentElo;
       for (let i = chronologicalMatches.length - 1; i >= 0; i--) {
-        const isWin = chronologicalMatches[i].winner_id === currentPlayer.tg_id;
+        const isWin = Number(chronologicalMatches[i].winner_id) === Number(targetTgId);
         tempElo = isWin ? tempElo - 25 : tempElo + 20;
         points.unshift(tempElo);
       }
@@ -484,6 +576,7 @@
         '<polyline fill="none" stroke="#ff5500" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="' + coords.join(' ') + '"/>' +
         dotsHtml + '</svg>';
     }
+
     async function saveSo2Id() {
       const val = document.getElementById('so2Input').value.trim();
       if (val.length < 5) return alert('Введи корректный цифровой ID из Standoff 2');
@@ -497,16 +590,15 @@
       if (data) {
         document.getElementById('leaderboard').innerHTML = data.map((p, i) => {
           const lvl = getLevelData(p.elo);
-          return '<div class="leader-row">' +
+          return '<div class="leader-row" onclick="openPlayerProfile(' + p.tg_id + ')">' +
             '<span style="display:flex; align-items:center;">' +
             '<span style="color:#71717a; width:24px; font-weight:bold;">#' + (i+1) + '</span>' +
             '<span class="lvl-badge small-lvl" style="border-color:' + lvl.color + '; color:' + lvl.color + ';">' + lvl.lvl + '</span>' +
             '<b style="color:#f4f4f5;">' + p.username + '</b></span>' +
-            '<span style="color:#ff6b22; font-weight:800;">' + p.elo + ' ELO</span></div>';
+            '<span style="color:#ff6b22; font-weight:800;">' + p.elo + ' ELO ›</span></div>';
         }).join('');
       }
     }
-
     async function loadAdminMatches() {
       const { data } = await db.from('matches').select('*').order('created_at', { ascending: false }).limit(15);
       const box = document.getElementById('adminMatchesList');
@@ -521,8 +613,8 @@
         const k2 = (m.p2_kills ?? '-') + '/' + (m.p2_deaths ?? '-');
         return '<div style="background:rgba(0,0,0,0.4); padding:10px; border-radius:12px; margin-bottom:8px; font-size:12px; border:1px solid ' + stColor + ';">' +
           '<div style="display:flex; justify-content:space-between; margin-bottom:4px;"><b>' + (m.picked_map || 'Бан карт') + '</b><span style="color:' + stColor + '; font-weight:800;">' + stText + '</span></div>' +
-          '<div>1: <b>' + m.player1_name + '</b> (' + k1 + ')</div>' +
-          '<div>2: <b>' + m.player2_name + '</b> (' + k2 + ')</div>' +
+          '<div onclick="openPlayerProfile(' + m.player1_id + ')" style="cursor:pointer;">1: <b>' + m.player1_name + '</b> (' + k1 + ') 👤</div>' +
+          '<div onclick="openPlayerProfile(' + m.player2_id + ')" style="cursor:pointer;">2: <b>' + m.player2_name + '</b> (' + k2 + ') 👤</div>' +
           '<div style="margin-top:6px;">' +
           '<button class="btn copy small" onclick="openScreenModal(\'' + (m.p1_screen || '') + '\')">🖼 Скрин 1</button>' +
           '<button class="btn copy small" onclick="openScreenModal(\'' + (m.p2_screen || '') + '\')">🖼 Скрин 2</button>' +
@@ -544,6 +636,7 @@
       await loadAdminMatches();
       await checkActiveMatch();
     }
+
     async function toggleSearch() {
       const btn = document.getElementById('searchBtn');
       const status = document.getElementById('status');
@@ -591,7 +684,6 @@
       }
       await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
     }
-
     async function banMap(mapName) {
       if (!activeMatch || activeMatch.picked_map) return;
       const banned = activeMatch.banned_maps || [];
@@ -632,6 +724,7 @@
         return '<button class="map-btn ' + (isBanned ? 'banned' : '') + '" onclick="banMap(\'' + m + '\')">' + (isBanned ? '❌ ' : '🗺 ') + m + '</button>';
       }).join('');
     }
+
     function updateMatchTimer(match) {
       const timerEl = document.getElementById('matchTimer');
       if (!match || match.status === 'dispute') {
@@ -664,7 +757,6 @@
       }
       await checkActiveMatch();
     }
-
     async function checkActiveMatch() {
       if (!currentPlayer) return;
       const filterStr = 'player1_id.eq.' + currentPlayer.tg_id + ',player2_id.eq.' + currentPlayer.tg_id;
@@ -737,18 +829,15 @@
         await init();
       }
     }
+
     async function submitResult(result) {
       if (!activeMatch) return;
       const kVal = parseInt(document.getElementById('myKillsInput').value, 10);
       const dVal = parseInt(document.getElementById('myDeathsInput').value, 10);
       const file = document.getElementById('screenFile').files[0];
 
-      if (isNaN(kVal) || isNaN(dVal) || kVal < 0 || dVal < 0) {
-        return alert('Введи свои убийства и смерти за матч!');
-      }
-      if (!file) {
-        return alert('Обязательно прикрепи скриншот финала матча!');
-      }
+      if (isNaN(kVal) || isNaN(dVal) || kVal < 0 || dVal < 0) return alert('Введи свои убийства и смерти за матч!');
+      if (!file) return alert('Обязательно прикрепи скриншот финала матча!');
 
       document.getElementById('btnWin').disabled = true;
       document.getElementById('btnLose').disabled = true;
@@ -772,7 +861,6 @@
         : { p2_vote: result, p2_kills: kVal, p2_deaths: dVal, p2_screen: screenUrl };
 
       const { data: updated } = await db.from('matches').update(updateField).eq('id', activeMatch.id).select().single();
-      
       document.getElementById('btnWin').disabled = false;
       document.getElementById('btnLose').disabled = false;
 
