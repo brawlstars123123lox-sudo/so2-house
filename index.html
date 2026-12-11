@@ -28,6 +28,8 @@
     .btn.searching { background-color: #dc2626; }
     .btn.win { background-color: #16a34a; }
     .btn.lose { background-color: #dc2626; }
+    .btn.copy { background-color: #3f3f46; padding: 10px; font-size: 14px; }
+    .btn.tg-dm { background-color: #0284c7; padding: 10px; font-size: 14px; }
     .btn.small { padding: 8px 12px; font-size: 13px; width: auto; margin: 4px; }
     .input-box {
       width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #3f3f46;
@@ -44,7 +46,7 @@
   <div class="card">
     <h2 id="username" style="margin: 0;">Загрузка...</h2>
     <div id="elo" class="elo">1000 ELO</div>
-    <div id="so2Display" style="opacity: 0.8; font-size: 14px; margin-bottom: 8px;">ID в игре: не указан</div>
+    <div id="so2Display" style="opacity: 0.85; font-size: 14px; margin-bottom: 8px; cursor: pointer;" onclick="copyMyId()">ID в игре: не указан</div>
     
     <div id="idForm" style="display: none; margin-top: 10px;">
       <input id="so2Input" class="input-box" type="number" placeholder="Введи свой ID из Standoff 2">
@@ -55,9 +57,15 @@
   <div id="matchCard" class="card match-box" style="display: none;">
     <h3 id="matchTitle" style="margin-top: 0;">🔥 Матч найден!</h3>
     <p id="opponentInfo" style="font-weight: bold; font-size: 18px; margin-bottom: 4px;"></p>
-    <p id="opponentSo2Id" style="font-size: 15px; color: #fde047; margin-top: 0; font-weight: bold;"></p>
-    <p style="font-size: 13px; opacity: 0.9;">Добавь соперника по ID в Standoff 2, сыграй дуэль 1v1 и выбери исход:</p>
-    <div id="voteButtons" style="display: flex; gap: 10px; margin-top: 15px;">
+    <p id="opponentSo2Id" style="font-size: 15px; color: #fde047; margin-top: 0; margin-bottom: 12px; font-weight: bold;"></p>
+    
+    <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+      <button id="copyOppBtn" class="btn copy" onclick="copyOppId()">📋 Копировать ID</button>
+      <button id="dmOppBtn" class="btn tg-dm" onclick="openOppDm()">💬 Написать в ЛС</button>
+    </div>
+
+    <p style="font-size: 13px; opacity: 0.9; margin-bottom: 8px;">Добавь соперника по ID в Standoff 2, сыграй дуэль 1v1 и выбери исход:</p>
+    <div id="voteButtons" style="display: flex; gap: 10px;">
       <button class="btn win" onclick="submitResult('win')">🏆 Я победил</button>
       <button class="btn lose" onclick="submitResult('lose')">💀 Я проиграл</button>
     </div>
@@ -90,6 +98,57 @@
     let activeMatch = null;
     let isSearching = false;
     let pollInterval = null;
+    let currentOppSo2Id = '';
+    let currentOppUsername = '';
+    let currentOppTgId = null;
+
+    function copyText(text, btnElement, originalText) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+      } else {
+        const tmp = document.createElement('textarea');
+        tmp.value = text;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      }
+      if (btnElement) {
+        btnElement.innerText = '✅ Скопировано!';
+        setTimeout(() => { btnElement.innerText = originalText; }, 2000);
+      }
+    }
+
+    function copyMyId() {
+      if (currentPlayer && currentPlayer.so2_id) {
+        copyText(currentPlayer.so2_id, null, '');
+        const el = document.getElementById('so2Display');
+        el.innerText = '✅ ID ' + currentPlayer.so2_id + ' скопирован!';
+        setTimeout(() => { el.innerText = 'ID в игре: ' + currentPlayer.so2_id + ' (нажми чтобы скопировать)'; }, 2000);
+      }
+    }
+
+    function copyOppId() {
+      if (!currentOppSo2Id) return alert('Соперник еще не указал игровой ID');
+      copyText(currentOppSo2Id, document.getElementById('copyOppBtn'), '📋 Копировать ID');
+    }
+
+    function openOppDm() {
+      let link = '';
+      if (currentOppUsername && currentOppUsername.startsWith('@')) {
+        link = 'https://' + 't.me/' + currentOppUsername.replace('@', '');
+      } else if (currentOppTgId) {
+        link = 'tg://user?id=' + currentOppTgId;
+      }
+      if (link) {
+        if (tg && tg.openTelegramLink && link.startsWith('https://')) {
+          tg.openTelegramLink(link);
+        } else {
+          window.open(link, '_blank');
+        }
+      }
+    }
 
     async function init() {
       if (!tgUser) {
@@ -113,7 +172,7 @@
         currentPlayer = data;
         document.getElementById('elo').innerText = data.elo + ' ELO';
         if (data.so2_id) {
-          document.getElementById('so2Display').innerText = 'ID в игре: ' + data.so2_id;
+          document.getElementById('so2Display').innerText = 'ID в игре: ' + data.so2_id + ' (нажми чтобы скопировать)';
           document.getElementById('idForm').style.display = 'none';
           document.getElementById('searchBtn').style.display = 'block';
         } else {
@@ -130,7 +189,6 @@
       await loadLeaderboard();
       await checkActiveMatch();
     }
-
     async function saveSo2Id() {
       const val = document.getElementById('so2Input').value.trim();
       if (val.length < 5) return alert('Введи корректный цифровой ID из Standoff 2');
@@ -164,6 +222,7 @@
         '</div></div>'
       ).join('');
     }
+
     async function resolveDispute(matchId, winnerId, loserId) {
       await finishMatch(matchId, winnerId, loserId);
       await loadDisputes();
@@ -230,12 +289,13 @@
         const card = document.getElementById('matchCard');
         card.style.display = 'block';
         const isP1 = match.player1_id === currentPlayer.tg_id;
-        const oppName = isP1 ? match.player2_name : match.player1_name;
-        const oppId = isP1 ? match.player2_id : match.player1_id;
+        currentOppUsername = isP1 ? match.player2_name : match.player1_name;
+        currentOppTgId = isP1 ? match.player2_id : match.player1_id;
 
-        document.getElementById('opponentInfo').innerText = 'Соперник: ' + oppName;
-        const { data: oppData } = await db.from('players').select('so2_id').eq('tg_id', oppId).maybeSingle();
-        document.getElementById('opponentSo2Id').innerText = 'ID в Standoff 2: ' + (oppData?.so2_id || 'не указан');
+        document.getElementById('opponentInfo').innerText = 'Соперник: ' + currentOppUsername;
+        const { data: oppData } = await db.from('players').select('so2_id').eq('tg_id', currentOppTgId).maybeSingle();
+        currentOppSo2Id = oppData?.so2_id || '';
+        document.getElementById('opponentSo2Id').innerText = 'ID в Standoff 2: ' + (currentOppSo2Id || 'не указан');
 
         const myVote = isP1 ? match.p1_vote : match.p2_vote;
         if (match.status === 'dispute') {
