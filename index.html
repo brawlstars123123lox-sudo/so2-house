@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SO2 1v1 League</title>
-   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script>document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
+  <script>document.write('<scr'+'ipt src="https://telegram.'+'org/js/telegram-web-app.js"></scr'+'ipt>');</script>
+  <script>document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -23,47 +23,62 @@
       background-color: var(--tg-theme-button-color, #2563eb);
       color: var(--tg-theme-button-text-color, #ffffff);
       border: none; border-radius: 12px; padding: 16px; width: 100%; max-width: 400px;
-      font-size: 16px; font-weight: bold; cursor: pointer;
+      font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 10px;
     }
     .btn.searching { background-color: #dc2626; }
+    .btn.win { background-color: #16a34a; }
+    .btn.lose { background-color: #dc2626; }
     .match-box { background: #065f46; border: 1px solid #10b981; }
+    .dispute-box { background: #7f1d1d; border: 1px solid #ef4444; }
+    .leader-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 14px; }
   </style>
 </head>
 <body>
 
   <div class="card">
-    <h2 id="username" style="margin: 0;">Загрузка...</h2>
+    <h2 id="username" style="margin: 0;">Игрок</h2>
     <div id="elo" class="elo">1000 ELO</div>
     <div style="opacity: 0.7; font-size: 14px;">Режим: Дуэль 1 на 1</div>
   </div>
 
   <div id="matchCard" class="card match-box" style="display: none;">
-    <h3 style="margin-top: 0;">🔥 Матч найден!</h3>
-    <p id="opponentInfo"></p>
-    <p style="font-size: 13px; opacity: 0.9;">Создайте закрытое лобби 1v1 в Standoff 2 и напишите сопернику в Telegram.</p>
+    <h3 id="matchTitle" style="margin-top: 0;">🔥 Матч найден!</h3>
+    <p id="opponentInfo" style="font-weight: bold; font-size: 18px;"></p>
+    <p style="font-size: 13px; opacity: 0.9;">Создайте лобби 1v1 в Standoff 2. После игры выберите исход:</p>
+    <div id="voteButtons" style="display: flex; gap: 10px; margin-top: 15px;">
+      <button class="btn win" onclick="submitResult('win')">🏆 Я победил</button>
+      <button class="btn lose" onclick="submitResult('lose')">💀 Я проиграл</button>
+    </div>
+    <p id="voteStatus" style="font-size: 13px; margin-top: 8px; color: #fde047;"></p>
   </div>
 
   <button id="searchBtn" class="btn" onclick="toggleSearch()">Найти матч (1v1)</button>
-  <p id="status" style="opacity: 0.7; font-size: 14px; margin-top: 12px;"></p>
+  <p id="status" style="opacity: 0.7; font-size: 14px; margin-top: 4px;"></p>
+
+  <div class="card" style="text-align: left; margin-top: 10px;">
+    <h3 style="margin-top: 0; text-align: center;">🏆 Топ-10 игроков</h3>
+    <div id="leaderboard">Загрузка топа...</div>
+  </div>
 
   <script>
-      const SUPABASE_URL = 'https://zordbemzkebskunqxzrr.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_0P2u4lX1cqqrwfVQWFZBPA_Pa6M2kvD';
+    const tg = window.Telegram?.WebApp;
+    if (tg) tg.expand();
 
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    const tg = window.Telegram.WebApp;
-    tg.expand();
-
-    const tgUser = tg.initDataUnsafe?.user || { id: Math.floor(Math.random() * 100000), first_name: 'ТестИгрок', username: 'test' };
+    const tgUser = tg?.initDataUnsafe?.user || { id: Math.floor(Math.random() * 1000000), first_name: 'Игрок_' + Math.floor(Math.random() * 999) };
     const displayName = tgUser.username ? '@' + tgUser.username : tgUser.first_name;
+    document.getElementById('username').innerText = displayName;
+
+    const SUPABASE_URL = 'https://' + 'zordbemzkebskunqxzrr.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_0P2u4lX1cqqrwfVQWFZBPA_Pa6M2kvD';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     let currentPlayer = { tg_id: tgUser.id, username: displayName, elo: 1000 };
+    let activeMatch = null;
     let isSearching = false;
     let pollInterval = null;
 
-    async function initPlayer() {
-      document.getElementById('username').innerText = displayName;
-      let { data } = await db.from('players').select('*').eq('tg_id', currentPlayer.tg_id).single();
+    async function init() {
+      let { data } = await db.from('players').select('*').eq('tg_id', currentPlayer.tg_id).maybeSingle();
       if (!data) {
         const res = await db.from('players').insert(currentPlayer).select().single();
         data = res.data;
@@ -71,6 +86,17 @@
       if (data) {
         currentPlayer = data;
         document.getElementById('elo').innerText = data.elo + ' ELO';
+      }
+      await loadLeaderboard();
+      await checkActiveMatch();
+    }
+
+    async function loadLeaderboard() {
+      const { data } = await db.from('players').select('*').order('elo', { ascending: false }).limit(10);
+      if (data) {
+        document.getElementById('leaderboard').innerHTML = data.map((p, i) => 
+          `<div class="leader-row"><span><b>#${i+1}</b> ${p.username}</span><span style="color:#f59e0b; font-weight:bold;">${p.elo} ELO</span></div>`
+        ).join('');
       }
     }
 
@@ -82,9 +108,9 @@
       if (isSearching) {
         btn.innerText = 'Отменить поиск';
         btn.classList.add('searching');
-        status.innerText = 'Ищем соперника в базе...';
+        status.innerText = 'Ищем соперника...';
         await findOrJoinQueue();
-        pollInterval = setInterval(checkMatchStatus, 3000);
+        pollInterval = setInterval(checkActiveMatch, 3000);
       } else {
         btn.innerText = 'Найти матч (1v1)';
         btn.classList.remove('searching');
@@ -96,47 +122,91 @@
 
     async function findOrJoinQueue() {
       const { data: opponents } = await db.from('queue').select('*').neq('tg_id', currentPlayer.tg_id).limit(1);
-
       if (opponents && opponents.length > 0) {
         const opp = opponents[0];
         await db.from('queue').delete().eq('tg_id', opp.tg_id);
-        const { data: match } = await db.from('matches').insert({
+        await db.from('matches').insert({
           player1_id: opp.tg_id, player1_name: opp.username,
           player2_id: currentPlayer.tg_id, player2_name: currentPlayer.username
-        }).select().single();
-        showMatch(opp.username);
-      } else {
-        await db.from('queue').upsert({
-          tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo
         });
+        await checkActiveMatch();
+      } else {
+        await db.from('queue').upsert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo });
       }
     }
 
-    async function checkMatchStatus() {
+    async function checkActiveMatch() {
       const { data: match } = await db.from('matches')
         .select('*')
-        .eq('status', 'active')
+        .in('status', ['active', 'dispute'])
         .or(`player1_id.eq.${currentPlayer.tg_id},player2_id.eq.${currentPlayer.tg_id}`)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (match) {
-        const oppName = match.player1_id === currentPlayer.tg_id ? match.player2_name : match.player1_name;
-        showMatch(oppName);
+        activeMatch = match;
+        isSearching = false;
+        document.getElementById('searchBtn').style.display = 'none';
+        document.getElementById('status').innerText = '';
+        const card = document.getElementById('matchCard');
+        card.style.display = 'block';
+        const isP1 = match.player1_id === currentPlayer.tg_id;
+        const oppName = isP1 ? match.player2_name : match.player1_name;
+        document.getElementById('opponentInfo').innerText = 'Соперник: ' + oppName;
+
+        const myVote = isP1 ? match.p1_vote : match.p2_vote;
+        if (match.status === 'dispute') {
+          card.className = 'card dispute-box';
+          document.getElementById('matchTitle').innerText = '⚠️ Спорный матч!';
+          document.getElementById('voteButtons').style.display = 'none';
+          document.getElementById('voteStatus').innerText = 'Оба игрока нажали «Я победил». Матч передан модератору.';
+          clearInterval(pollInterval);
+        } else if (myVote) {
+          document.getElementById('voteButtons').style.display = 'none';
+          document.getElementById('voteStatus').innerText = 'Ваш голос учтен. Ждем подтверждения соперника...';
+        }
+        if (!pollInterval) pollInterval = setInterval(checkActiveMatch, 3000);
+      } else if (activeMatch) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+        activeMatch = null;
+        document.getElementById('matchCard').style.display = 'none';
+        document.getElementById('searchBtn').style.display = 'block';
+        document.getElementById('searchBtn').innerText = 'Найти матч (1v1)';
+        document.getElementById('searchBtn').classList.remove('searching');
+        await init();
       }
     }
 
-    function showMatch(oppName) {
-      isSearching = false;
-      clearInterval(pollInterval);
-      document.getElementById('searchBtn').style.display = 'none';
-      document.getElementById('status').innerText = '';
-      document.getElementById('matchCard').style.display = 'block';
-      document.getElementById('opponentInfo').innerText = 'Ваш соперник: ' + oppName;
+    async function submitResult(result) {
+      if (!activeMatch) return;
+      const isP1 = activeMatch.player1_id === currentPlayer.tg_id;
+      const updateField = isP1 ? { p1_vote: result } : { p2_vote: result };
+
+      const { data: updated } = await db.from('matches').update(updateField).eq('id', activeMatch.id).select().single();
+      
+      if (updated && updated.p1_vote && updated.p2_vote) {
+        if (updated.p1_vote === 'win' && updated.p2_vote === 'lose') {
+          await finishMatch(updated.id, updated.player1_id, updated.player2_id);
+        } else if (updated.p2_vote === 'win' && updated.p1_vote === 'lose') {
+          await finishMatch(updated.id, updated.player2_id, updated.player1_id);
+        } else {
+          await db.from('matches').update({ status: 'dispute' }).eq('id', updated.id);
+        }
+      }
+      await checkActiveMatch();
     }
 
-    initPlayer();
+    async function finishMatch(matchId, winnerId, loserId) {
+      const { data: w } = await db.from('players').select('elo').eq('tg_id', winnerId).single();
+      const { data: l } = await db.from('players').select('elo').eq('tg_id', loserId).single();
+      if (w) await db.from('players').update({ elo: w.elo + 25 }).eq('tg_id', winnerId);
+      if (l) await db.from('players').update({ elo: Math.max(0, l.elo - 20) }).eq('tg_id', loserId);
+      await db.from('matches').update({ status: 'finished' }).eq('id', matchId);
+    }
+
+    init();
   </script>
 </body>
 </html>
