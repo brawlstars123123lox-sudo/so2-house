@@ -121,6 +121,39 @@
     .nav-btn { flex: 1; border: none; background: transparent; color: #71717a; font-weight: 700; font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
     .nav-btn.active { color: #ff5500; }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+        body {
+      background: radial-gradient(circle at 80% 0%, rgba(255, 85, 0, 0.22) 0%, rgba(168, 85, 247, 0.08) 38%, #0a0b0e 75%) !important;
+    }
+    .card {
+      background: linear-gradient(155deg, rgba(30, 33, 41, 0.92), rgba(16, 18, 23, 0.96)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+    }
+    .btn {
+      background: linear-gradient(135deg, #ff6200 0%, #e04400 100%) !important;
+      box-shadow: 0 8px 25px rgba(255, 85, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+    }
+    .btn.searching {
+      background: linear-gradient(135deg, #231814, #17151a) !important;
+      border: 1px solid #ff6200 !important;
+      color: #ff7b33 !important;
+      animation: searchGlowPulse 1.6s infinite ease-in-out !important;
+    }
+    @keyframes searchGlowPulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0.55); transform: scale(1); }
+      50% { box-shadow: 0 0 22px 6px rgba(255, 85, 0, 0.25); transform: scale(0.99); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0); transform: scale(1); }
+    }
+    .prof-hero-box {
+      display: flex; flex-direction: column; align-items: center; padding: 10px 0 6px 0;
+    }
+    .prof-big-avatar {
+      width: 68px; height: 68px; border-radius: 20px; background: #191c24;
+      border: 2.5px solid #ff5500; display: flex; align-items: center; justify-content: center;
+      font-size: 28px; font-weight: 900; color: #fff; margin-bottom: 10px;
+      box-shadow: 0 0 24px rgba(255, 85, 0, 0.35);
+    }
+
   </style>
 </head>
 <body>
@@ -334,12 +367,16 @@
     </div>
 
     <div id="viewedBannerCard" class="card banner-carbon" style="text-align:center;">
-      <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:6px;">
-        <div id="profLvlRing" class="faceit-lvl-wrap" style="width:38px; height:38px;"></div>
-        <h2 id="profName" style="margin: 0; font-size: 20px; font-weight: 800;">Игрок</h2>
+      <div class="prof-hero-box">
+        <div id="profBigAvatar" class="prof-big-avatar">S</div>
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:4px;">
+          <div id="profLvlRing" class="faceit-lvl-wrap" style="width:36px; height:36px;"></div>
+          <h2 id="profName" style="margin: 0; font-size: 21px; font-weight: 900;">Игрок</h2>
+          <span id="profPremBadge" style="display:none; background:rgba(234,179,8,0.2); color:#facc15; font-size:10px; font-weight:900; padding:2px 7px; border-radius:6px;">PRO</span>
+        </div>
+        <div id="profElo" style="font-size: 24px; font-weight: 900; background: linear-gradient(90deg, #ff6200, #ff9933); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">1000 ELO</div>
+        <div id="profSo2Pill" style="display:inline-block; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); padding:5px 14px; border-radius:20px; font-size:12px; color:#d4d4d8; margin-top:6px; cursor:pointer;" onclick="copyViewedId()">ID: не указан</div>
       </div>
-      <div id="profElo" style="font-size: 22px; font-weight: 900; color: #ff6b22;">1000 ELO</div>
-      <div id="profSo2Pill" style="display:inline-block; background:#1c1e26; padding:5px 12px; border-radius:10px; font-size:12px; color:#a1a1aa; margin:6px 0; cursor:pointer;" onclick="copyViewedId()">ID: не указан</div>
 
       <div class="stats-grid">
         <div class="stat-cell"><div id="statMatches" class="stat-val">0</div><div class="stat-lbl">Матчей</div></div>
@@ -1075,6 +1112,10 @@
       viewedPlayer = p;
       document.getElementById('profName').innerText = p.username;
       document.getElementById('profName').style.color = p.name_color || '#fff';
+            const bigAv = document.getElementById('profBigAvatar');
+      bigAv.innerText = p.username.replace('@', '')[0].toUpperCase();
+      bigAv.className = 'prof-big-avatar' + (p.active_frame && p.active_frame !== 'none' ? ' ' + p.active_frame : '');
+      document.getElementById('profPremBadge').style.display = p.is_premium ? 'inline-block' : 'none';
       document.getElementById('profElo').innerText = p.elo + ' ELO';
       document.getElementById('profSo2Pill').innerText = p.so2_id ? ('ID: ' + p.so2_id) : 'ID: не указан';
       document.getElementById('viewedBannerCard').className = 'card ' + (p.active_banner && p.active_banner !== 'default' ? p.active_banner : 'banner-carbon');
@@ -1127,6 +1168,56 @@
       alert('Сохранено!'); await loadProfileStats(viewedPlayer.tg_id);
     }
 
+    async function revertMatchStats(matchId) {
+      const { data: m } = await db.from('matches').select('*').eq('id', matchId).single();
+      if (!m || m.status !== 'finished' || !m.winner_id) return;
+      const isT1Win = Number(m.player1_id) === Number(m.winner_id);
+      const winIds = isT1Win ? (m.team1_ids?.length ? m.team1_ids : [m.player1_id]) : (m.team2_ids?.length ? m.team2_ids : [m.player2_id]);
+      const loseIds = isT1Win ? (m.team2_ids?.length ? m.team2_ids : [m.player2_id]) : (m.team1_ids?.length ? m.team1_ids : [m.player1_id]);
+
+      for (const uid of winIds) {
+        const { data: p } = await db.from('players').select('*').eq('tg_id', uid).maybeSingle();
+        if (p) {
+          const isCap = Number(uid) === Number(m.winner_id);
+          await db.from('players').update({
+            elo: Math.max(0, p.elo - 25),
+            total_kills: Math.max(0, (p.total_kills || 0) - (isCap ? (isT1Win ? (m.p1_kills || 0) : (m.p2_kills || 0)) : 0)),
+            total_deaths: Math.max(0, (p.total_deaths || 0) - (isCap ? (isT1Win ? (m.p1_deaths || 0) : (m.p2_deaths || 0)) : 0))
+          }).eq('tg_id', uid);
+        }
+      }
+      for (const uid of loseIds) {
+        const { data: p } = await db.from('players').select('*').eq('tg_id', uid).maybeSingle();
+        if (p) {
+          const loserCap = isT1Win ? m.player2_id : m.player1_id;
+          const isCap = Number(uid) === Number(loserCap);
+          await db.from('players').update({
+            elo: p.elo + 20,
+            total_kills: Math.max(0, (p.total_kills || 0) - (isCap ? (!isT1Win ? (m.p1_kills || 0) : (m.p2_kills || 0)) : 0)),
+            total_deaths: Math.max(0, (p.total_deaths || 0) - (isCap ? (!isT1Win ? (m.p1_deaths || 0) : (m.p2_deaths || 0)) : 0))
+          }).eq('tg_id', uid);
+        }
+      }
+      await db.from('matches').update({ status: 'active', winner_id: null }).eq('id', matchId);
+    }
+
+    async function adminForceWin(matchId, winnerId, loserId) {
+      await revertMatchStats(matchId);
+      await finishMatch(matchId, winnerId, loserId);
+      alert('Результат пересчитан!');
+      await loadAdminMatches();
+      await init();
+    }
+
+    async function cancelMatch(matchId) {
+      await revertMatchStats(matchId);
+      await db.from('matches').update({ status: 'finished', winner_id: null }).eq('id', matchId);
+      alert('Матч отменен, ELO и K/D возвращены!');
+      await loadAdminMatches();
+      await checkActiveMatch();
+      await init();
+    }
+
     async function loadAdminMatches() {
       const { data: wds } = await db.from('withdrawals').select('*').eq('status', 'pending').order('created_at', { ascending: false });
       const { data: ms } = await db.from('matches').select('*').order('created_at', { ascending: false }).limit(12);
@@ -1143,11 +1234,13 @@
           m.player1_name + ' vs ' + m.player2_name + '<br>' +
           '<button class="btn copy small" onclick="openScreenModal(\'' + (m.p1_screen || '') + '\')">Скрин 1</button>' +
           '<button class="btn copy small" onclick="openScreenModal(\'' + (m.p2_screen || '') + '\')">Скрин 2</button>' +
-          '<button class="btn win small" onclick="finishMatch(\'' + m.id + '\', ' + m.player1_id + ', ' + m.player2_id + ')">Поб. 1</button>' +
-          '<button class="btn win small" onclick="finishMatch(\'' + m.id + '\', ' + m.player2_id + ', ' + m.player1_id + ')">Поб. 2</button></div>').join('');
+          '<button class="btn win small" onclick="adminForceWin(\'' + m.id + '\', ' + m.player1_id + ', ' + m.player2_id + ')">Поб. 1</button>' +
+          '<button class="btn win small" onclick="adminForceWin(\'' + m.id + '\', ' + m.player2_id + ', ' + m.player1_id + ')">Поб. 2</button>' +
+          '<button class="btn lose small" onclick="cancelMatch(\'' + m.id + '\')">Отмена</button></div>').join('');
       }
       box.innerHTML = html || 'Пусто';
     }
+
 
     async function markPaid(id) {
       await db.from('withdrawals').update({ status: 'paid' }).eq('id', id);
