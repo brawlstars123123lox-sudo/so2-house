@@ -752,13 +752,38 @@
       }).join('');
     }
 
-    function updateMatchTimer(match) {
+     let isExpiringMatch = false;
+
+    async function updateMatchTimer(match) {
       const timerEl = document.getElementById('matchTimer');
-      if (!match || match.status === 'dispute') { timerEl.style.display = 'none'; return; }
+      if (!match || match.status === 'dispute' || match.status === 'finished') {
+        timerEl.style.display = 'none';
+        return;
+      }
       timerEl.style.display = 'inline-block';
       const leftSec = Math.max(0, MATCH_DURATION_SEC - Math.floor((Date.now() - new Date(match.created_at).getTime()) / 1000));
       timerEl.innerText = String(Math.floor(leftSec / 60)).padStart(2, '0') + ':' + String(leftSec % 60).padStart(2, '0');
+
+      if (leftSec === 0 && !isExpiringMatch) {
+        isExpiringMatch = true;
+        try {
+          const { data: fresh } = await db.from('matches').select('*').eq('id', match.id).maybeSingle();
+          if (fresh && fresh.status === 'active') {
+            if (fresh.p1_vote === 'win' && !fresh.p2_vote) {
+              await finishMatch(fresh.id, fresh.player1_id, fresh.player2_id);
+            } else if (fresh.p2_vote === 'win' && !fresh.p1_vote) {
+              await finishMatch(fresh.id, fresh.player2_id, fresh.player1_id);
+            } else {
+              await db.from('matches').update({ status: 'finished', winner_id: null }).eq('id', fresh.id);
+            }
+          }
+          await checkActiveMatch();
+        } finally {
+          isExpiringMatch = false;
+        }
+      }
     }
+
 
     async function checkActiveMatch() {
       if (!currentPlayer) return;
