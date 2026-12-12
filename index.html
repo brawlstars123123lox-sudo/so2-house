@@ -689,12 +689,14 @@
     }
 
 
-    async function updateOnlineCounters() {
-      const { count: qCount } = await db.from('queue').select('*', { count: 'exact', head: true }).eq('mode', selectedMode);
+      async function updateOnlineCounters() {
+      const { data: qRows } = await db.from('queue').select('party_size').eq('mode', selectedMode);
+      const totalSearching = (qRows || []).reduce((sum, r) => sum + (r.party_size || 1), 0);
       const { count: mCount } = await db.from('matches').select('*', { count: 'exact', head: true }).in('status', ['active', 'dispute']);
-      document.getElementById('statInQueue').innerText = qCount || 0;
+      document.getElementById('statInQueue').innerText = totalSearching;
       document.getElementById('statInGame').innerText = (mCount || 0) * MODE_SIZES[selectedMode] * 2;
     }
+
 
     async function saveSo2Id() {
       const val = document.getElementById('so2Input').value.trim();
@@ -770,44 +772,39 @@
         return;
       }
 
-           const memberIds = members.map(m => Number(m.tg_id));
-      await db.from('queue').delete().in('tg_id', memberIds);
-      for (const m of members) {
-        await db.from('queue').insert({
-          tg_id: Number(m.tg_id),
-          username: m.username,
-          elo: m.elo,
-          mode: selectedMode,
-          party_id: myPartyId
-        });
-      }
-
+          
+      await db.from('queue').upsert({
+        tg_id: Number(currentPlayer.tg_id),
+        username: currentPlayer.username,
+        elo: currentPlayer.elo,
+        mode: selectedMode,
+        party_id: myPartyId,
+        party_size: members.length
+      });
 
       const { data: pool } = await db.from('queue').select('*').eq('mode', selectedMode).gte('elo', minElo).lte('elo', maxElo);
-      const candidates = pool || [];
-      document.getElementById('status').innerText = 'Поиск ' + selectedMode + ' (' + candidates.length + '/' + neededTotal + ') · ' + minElo + '–' + maxElo + ' ELO';
+      const queueEntries = pool || [];
+      const totalInSearch = queueEntries.reduce((sum, r) => sum + (r.party_size || 1), 0);
+      document.getElementById('status').innerText = 'Поиск ' + selectedMode + ' (' + totalInSearch + '/' + neededTotal + ') · ' + minElo + '–' + maxElo + ' ELO';
 
-      if (candidates.length >= neededTotal) {
-        const t1 = [], t2 = [], usedIds = new Set();
-        const groups = {};
-        candidates.forEach(c => {
-          const pid = c.party_id || ('p_' + c.tg_id);
-          if (!groups[pid]) groups[pid] = [];
-          groups[pid].push(c);
-        });
+      if (totalInSearch >= neededTotal) {
+        const t1 = [], t2 = [], usedQueueIds = [];
+        const sortedEntries = [...queueEntries].sort((a, b) => (b.party_size || 1) - (a.party_size || 1));
 
-        const sortedGroups = Object.values(groups).sort((a, b) => b.length - a.length);
-        for (const grp of sortedGroups) {
+        for (const entry of sortedEntries) {
+          const { data: grpPlayers } = await db.from('players').select('*').eq('party_id', entry.party_id);
+          const grp = grpPlayers?.length ? grpPlayers : [entry];
           if (t1.length + grp.length <= teamSize) {
-            grp.forEach(p => { t1.push(p); usedIds.add(p.tg_id); });
+            grp.forEach(p => t1.push(p));
+            usedQueueIds.push(entry.tg_id);
           } else if (t2.length + grp.length <= teamSize) {
-            grp.forEach(p => { t2.push(p); usedIds.add(p.tg_id); });
+            grp.forEach(p => t2.push(p));
+            usedQueueIds.push(entry.tg_id);
           }
         }
 
         if (t1.length === teamSize && t2.length === teamSize) {
-          const allPicked = [...t1, ...t2];
-          await db.from('queue').delete().in('tg_id', allPicked.map(p => p.tg_id));
+          await db.from('queue').delete().in('tg_id', usedQueueIds);
           await db.from('matches').insert({
             mode: selectedMode,
             player1_id: t1[0].tg_id, player1_name: t1[0].username,
@@ -822,36 +819,7 @@
     }
 
 
-    async function findOrJoinQueue() {
-      const neededTotal = MODE_SIZES[selectedMode] * 2;
-      const spread = getAllowedEloSpread();
-      const minElo = Math.max(0, currentPlayer.elo - spread);
-      const maxElo = currentPlayer.elo + spread;
-
-      await db.from('queue').upsert({
-        tg_id: currentPlayer.tg_id, username: currentPlayer.username, elo: currentPlayer.elo,
-        mode: selectedMode, party_id: currentPlayer.party_id || ('p_' + currentPlayer.tg_id)
-      });
-
-      const { data: pool } = await db.from('queue').select('*').eq('mode', selectedMode).gte('elo', minElo).lte('elo', maxElo);
-      const candidates = pool || [];
-      document.getElementById('status').innerText = 'Поиск ' + selectedMode + ' (' + candidates.length + '/' + neededTotal + ') · ' + minElo + '–' + maxElo + ' ELO';
-
-      if (candidates.length >= neededTotal) {
-        candidates.sort((a, b) => b.elo - a.elo);
-        const picked = candidates.slice(0, neededTotal);
-        const t1 = [], t2 = [];
-        picked.forEach((pl, idx) => { if (idx % 2 === 0) t1.push(pl); else t2.push(pl); });
-        await db.from('queue').delete().in('tg_id', picked.map(p => p.tg_id));
-        await db.from('matches').insert({
-          mode: selectedMode, player1_id: t1[0].tg_id, player1_name: t1[0].username,
-          player2_id: t2[0].tg_id, player2_name: t2[0].username,
-          team1_ids: t1.map(p => p.tg_id), team2_ids: t2.map(p => p.tg_id),
-          team1_names: t1.map(p => p.username), team2_names: t2.map(p => p.username), banned_maps: []
-        });
-        await checkActiveMatch();
-      }
-    }
+ 
     async function banMap(mapName) {
       if (!activeMatch || activeMatch.picked_map || isBanningMap) return;
       isBanningMap = true;
@@ -1386,9 +1354,11 @@
         if (selectedMode !== (qRow.mode || '1v1')) selectMode(qRow.mode || '1v1');
         btn.innerText = 'Пати ищет матч (' + (qRow.mode || '1v1') + ')...';
         btn.classList.add('searching');
-        const { count } = await db.from('queue').select('*', { count: 'exact', head: true }).eq('mode', qRow.mode || '1v1');
+              const { data: qRows } = await db.from('queue').select('party_size').eq('mode', qRow.mode || '1v1');
+        const totalInSearch = (qRows || []).reduce((sum, r) => sum + (r.party_size || 1), 0);
         const needed = (MODE_SIZES[qRow.mode || '1v1'] || 1) * 2;
-        status.innerText = 'Поиск пати (' + (count || 1) + '/' + needed + ')...';
+        status.innerText = 'Поиск пати (' + totalInSearch + '/' + needed + ')...';
+
         await checkActiveMatch();
       } else if (btn.classList.contains('searching')) {
         btn.innerText = 'Найти матч';
