@@ -230,6 +230,18 @@
 
     <div id="adminPanel" class="card" style="display: none; border-color: rgba(168,85,247,0.4); text-align: left;">
       <h3 style="margin-top: 0; text-align: center; color: #d8b4fe; font-size: 13px; text-transform: uppercase;">Админ: Жалобы, Баны, Выплаты и Матчи</h3>
+            <div style="background:rgba(255,85,0,0.08); border:1px solid rgba(255,85,0,0.3); border-radius:12px; padding:10px; margin-bottom:10px;">
+        <div style="font-size:11px; font-weight:800; color:#ff6b22; margin-bottom:6px;">➕ ДОБАВИТЬ КАРТИНКУ-БАННЕР В МАГАЗИН</div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input id="newBannerName" class="input-box" style="margin:0; flex:2; font-size:12px; padding:8px;" placeholder="Название баннера">
+          <input id="newBannerPrice" class="input-box" style="margin:0; flex:1; font-size:12px; padding:8px;" type="number" placeholder="Цена G">
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input id="newBannerFile" type="file" accept="image/*" style="flex:1; font-size:11px; color:#a1a1aa;">
+          <button class="btn small" onclick="adminUploadBanner()">Загрузить</button>
+        </div>
+      </div>
+
       <div id="adminMatchesList">Загрузка...</div>
     </div>
   </div>
@@ -1558,6 +1570,83 @@
       }
       alert('Приглашение в пати отправлено игроку ' + friendName + '!');
     }
+        async function adminUploadBanner() {
+      const name = document.getElementById('newBannerName').value.trim();
+      const price = parseFloat(document.getElementById('newBannerPrice').value);
+      const file = document.getElementById('newBannerFile').files[0];
+      if (!name || isNaN(price) || price < 0 || !file) return alert('Укажи название, цену и выбери картинку!');
+
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = 'banner_' + Date.now() + '.' + ext;
+      const { error: upErr } = await db.storage.from('screenshots').upload(path, file);
+      if (upErr) return alert('Ошибка загрузки картинки: ' + upErr.message);
+
+      const { data: pub } = db.storage.from('screenshots').getPublicUrl(path);
+      const { error } = await db.from('shop_banners').insert({ name, price, image_url: pub.publicUrl });
+      if (error) return alert('Ошибка базы: ' + error.message);
+
+      document.getElementById('newBannerName').value = '';
+      document.getElementById('newBannerPrice').value = '';
+      document.getElementById('newBannerFile').value = '';
+      alert('Баннер «' + name + '» добавлен в магазин за ' + price + ' G!');
+    }
+
+    function setBannerStyle(el, bannerVal) {
+      if (!el) return;
+      if (bannerVal && bannerVal.startsWith('http')) {
+        el.className = 'card';
+        el.style.backgroundImage = 'linear-gradient(135deg, rgba(14,15,20,0.72), rgba(10,11,14,0.86)), url("' + bannerVal + '")';
+        el.style.backgroundSize = 'cover';
+        el.style.backgroundPosition = 'center';
+        el.style.borderColor = 'rgba(255, 85, 0, 0.45)';
+      } else {
+        el.style.backgroundImage = '';
+        el.style.borderColor = '';
+        el.className = 'card ' + (bannerVal && bannerVal !== 'default' ? bannerVal : 'banner-carbon');
+      }
+    }
+
+    const origApplyCosmetics = applyPlayerCosmetics;
+    applyPlayerCosmetics = function(player) {
+      origApplyCosmetics(player);
+      if (player) setBannerStyle(document.getElementById('myUserBannerCard'), player.active_banner);
+    };
+
+    const origLoadProfileStats = loadProfileStats;
+    loadProfileStats = async function(targetTgId) {
+      await origLoadProfileStats(targetTgId);
+      if (viewedPlayer) setBannerStyle(document.getElementById('viewedBannerCard'), viewedPlayer.active_banner);
+    };
+
+    const origOpenShopCategory = openShopCategory;
+    openShopCategory = async function(cat) {
+      await origOpenShopCategory(cat);
+      if (cat === 'banners') {
+        const box = document.getElementById('shopItemsContainer');
+        const { data: customBanners } = await db.from('shop_banners').select('*').order('created_at', { ascending: false });
+        if (customBanners && customBanners.length) {
+          const owned = currentPlayer.owned_items || [];
+          const customHtml = customBanners.map(b => {
+            const itemId = 'cbanner_' + b.id;
+            const isOwned = owned.includes(itemId);
+            const isEquipped = currentPlayer.active_banner === b.image_url;
+            const btnHtml = isEquipped
+              ? '<button class="btn copy small" disabled>Надето</button>'
+              : (isOwned
+                ? '<button class="btn win small" onclick="equipCosmetic(\'banners\', \'' + b.image_url + '\')">Надеть</button>'
+                : '<button class="btn small" onclick="buyCosmetic(\'banners\', \'' + itemId + '\', ' + b.price + ', \'' + b.image_url + '\')">' + b.price + ' G</button>');
+            return '<div class="shop-item-card" style="gap:10px;">' +
+              '<img src="' + b.image_url + '" style="width:54px; height:38px; border-radius:8px; object-fit:cover; border:1px solid rgba(255,255,255,0.15); flex-shrink:0;">' +
+              '<div style="flex:1; text-align:left;"><div style="font-weight:800; font-size:13px;">' + b.name + '</div><div style="font-size:11px; color:#a1a1aa;">Кастомный баннер</div></div>' +
+              btnHtml +
+            '</div>';
+          }).join('');
+          box.innerHTML = customHtml + box.innerHTML;
+        }
+      }
+    };
+
+
 
     init();
   </script>
