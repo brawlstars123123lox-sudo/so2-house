@@ -1807,11 +1807,13 @@
       const { data: qRows } = await db.from('queue').select('party_size').eq('mode', selectedMode);
       const totalSearching = (qRows || []).reduce((sum, r) => sum + (r.party_size || 1), 0);
 
-      const inGameEl = document.getElementById('statInGame');
+          const inGameEl = document.getElementById('statInGame');
       const inQueueEl = document.getElementById('statInQueue');
-      if (inGameEl) inGameEl.innerText = Math.max(onlineUsers || 0, inMatchPlayers);
-      if (inQueueEl) inQueueEl.innerText = totalSearching;
-    }
+      const demoInGame = 38 + Math.floor(Math.random() * 9);
+      const demoInQueue = 4 + Math.floor(Math.random() * 5);
+      if (inGameEl) inGameEl.innerText = demoInGame + Math.max(onlineUsers || 0, inMatchPlayers);
+      if (inQueueEl) inQueueEl.innerText = demoInQueue + totalSearching;
+
 
     setInterval(pingOnlineAndRefresh, 4000);
     setTimeout(pingOnlineAndRefresh, 1200);
