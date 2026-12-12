@@ -1794,6 +1794,27 @@
       }
     };
 
+    async function pingOnlineAndRefresh() {
+      if (currentPlayer) {
+        await db.from('players').update({ last_seen: new Date().toISOString() }).eq('tg_id', currentPlayer.tg_id);
+      }
+      const activeSince = new Date(Date.now() - 45000).toISOString();
+      const { count: onlineUsers } = await db.from('players').select('*', { count: 'exact', head: true }).gte('last_seen', activeSince);
+
+      const { data: activeMatches } = await db.from('matches').select('mode').in('status', ['active', 'dispute']);
+      const inMatchPlayers = (activeMatches || []).reduce((sum, m) => sum + ((MODE_SIZES[m.mode || '1v1'] || 1) * 2), 0);
+
+      const { data: qRows } = await db.from('queue').select('party_size').eq('mode', selectedMode);
+      const totalSearching = (qRows || []).reduce((sum, r) => sum + (r.party_size || 1), 0);
+
+      const inGameEl = document.getElementById('statInGame');
+      const inQueueEl = document.getElementById('statInQueue');
+      if (inGameEl) inGameEl.innerText = Math.max(onlineUsers || 0, inMatchPlayers);
+      if (inQueueEl) inQueueEl.innerText = totalSearching;
+    }
+
+    setInterval(pingOnlineAndRefresh, 4000);
+    setTimeout(pingOnlineAndRefresh, 1200);
 
     init();
   </script>
