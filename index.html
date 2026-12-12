@@ -1439,6 +1439,8 @@
         await removeFriendById(targetId);
         alert('Игрок удален из друзей!');
       } else {
+                const { data: existingInv } = await db.from('invites').select('id').eq('type', 'friend').eq('from_id', currentPlayer.tg_id).eq('to_id', targetId).eq('status', 'pending');
+        if (existingInv && existingInv.length > 0) return alert('Заявка уже отправлена этому игроку!');
         const { error } = await db.from('invites').insert({
           type: 'friend',
           from_id: currentPlayer.tg_id,
@@ -1500,6 +1502,34 @@
           '</div>' +
         '</div>';
       }).join('');
+    }
+    async function acceptInvite(invId, type, fromId, partyId) {
+      await db.from('invites').update({ status: 'accepted' }).eq('from_id', Number(fromId)).eq('to_id', currentPlayer.tg_id).eq('status', 'pending');
+      if (type === 'friend') {
+        const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+        const myF = Array.from(new Set([...(me?.friends || []).map(Number), Number(fromId)]));
+        await db.from('players').update({ friends: myF }).eq('tg_id', currentPlayer.tg_id);
+        currentPlayer.friends = myF;
+
+        const { data: sender } = await db.from('players').select('friends').eq('tg_id', Number(fromId)).maybeSingle();
+        const senderF = Array.from(new Set([...(sender?.friends || []).map(Number), Number(currentPlayer.tg_id)]));
+        await db.from('players').update({ friends: senderF }).eq('tg_id', Number(fromId));
+
+        if (typeof sendTgNotify === 'function') {
+          sendTgNotify(Number(fromId), '✅ <b>' + currentPlayer.username + '</b> принял(а) вашу заявку в друзья!');
+        }
+      } else if (type === 'party' && partyId) {
+        await db.from('players').update({ party_id: partyId }).eq('tg_id', currentPlayer.tg_id);
+        currentPlayer.party_id = partyId;
+        await loadParty();
+        switchTab('play');
+      }
+      await loadFriendsList();
+    }
+
+    async function declineInvite(invId) {
+      await db.from('invites').update({ status: 'declined' }).eq('id', invId);
+      await loadFriendsList();
     }
 
     init();
