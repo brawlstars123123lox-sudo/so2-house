@@ -711,14 +711,26 @@
       return 750;
     }
 
-    async function toggleSearch() {
+       async function toggleSearch() {
       const btn = document.getElementById('searchBtn');
       const status = document.getElementById('status');
-      isSearching = !isSearching;
+      const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
+      const { data: partyMembers } = await db.from('players').select('*').eq('party_id', myPartyId);
+      const members = partyMembers?.length ? partyMembers : [currentPlayer];
+      const maxTeamSize = MODE_SIZES[selectedMode];
 
-      if (isSearching) {
+      if (!isSearching) {
+        if (members.length > maxTeamSize) {
+          return alert('В вашем пати ' + members.length + ' чел.! Для режима ' + selectedMode + ' максимум ' + maxTeamSize + ' чел. Выберите другой режим или выйдите из пати.');
+        }
+        const noIdPlayer = members.find(m => !m.so2_id);
+        if (noIdPlayer) {
+          return alert('У игрока ' + noIdPlayer.username + ' из вашего пати не указан ID Standoff 2!');
+        }
+
+        isSearching = true;
         searchStartTime = Date.now();
-        btn.innerText = 'Отменить поиск (' + selectedMode + ')';
+        btn.innerText = 'Отменить поиск пати (' + selectedMode + ')';
         btn.classList.add('searching');
         await findOrJoinQueue();
         pollInterval = setInterval(async () => {
@@ -727,15 +739,80 @@
           await checkActiveMatch();
         }, 3000);
       } else {
+        isSearching = false;
         btn.innerText = 'Найти матч';
         btn.classList.remove('searching');
         status.innerText = '';
         clearInterval(pollInterval);
         pollInterval = null;
-        await db.from('queue').delete().eq('tg_id', currentPlayer.tg_id);
+        await db.from('queue').delete().in('tg_id', members.map(m => m.tg_id));
         await updateOnlineCounters();
       }
     }
+
+    async function findOrJoinQueue() {
+      const teamSize = MODE_SIZES[selectedMode];
+      const neededTotal = teamSize * 2;
+      const spread = getAllowedEloSpread();
+      const minElo = Math.max(0, currentPlayer.elo - spread);
+      const maxElo = currentPlayer.elo + spread;
+
+      const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
+      const { data: partyMembers } = await db.from('players').select('*').eq('party_id', myPartyId);
+      const members = partyMembers?.length ? partyMembers : [currentPlayer];
+
+      if (members.length > teamSize) {
+        isSearching = false;
+        document.getElementById('searchBtn').innerText = 'Найти матч';
+        document.getElementById('searchBtn').classList.remove('searching');
+        document.getElementById('status').innerText = '';
+        clearInterval(pollInterval); pollInterval = null;
+        return;
+      }
+
+      const rowsToUpsert = members.map(m => ({
+        tg_id: m.tg_id, username: m.username, elo: m.elo, mode: selectedMode, party_id: myPartyId
+      }));
+      await db.from('queue').upsert(rowsToUpsert);
+
+      const { data: pool } = await db.from('queue').select('*').eq('mode', selectedMode).gte('elo', minElo).lte('elo', maxElo);
+      const candidates = pool || [];
+      document.getElementById('status').innerText = 'Поиск ' + selectedMode + ' (' + candidates.length + '/' + neededTotal + ') · ' + minElo + '–' + maxElo + ' ELO';
+
+      if (candidates.length >= neededTotal) {
+        const t1 = [], t2 = [], usedIds = new Set();
+        const groups = {};
+        candidates.forEach(c => {
+          const pid = c.party_id || ('p_' + c.tg_id);
+          if (!groups[pid]) groups[pid] = [];
+          groups[pid].push(c);
+        });
+
+        const sortedGroups = Object.values(groups).sort((a, b) => b.length - a.length);
+        for (const grp of sortedGroups) {
+          if (t1.length + grp.length <= teamSize) {
+            grp.forEach(p => { t1.push(p); usedIds.add(p.tg_id); });
+          } else if (t2.length + grp.length <= teamSize) {
+            grp.forEach(p => { t2.push(p); usedIds.add(p.tg_id); });
+          }
+        }
+
+        if (t1.length === teamSize && t2.length === teamSize) {
+          const allPicked = [...t1, ...t2];
+          await db.from('queue').delete().in('tg_id', allPicked.map(p => p.tg_id));
+          await db.from('matches').insert({
+            mode: selectedMode,
+            player1_id: t1[0].tg_id, player1_name: t1[0].username,
+            player2_id: t2[0].tg_id, player2_name: t2[0].username,
+            team1_ids: t1.map(p => p.tg_id), team2_ids: t2.map(p => p.tg_id),
+            team1_names: t1.map(p => p.username), team2_names: t2.map(p => p.username),
+            banned_maps: []
+          });
+          await checkActiveMatch();
+        }
+      }
+    }
+
 
     async function findOrJoinQueue() {
       const neededTotal = MODE_SIZES[selectedMode] * 2;
@@ -1284,6 +1361,22 @@
     }
 
     setInterval(() => { if (activeMatch) loadChatMessages(); }, 2500);
+        setInterval(async () => {
+      if (!currentPlayer || activeMatch || isSearching) return;
+      const { data: qRow } = await db.from('queue').select('*').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+      const btn = document.getElementById('searchBtn');
+      if (qRow) {
+        selectMode(qRow.mode || '1v1');
+        btn.innerText = 'Пати ищет матч (' + (qRow.mode || '1v1') + ')...';
+        btn.classList.add('searching');
+        await checkActiveMatch();
+      } else if (btn.classList.contains('searching')) {
+        btn.innerText = 'Найти матч';
+        btn.classList.remove('searching');
+        document.getElementById('status').innerText = '';
+      }
+    }, 3000);
+
     init();
   </script>
 </body>
