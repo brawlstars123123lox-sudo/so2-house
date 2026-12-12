@@ -738,20 +738,18 @@
       }
     }
 
-        await db.from('queue').delete().eq('tg_id', Number(currentPlayer.tg_id));
-      await db.from('queue').insert({
-        tg_id: Number(currentPlayer.tg_id),
-        username: currentPlayer.username,
-        elo: currentPlayer.elo,
-        mode: selectedMode,
-        party_id: myPartyId,
-        party_size: members.length
-      });
+    async function findOrJoinQueue() {
+      const teamSize = MODE_SIZES[selectedMode], neededTotal = teamSize * 2, spread = getAllowedEloSpread();
+      const minElo = Math.max(0, currentPlayer.elo - spread), maxElo = currentPlayer.elo + spread;
+      const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
+      const { data: partyMembers } = await db.from('players').select('*').eq('party_id', myPartyId);
+      const members = partyMembers?.length ? partyMembers : [currentPlayer];
 
+      await db.from('queue').upsert({ tg_id: Number(currentPlayer.tg_id), username: currentPlayer.username, elo: currentPlayer.elo, mode: selectedMode, party_id: myPartyId, party_size: members.length });
       const { data: pool } = await db.from('queue').select('*').eq('mode', selectedMode).gte('elo', minElo).lte('elo', maxElo);
       const queueEntries = pool || [];
       const totalInSearch = queueEntries.reduce((sum, r) => sum + (r.party_size || 1), 0);
-      document.getElementById('status').innerText = 'Поиск ' + selectedMode + ' (' + totalInSearch + '/' + neededTotal + ') • ' + minElo + '–' + maxElo + ' ELO';
+      document.getElementById('status').innerText = 'Поиск ' + selectedMode + ' (' + totalInSearch + '/' + neededTotal + ') · ' + minElo + '–' + maxElo + ' ELO';
 
       if (totalInSearch >= neededTotal) {
         const t1 = [], t2 = [], usedQueueIds = [];
@@ -763,31 +761,19 @@
           else if (t2.length + grp.length <= teamSize) { grp.forEach(p => t2.push(p)); usedQueueIds.push(entry.tg_id); }
         }
         if (t1.length === teamSize && t2.length === teamSize) {
-          const { error: insErr } = await db.from('matches').insert({
-            mode: selectedMode,
-            player1_id: Number(t1[0].tg_id),
-            player1_name: t1[0].username,
-            player2_id: Number(t2[0].tg_id),
-            player2_name: t2[0].username,
-            team1_ids: t1.map(p => Number(p.tg_id)),
-            team2_ids: t2.map(p => Number(p.tg_id)),
-            team1_names: t1.map(p => p.username),
-            team2_names: t2.map(p => p.username),
-            banned_maps: []
-          });
-          if (insErr) {
-            document.getElementById('status').innerText = 'Ошибка матча: ' + insErr.message;
-            return;
-          }
           await db.from('queue').delete().in('tg_id', usedQueueIds);
-          [...t1, ...t2].forEach(pl => {
-            sendTgNotify(pl.tg_id, '⚔️ <b>Матч найден (' + selectedMode.toUpperCase() + ')!</b>\nЗайди в лобби для вычеркивания карт.');
+          await db.from('matches').insert({
+            mode: selectedMode, player1_id: t1[0].tg_id, player1_name: t1[0].username, player2_id: t2[0].tg_id, player2_name: t2[0].username,
+            team1_ids: t1.map(p => p.tg_id), team2_ids: t2.map(p => p.tg_id), team1_names: t1.map(p => p.username), team2_names: t2.map(p => p.username), banned_maps: []
           });
+                    [...t1, ...t2].forEach(pl => {
+            sendTgNotify(pl.tg_id, '🔥 <b>Матч найден (' + selectedMode.toUpperCase() + ')!</b>\nЗайди в лобби для вычеркивания карт.');
+          });
+
           await checkActiveMatch();
         }
       }
-    
-
+    }
     async function banMap(mapName) {
       if (!activeMatch || activeMatch.picked_map || isBanningMap) return;
       isBanningMap = true;
