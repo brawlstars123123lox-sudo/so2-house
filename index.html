@@ -1378,7 +1378,8 @@
       await loadParty();
 
       if (isSearching) return;
-      const { data: qRow } = await db.from('queue').select('*').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+          const { data: qList } = await db.from('queue').select('*').eq('party_id', currentPlayer.party_id).limit(1);
+      const qRow = qList?.[0] || null;
       const btn = document.getElementById('searchBtn');
       const status = document.getElementById('status');
       if (qRow) {
