@@ -1,7 +1,7 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(200).send('Bot is active');
 
-  const BOT_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxgdwICFs1JUvso';
+  const BOT_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
   const SUPABASE_URL = 'https://' + 'zordbemzkebskunqxzrr.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_0P2u4lX1cqqrwfVQWFZBPA_Pa6M2kvD';
   const WEBAPP_URL = 'https://' + 'so2-house.vercel.app/';
