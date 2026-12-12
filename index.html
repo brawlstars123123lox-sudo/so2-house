@@ -275,6 +275,15 @@
     <div class="card" style="text-align: left;">
       <h3 style="margin-top: 0; margin-bottom: 4px; text-align: center; font-size: 15px; text-transform: uppercase;">Мои друзья</h3>
       <div style="text-align:center; font-size:11px; color:#71717a; margin-bottom:10px;">Добавляй игроков из Ладдера или матча, чтобы звать в пати в 1 клик</div>
+            <div style="background:linear-gradient(135deg, rgba(234,179,8,0.14), rgba(255,85,0,0.1)); border:1px solid rgba(234,179,8,0.35); border-radius:13px; padding:11px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:12px; font-weight:900; color:#facc15;">🎁 ПРИГЛАСИ ДРУГА (+10 G)</span>
+          <span id="refCountBadge" style="background:rgba(0,0,0,0.4); color:#fff; font-size:11px; font-weight:800; padding:2px 8px; border-radius:8px;">Приглашено: 0</span>
+        </div>
+        <div style="font-size:11px; color:#d4d4d8; margin-bottom:8px;">Отправь ссылку другу — как только он впервые запустит приложение, ты получишь <b>10.00 G</b>!</div>
+        <button id="copyRefBtn" class="btn win small" style="width:100%; padding:9px; font-size:12px;" onclick="copyMyRefLink()">🔗 Скопировать реферальную ссылку</button>
+      </div>
+
        <div id="incomingInvitesBox" style="margin-bottom: 10px;"></div>
       <div id="friendsListBox">Список друзей пуст</div>
     </div>
@@ -1737,6 +1746,51 @@
           }).join('');
           box.innerHTML = customHtml + box.innerHTML;
         }
+      }
+    };
+
+    function copyMyRefLink() {
+      if (!currentPlayer) return;
+      const refUrl = 'https://' + 't.me/so2_house_bot?startapp=ref_' + currentPlayer.tg_id;
+      copyText(refUrl, document.getElementById('copyRefBtn'), '🔗 Скопировать реферальную ссылку');
+    }
+
+    async function processReferralBonus(newPlayer) {
+      if (!newPlayer || newPlayer.referred_by) return;
+      const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('tgWebAppStartParam') || '';
+      if (!startParam.startsWith('ref_')) return;
+
+      const inviterId = Number(startParam.replace('ref_', ''));
+      if (!inviterId || inviterId === Number(newPlayer.tg_id)) return;
+
+      const { data: inviter } = await db.from('players').select('*').eq('tg_id', inviterId).maybeSingle();
+      if (!inviter) return;
+
+      await db.from('players').update({ referred_by: inviterId }).eq('tg_id', newPlayer.tg_id);
+      newPlayer.referred_by = inviterId;
+
+      const newGold = Number(inviter.gold_balance || 0) + 10;
+      const newCount = (inviter.referrals_count || 0) + 1;
+      await db.from('players').update({ gold_balance: newGold, referrals_count: newCount }).eq('tg_id', inviterId);
+
+      if (typeof sendTgNotify === 'function') {
+        sendTgNotify(inviterId, '🎁 <b>Новый реферал!</b>\nИгрок <b>' + newPlayer.username + '</b> перешёл по вашей ссылке. Начислено <b>+10.00 G</b> (всего приглашено: ' + newCount + ')!');
+      }
+    }
+
+    const origInitForRef = init;
+    init = async function() {
+      const uid = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+      let existedBefore = false;
+      if (uid) {
+        const { data: chk } = await db.from('players').select('tg_id').eq('tg_id', uid).maybeSingle();
+        existedBefore = !!chk;
+      }
+      await origInitForRef();
+      if (currentPlayer) {
+        const badge = document.getElementById('refCountBadge');
+        if (badge) badge.innerText = 'Приглашено: ' + (currentPlayer.referrals_count || 0);
+        if (!existedBefore) await processReferralBonus(currentPlayer);
       }
     };
 
