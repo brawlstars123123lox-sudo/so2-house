@@ -1362,20 +1362,32 @@
 
     setInterval(() => { if (activeMatch) loadChatMessages(); }, 2500);
         setInterval(async () => {
-      if (!currentPlayer || activeMatch || isSearching) return;
+      if (!currentPlayer || activeMatch) return;
+      const { data: freshMe } = await db.from('players').select('party_id').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+      if (freshMe && freshMe.party_id !== currentPlayer.party_id) {
+        currentPlayer.party_id = freshMe.party_id;
+      }
+      await loadParty();
+
+      if (isSearching) return;
       const { data: qRow } = await db.from('queue').select('*').eq('tg_id', currentPlayer.tg_id).maybeSingle();
       const btn = document.getElementById('searchBtn');
+      const status = document.getElementById('status');
       if (qRow) {
-        selectMode(qRow.mode || '1v1');
+        if (selectedMode !== (qRow.mode || '1v1')) selectMode(qRow.mode || '1v1');
         btn.innerText = 'Пати ищет матч (' + (qRow.mode || '1v1') + ')...';
         btn.classList.add('searching');
+        const { count } = await db.from('queue').select('*', { count: 'exact', head: true }).eq('mode', qRow.mode || '1v1');
+        const needed = (MODE_SIZES[qRow.mode || '1v1'] || 1) * 2;
+        status.innerText = 'Поиск пати (' + (count || 1) + '/' + needed + ')...';
         await checkActiveMatch();
       } else if (btn.classList.contains('searching')) {
         btn.innerText = 'Найти матч';
         btn.classList.remove('searching');
-        document.getElementById('status').innerText = '';
+        status.innerText = '';
       }
     }, 3000);
+
 
     init();
   </script>
