@@ -1834,11 +1834,12 @@
       }
     };
     findOrJoinQueue = async function() {
-      const teamSize = MODE_SIZES[selectedMode] || 1, neededTotal = teamSize * 2, spread = getAllowedEloSpread();
+          const teamSize = MODE_SIZES[selectedMode] || 1, neededTotal = teamSize * 2, spread = getAllowedEloSpread();
       const minElo = Math.max(0, currentPlayer.elo - spread), maxElo = currentPlayer.elo + spread;
-      const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
-      const { data: partyMembers } = await db.from('players').select('*').eq('party_id', myPartyId);
-      const members = partyMembers?.length ? partyMembers : [currentPlayer];
+      const myPartyId = (teamSize > 1 && currentPlayer.party_id) ? currentPlayer.party_id : ('p_' + currentPlayer.tg_id);
+      const { data: partyMembers } = teamSize > 1 ? await db.from('players').select('*').eq('party_id', myPartyId) : { data: [currentPlayer] };
+      const members = (teamSize > 1 && partyMembers?.length) ? partyMembers : [currentPlayer];
+
 
       await db.from('queue').delete().eq('tg_id', Number(currentPlayer.tg_id));
       await db.from('queue').insert({
