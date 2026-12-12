@@ -1680,22 +1680,25 @@
       alert('Рамка «' + name + '» добавлена в магазин за ' + price + ' G!');
     }
 
-    function applyCustomFrameOverlay(el, frameVal) {
+     function applyCustomFrameOverlay(el, frameVal) {
       if (!el) return;
       const oldOverlay = el.querySelector('.custom-frame-overlay');
       if (oldOverlay) oldOverlay.remove();
       if (frameVal && frameVal.startsWith('http')) {
         el.style.position = 'relative';
+        el.style.overflow = 'visible';
         el.style.borderColor = 'transparent';
         const img = document.createElement('img');
         img.src = frameVal;
         img.className = 'custom-frame-overlay';
-        img.style.cssText = 'position:absolute; inset:-4px; width:calc(100% + 8px); height:calc(100% + 8px); object-fit:cover; border-radius:inherit; pointer-events:none; z-index:2;';
+        img.style.cssText = 'position:absolute; inset:-7px; width:calc(100% + 14px); height:calc(100% + 14px); object-fit:cover; border-radius:20px; pointer-events:none; z-index:2; -webkit-mask-image: radial-gradient(circle, transparent 46%, black 52%); mask-image: radial-gradient(circle, transparent 46%, black 52%);';
         el.appendChild(img);
       } else {
+        el.style.overflow = 'hidden';
         el.style.borderColor = '';
       }
     }
+
 
     const prevApplyCosmeticsForFrame = applyPlayerCosmetics;
     applyPlayerCosmetics = function(player) {
