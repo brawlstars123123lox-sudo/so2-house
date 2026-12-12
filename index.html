@@ -1818,6 +1818,21 @@
     setInterval(refreshLiveOnline, 5000);
     setTimeout(refreshLiveOnline, 1500);
 
+    const origInitForUsername = init;
+    init = async function() {
+      await origInitForUsername();
+      const userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
+      if (userObj && currentPlayer) {
+        const freshName = userObj.username ? '@' + userObj.username : userObj.first_name;
+        if (freshName && freshName !== currentPlayer.username) {
+          await db.from('players').update({ username: freshName }).eq('tg_id', currentPlayer.tg_id);
+          currentPlayer.username = freshName;
+          document.getElementById('username').innerText = freshName;
+          await loadLeaderboard();
+          await loadParty();
+        }
+      }
+    };
 
     init();
   </script>
