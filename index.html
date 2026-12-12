@@ -1377,7 +1377,7 @@
         status.innerText = '';
       }
     }, 3000);
-    async function loadLeaderboard() {
+     async function loadLeaderboard() {
       const box = document.getElementById('leaderboard');
       const { data, error } = await db.from('players').select('*').order('elo', { ascending: false }).limit(20);
       if (error) { box.innerText = 'Ошибка: ' + error.message; return; }
@@ -1386,15 +1386,24 @@
       if (myIdx !== -1) document.getElementById('miniRank').innerText = '#' + (myIdx + 1);
       box.innerHTML = data.map((p, i) => {
         const info = getLevelData(p.elo);
+        const dash = Math.round((info.lvl / 10) * 113);
+        const ring = '<span class="faceit-mini-wrap">' +
+          '<svg width="24" height="24" viewBox="0 0 44 44">' +
+            '<circle cx="22" cy="22" r="18" fill="#14161c" stroke="#242730" stroke-width="4"/>' +
+            '<circle cx="22" cy="22" r="18" fill="none" stroke="' + info.color + '" stroke-width="4" stroke-dasharray="' + dash + ' 113" transform="rotate(-90 22 22)"/>' +
+          '</svg>' +
+          '<span class="faceit-mini-num" style="color:' + info.color + ';">' + info.lvl + '</span>' +
+        '</span>';
+        const frame = p.active_frame && p.active_frame !== 'none' ? p.active_frame : '';
         const av = p.avatar_url
-          ? '<span class="mini-av"><img src="' + p.avatar_url + '" class="avatar-img"></span>'
-          : '<span class="mini-av">' + p.username.replace('@', '')[0].toUpperCase() + '</span>';
+          ? '<span class="mini-av ' + frame + '"><img src="' + p.avatar_url + '" class="avatar-img"></span>'
+          : '<span class="mini-av ' + frame + '">' + p.username.replace('@', '')[0].toUpperCase() + '</span>';
         const prize = i === 0 ? '🥇 2000 G ' : (i === 1 ? '🥈 1000 G ' : (i === 2 ? '🥉 500 G ' : ''));
         return '<div class="leader-row" onclick="openPlayerProfile(' + p.tg_id + ')">' +
           '<span style="display:flex;align-items:center;">' +
             '<span style="color:#71717a;width:24px;font-weight:700;">#' + (i + 1) + '</span>' +
             av +
-            '<b style="color:' + info.color + ';margin-right:6px;">[' + info.lvl + ']</b>' +
+            ring +
             '<b style="color:' + (p.name_color || '#f4f4f5') + ';">' + p.username + '</b>' +
           '</span>' +
           '<span><b style="color:#facc15;font-size:11px;">' + prize + '</b>' +
@@ -1402,6 +1411,7 @@
         '</div>';
       }).join('');
     }
+
 
     init();
   </script>
