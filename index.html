@@ -881,6 +881,14 @@
       );
 
       if (match) {
+                if (!activeMatch || activeMatch.id !== match.id) {
+          lastChatCount = -1;
+          document.getElementById('myKillsInput').value = '';
+          document.getElementById('myDeathsInput').value = '';
+          document.getElementById('screenFile').value = '';
+          document.getElementById('fileLabelText').innerText = 'Прикрепить скриншот финала';
+        }
+
         activeMatch = match; isSearching = false;
         document.getElementById('matchmakingCard').style.display = 'none';
         document.getElementById('partyCard').style.display = 'none';
