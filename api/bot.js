@@ -28,7 +28,7 @@ export default async function handler(req, res) {
       `🔥 <b>Добро пожаловать в SO2 HOUSE!</b>\n\n` +
       `📖 <b>Как играть:</b>\n` +
       `1. Нажми кнопку <b>«⚔️ Открыть SO2 HOUSE»</b> ниже и укажи свой ID из Standoff 2.\n` +
-      `2. Запусти поиск соперника, забаньте карты по очереди и создайте дуэль 1v1 2v2 5v5.\n` +
+      `2. Запусти поиск соперника, забаньте карты по очереди и создайте дуэль 1v1.\n` +
       `3. После матча впиши свои убийства/смерти и прикрепи скриншот финала.\n` +
       `4. За каждые <b>3 победы</b> открывай бесплатный кейс со скинами (вывод от 50 G)!\n\n` +
       `⚖️ <b>Правила лиги:</b>\n` +
@@ -45,7 +45,7 @@ export default async function handler(req, res) {
         text: welcomeMsg,
         parse_mode: 'HTML',
         reply_markup: {
-          inline_keyboard: [[{ text: '⚔️ Открыть SO2 FACEIT', web_app: { url: WEBAPP_URL } }]]
+          inline_keyboard: [[{ text: '⚔️ Открыть SO2 HOUSE', web_app: { url: WEBAPP_URL } }]]
         }
       })
     });
