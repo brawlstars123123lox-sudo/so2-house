@@ -1412,6 +1412,95 @@
       }).join('');
     }
 
+ async function removeFriendById(targetId) {
+      if (!currentPlayer) return;
+      const tid = Number(targetId);
+      const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+      const myFriends = (me?.friends || []).map(Number).filter(id => id !== tid);
+      await db.from('players').update({ friends: myFriends }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.friends = myFriends;
+
+      const { data: other } = await db.from('players').select('friends').eq('tg_id', tid).maybeSingle();
+      if (other) {
+        const otherFriends = (other.friends || []).map(Number).filter(id => id !== Number(currentPlayer.tg_id));
+        await db.from('players').update({ friends: otherFriends }).eq('tg_id', tid);
+      }
+      await loadFriendsList();
+      if (viewedPlayer && Number(viewedPlayer.tg_id) === tid) await loadProfileStats(tid);
+    }
+
+    async function toggleFriendStatus() {
+      if (!currentPlayer || !viewedPlayer) return;
+      const targetId = Number(viewedPlayer.tg_id);
+      const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+      const myFriends = (me?.friends || []).map(Number);
+
+      if (myFriends.includes(targetId)) {
+        await removeFriendById(targetId);
+        alert('Игрок удален из друзей!');
+      } else {
+        const { error } = await db.from('invites').insert({
+          type: 'friend',
+          from_id: currentPlayer.tg_id,
+          from_name: currentPlayer.username,
+          to_id: targetId,
+          status: 'pending'
+        });
+        if (error) {
+          const updated = Array.from(new Set([...myFriends, targetId]));
+          await db.from('players').update({ friends: updated }).eq('tg_id', currentPlayer.tg_id);
+          currentPlayer.friends = updated;
+          await loadProfileStats(targetId);
+          alert('Добавлено в друзья!');
+        } else {
+          if (typeof sendTgNotify === 'function') {
+            sendTgNotify(targetId, '👥 <b>Новая заявка в друзья!</b>\nИгрок <b>' + currentPlayer.username + '</b> хочет добавить вас в друзья.');
+          }
+          alert('Заявка в друзья отправлена игроку ' + viewedPlayer.username + '!');
+        }
+      }
+    }
+
+    async function loadFriendsList() {
+      if (!currentPlayer) return;
+      const invBox = document.getElementById('incomingInvitesBox');
+      if (invBox) {
+        const { data: invs } = await db.from('invites').select('*').eq('to_id', currentPlayer.tg_id).eq('status', 'pending').order('created_at', { ascending: false });
+        invBox.innerHTML = (invs || []).map(iv =>
+          '<div style="background:rgba(255,85,0,0.12);border:1px solid rgba(255,85,0,0.4);border-radius:12px;padding:10px;margin-bottom:8px;font-size:12px;">' +
+          '<b>' + (iv.type === 'party' ? '⚔️ Зовёт в пати: ' : '👥 Заявка в друзья: ') + iv.from_name + '</b>' +
+          '<div style="display:flex;gap:6px;margin-top:6px;">' +
+          '<button class="btn win small" style="flex:1;" onclick="acceptInvite(\'' + iv.id + '\', \'' + iv.type + '\', ' + iv.from_id + ', \'' + (iv.party_id || '') + '\')">Принять</button>' +
+          '<button class="btn lose small" style="flex:1;" onclick="declineInvite(\'' + iv.id + '\')">Отклонить</button></div></div>'
+        ).join('');
+      }
+
+      const box = document.getElementById('friendsListBox');
+      const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+      const fIds = (me?.friends || []).map(Number);
+      currentPlayer.friends = fIds;
+      if (!fIds.length) {
+        box.innerHTML = '<div style="opacity:0.6;font-size:12px;text-align:center;padding:12px;">Список друзей пока пуст</div>';
+        return;
+      }
+      const { data: fPlayers } = await db.from('players').select('*').in('tg_id', fIds);
+      box.innerHTML = (fPlayers || []).map(f => {
+        const frame = f.active_frame && f.active_frame !== 'none' ? f.active_frame : '';
+        const av = f.avatar_url
+          ? '<span class="mini-av ' + frame + '" style="width:34px;height:34px;"><img src="' + f.avatar_url + '" class="avatar-img"></span>'
+          : '<span class="mini-av ' + frame + '" style="width:34px;height:34px;">' + f.username.replace('@', '')[0].toUpperCase() + '</span>';
+        return '<div class="friend-row">' +
+          '<div style="display:flex;align-items:center;cursor:pointer;" onclick="openPlayerProfile(' + f.tg_id + ')">' + av +
+            '<div><div style="font-weight:800;font-size:13px;color:' + (f.name_color || '#fff') + ';">' + f.username + '</div>' +
+            '<div style="font-size:11px;color:#ff6b22;font-weight:700;">' + f.elo + ' ELO</div></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:4px;">' +
+            '<button class="btn small" onclick="inviteFriendToMyParty(' + f.tg_id + ', \'' + f.username + '\')">Позвать</button>' +
+            '<button class="btn lose small" onclick="removeFriendById(' + f.tg_id + ')">✕</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
 
     init();
   </script>
