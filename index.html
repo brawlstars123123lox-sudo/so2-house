@@ -770,10 +770,18 @@
         return;
       }
 
-      const rowsToUpsert = members.map(m => ({
-        tg_id: m.tg_id, username: m.username, elo: m.elo, mode: selectedMode, party_id: myPartyId
-      }));
-      await db.from('queue').upsert(rowsToUpsert);
+           const memberIds = members.map(m => Number(m.tg_id));
+      await db.from('queue').delete().in('tg_id', memberIds);
+      for (const m of members) {
+        await db.from('queue').insert({
+          tg_id: Number(m.tg_id),
+          username: m.username,
+          elo: m.elo,
+          mode: selectedMode,
+          party_id: myPartyId
+        });
+      }
+
 
       const { data: pool } = await db.from('queue').select('*').eq('mode', selectedMode).gte('elo', minElo).lte('elo', maxElo);
       const candidates = pool || [];
