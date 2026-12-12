@@ -1377,6 +1377,31 @@
         status.innerText = '';
       }
     }, 3000);
+    async function loadLeaderboard() {
+      const box = document.getElementById('leaderboard');
+      const { data, error } = await db.from('players').select('*').order('elo', { ascending: false }).limit(20);
+      if (error) { box.innerText = 'Ошибка: ' + error.message; return; }
+      if (!data || !data.length) { box.innerText = 'Игроков пока нет'; return; }
+      const myIdx = data.findIndex(p => currentPlayer && Number(p.tg_id) === Number(currentPlayer.tg_id));
+      if (myIdx !== -1) document.getElementById('miniRank').innerText = '#' + (myIdx + 1);
+      box.innerHTML = data.map((p, i) => {
+        const info = getLevelData(p.elo);
+        const av = p.avatar_url
+          ? '<span class="mini-av"><img src="' + p.avatar_url + '" class="avatar-img"></span>'
+          : '<span class="mini-av">' + p.username.replace('@', '')[0].toUpperCase() + '</span>';
+        const prize = i === 0 ? '🥇 2000 G ' : (i === 1 ? '🥈 1000 G ' : (i === 2 ? '🥉 500 G ' : ''));
+        return '<div class="leader-row" onclick="openPlayerProfile(' + p.tg_id + ')">' +
+          '<span style="display:flex;align-items:center;">' +
+            '<span style="color:#71717a;width:24px;font-weight:700;">#' + (i + 1) + '</span>' +
+            av +
+            '<b style="color:' + info.color + ';margin-right:6px;">[' + info.lvl + ']</b>' +
+            '<b style="color:' + (p.name_color || '#f4f4f5') + ';">' + p.username + '</b>' +
+          '</span>' +
+          '<span><b style="color:#facc15;font-size:11px;">' + prize + '</b>' +
+          '<span style="color:#ff6b22;font-weight:800;">' + p.elo + '</span></span>' +
+        '</div>';
+      }).join('');
+    }
 
     init();
   </script>
