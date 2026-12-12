@@ -4,11 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SO2 HOUSE</title>
-   <script>
-    ['https://telegram.org' + '/js/telegram-web-app.js', 'https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2'].forEach(u => {
-      const s = document.createElement('script'); s.src = u; s.async = false; document.head.appendChild(s);
-    });
-  </script>
+  <script>document.write('<scr'+'ipt src="https://telegram.org'+'/js/telegram-web-app.js"></scr'+'ipt>');</script>
+  <script>document.write('<scr'+'ipt src="https://cdn.'+'jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -39,7 +36,7 @@
     .frame-gold { border-color: #eab308 !important; box-shadow: 0 0 18px rgba(234, 179, 8, 0.45); }
     .frame-cyber { border-color: #38bdf8 !important; box-shadow: 0 0 16px rgba(56, 189, 248, 0.45); }
     .faceit-lvl-wrap { position: relative; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .faceit-lvl-num { position: absolute; font-size: 15px; font-weight: 900; }
+    .faceit-lvl-num { position: absolute; font-size: 16px; font-weight: 900; }
     .faceit-mini-wrap { position: relative; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; margin-right: 7px; flex-shrink: 0; }
     .faceit-mini-num { position: absolute; font-size: 10px; font-weight: 900; }
     .elo-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -254,7 +251,6 @@
     <div class="card" style="text-align: left;">
       <h3 style="margin-top: 0; margin-bottom: 4px; text-align: center; font-size: 15px; text-transform: uppercase;">Мои друзья</h3>
       <div style="text-align:center; font-size:11px; color:#71717a; margin-bottom:10px;">Добавляй игроков из Ладдера или матча, чтобы звать в пати в 1 клик</div>
-      <div id="incomingInvitesBox" style="margin-bottom: 10px;"></div>
       <div id="friendsListBox">Список друзей пуст</div>
     </div>
   </div>
@@ -302,7 +298,7 @@
         <input id="avatarFileInput" type="file" accept="image/*" style="display:none;" onchange="uploadNewAvatar()">
         <div style="flex:1;">
           <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-            <div id="profLvlRing" class="faceit-lvl-wrap" style="width:34px; height:34px;"></div>
+            <div id="profLvlRing" class="faceit-lvl-wrap" style="width:28px; height:28px;"></div>
             <h2 id="profName" style="margin: 0; font-size: 18px; font-weight: 900;">Игрок</h2>
             <span id="profPremBadge" style="display:none; background:rgba(234,179,8,0.2); color:#facc15; font-size:10px; font-weight:900; padding:2px 6px; border-radius:6px;">PRO</span>
           </div>
@@ -420,31 +416,6 @@
     let pollInterval = null, timerInterval = null, isBanningMap = false, lastChatCount = -1;
     let currentOppSo2Id = '', currentOppUsername = '', currentOppTgId = null;
 
-    function playMatchFoundSound() {
-      try {
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.11);
-          gain.gain.setValueAtTime(0.22, ctx.currentTime + idx * 0.11);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.11 + 0.35);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * 0.11); osc.stop(ctx.currentTime + idx * 0.11 + 0.36);
-        });
-      } catch (e) {}
-    }
-
-    function sendTgNotify(targetTgId, messageText) {
-      if (!targetTgId) return;
-      fetch('/api/notify', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: Number(targetTgId), text: messageText })
-      }).catch(() => {});
-    }
-
     function getLevelData(elo) {
       if (elo >= 2001) return { lvl: 10, color: '#ef4444', min: 2001, next: null };
       if (elo >= 1851) return { lvl: 9, color: '#f97316', min: 1851, next: 2001 };
@@ -537,15 +508,7 @@
       if (btnEl) { btnEl.innerText = 'Скопировано!'; setTimeout(() => { btnEl.innerText = origText; }, 2000); }
     }
 
-    function copyMyId() {
-      if (currentPlayer?.so2_id) {
-        copyText(currentPlayer.so2_id, null, '');
-        const el = document.getElementById('so2Display');
-        el.innerText = 'ID ' + currentPlayer.so2_id + ' скопирован';
-        setTimeout(() => { el.innerText = 'ID: ' + currentPlayer.so2_id; }, 2000);
-      }
-    }
-
+    function copyMyId() { if (currentPlayer?.so2_id) { copyText(currentPlayer.so2_id, null, ''); const el = document.getElementById('so2Display'); el.innerText = 'ID ' + currentPlayer.so2_id + ' скопирован'; setTimeout(() => { el.innerText = 'ID: ' + currentPlayer.so2_id; }, 2000); } }
     function copyViewedId() { if (viewedPlayer?.so2_id) copyText(viewedPlayer.so2_id, null, ''); }
     function copyOppId() { if (currentOppSo2Id) copyText(currentOppSo2Id, document.getElementById('copyOppBtn'), 'Копировать ID'); else alert('Капитан соперников не указал ID'); }
     function openOppDm() {
@@ -556,20 +519,15 @@
       let userObj = window.Telegram?.WebApp?.initDataUnsafe?.user;
       if (!userObj) {
         const savedId = localStorage.getItem('so2_pc_id'), savedName = localStorage.getItem('so2_pc_name');
-        if (savedId && savedName) {
-          userObj = { id: Number(savedId), username: savedName.replace('@', ''), first_name: savedName };
-        } else {
+        if (savedId && savedName) userObj = { id: Number(savedId), username: savedName.replace('@', ''), first_name: savedName };
+        else {
           const manualName = prompt('Вход для ПК (только админ): введи @username');
           if (manualName && manualName.trim().toLowerCase() === ADMIN_USERNAME.toLowerCase()) {
             const { data: existing } = await db.from('players').select('*').ilike('username', ADMIN_USERNAME).maybeSingle();
             const finalId = existing ? existing.tg_id : 777777777;
-            localStorage.setItem('so2_pc_id', finalId);
-            localStorage.setItem('so2_pc_name', ADMIN_USERNAME);
+            localStorage.setItem('so2_pc_id', finalId); localStorage.setItem('so2_pc_name', ADMIN_USERNAME);
             userObj = { id: finalId, username: ADMIN_USERNAME.replace('@', ''), first_name: ADMIN_USERNAME };
-          } else {
-            document.getElementById('username').innerText = 'Открой через телефон!';
-            return;
-          }
+          } else { document.getElementById('username').innerText = 'Открой через телефон!'; return; }
         }
       }
 
@@ -608,19 +566,10 @@
 
         const k = data.total_kills || 0, d = data.total_deaths || 0;
         document.getElementById('miniKd').innerText = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
-        if (data.so2_id) {
-          document.getElementById('so2Display').innerText = 'ID: ' + data.so2_id;
-          document.getElementById('idForm').style.display = 'none';
-          document.getElementById('searchBtn').style.display = 'block';
-        } else {
-          document.getElementById('idForm').style.display = 'block';
-          document.getElementById('searchBtn').style.display = 'none';
-        }
+        if (data.so2_id) { document.getElementById('so2Display').innerText = 'ID: ' + data.so2_id; document.getElementById('idForm').style.display = 'none'; document.getElementById('searchBtn').style.display = 'block'; }
+        else { document.getElementById('idForm').style.display = 'block'; document.getElementById('searchBtn').style.display = 'none'; }
 
-        if (displayName.toLowerCase() === ADMIN_USERNAME.toLowerCase()) {
-          document.getElementById('adminPanel').style.display = 'block';
-          await loadAdminMatches();
-        }
+        if (displayName.toLowerCase() === ADMIN_USERNAME.toLowerCase()) { document.getElementById('adminPanel').style.display = 'block'; await loadAdminMatches(); }
       }
 
       await loadParty();
@@ -631,10 +580,7 @@
     async function loadParty() {
       if (!currentPlayer) return;
       const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
-      if (!currentPlayer.party_id) {
-        await db.from('players').update({ party_id: myPartyId }).eq('tg_id', currentPlayer.tg_id);
-        currentPlayer.party_id = myPartyId;
-      }
+      if (!currentPlayer.party_id) { await db.from('players').update({ party_id: myPartyId }).eq('tg_id', currentPlayer.tg_id); currentPlayer.party_id = myPartyId; }
       document.getElementById('myPartyCodeBadge').innerText = 'Код: ' + myPartyId + ' 📋';
       const { data: members } = await db.from('players').select('*').eq('party_id', myPartyId).limit(5);
       const list = members || [currentPlayer];
@@ -666,17 +612,14 @@
       if (!host || host.length === 0) return alert('Пати не найдено!');
       if (host.length >= 5) return alert('В пати уже 5 игроков!');
       await db.from('players').update({ party_id: cleanCode }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.party_id = cleanCode;
-      await loadParty();
-      alert('Вы вступили в пати!');
+      currentPlayer.party_id = cleanCode; await loadParty(); alert('Вы вступили в пати!');
     }
 
     async function leaveParty() {
       if (!currentPlayer) return;
       const newParty = 'p_' + currentPlayer.tg_id + '_' + Math.floor(100 + Math.random() * 900);
       await db.from('players').update({ party_id: newParty }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.party_id = newParty;
-      await loadParty();
+      currentPlayer.party_id = newParty; await loadParty();
     }
 
     async function updateOnlineCounters() {
@@ -703,16 +646,12 @@
       if (cleanId.length < 5 || isNaN(Number(cleanId))) return alert('Введи корректный цифровой ID!');
       const { error } = await db.from('players').update({ so2_id: cleanId }).eq('tg_id', currentPlayer.tg_id);
       if (error) return alert('Этот ID уже занят!');
-      currentPlayer.so2_id = cleanId;
-      document.getElementById('so2Display').innerText = 'ID: ' + cleanId;
-      await loadProfileStats(currentPlayer.tg_id);
-      alert('ID изменен на ' + cleanId + '!');
+      currentPlayer.so2_id = cleanId; document.getElementById('so2Display').innerText = 'ID: ' + cleanId;
+      await loadProfileStats(currentPlayer.tg_id); alert('ID изменен на ' + cleanId + '!');
     }
     function getAllowedEloSpread() {
       const waitSec = Math.floor((Date.now() - searchStartTime) / 1000);
-      if (waitSec < 20) return 200;
-      if (waitSec < 45) return 400;
-      return 750;
+      if (waitSec < 20) return 200; if (waitSec < 45) return 400; return 750;
     }
 
     async function toggleSearch() {
@@ -726,23 +665,13 @@
         if (members.length > maxTeamSize) return alert('В пати ' + members.length + ' чел.! Для ' + selectedMode + ' максимум ' + maxTeamSize + ' чел.');
         const noIdPlayer = members.find(m => !m.so2_id);
         if (noIdPlayer) return alert('У ' + noIdPlayer.username + ' не указан ID Standoff 2!');
-        isSearching = true;
-        searchStartTime = Date.now();
-        btn.innerText = 'Отменить поиск (' + selectedMode + ')';
-        btn.classList.add('searching');
+        isSearching = true; searchStartTime = Date.now();
+        btn.innerText = 'Отменить поиск (' + selectedMode + ')'; btn.classList.add('searching');
         await findOrJoinQueue();
-        pollInterval = setInterval(async () => {
-          if (isSearching) await findOrJoinQueue();
-          await updateOnlineCounters();
-          await checkActiveMatch();
-        }, 3000);
+        pollInterval = setInterval(async () => { if (isSearching) await findOrJoinQueue(); await updateOnlineCounters(); await checkActiveMatch(); }, 3000);
       } else {
-        isSearching = false;
-        btn.innerText = 'Найти матч';
-        btn.classList.remove('searching');
-        status.innerText = '';
-        clearInterval(pollInterval);
-        pollInterval = null;
+        isSearching = false; btn.innerText = 'Найти матч'; btn.classList.remove('searching'); status.innerText = '';
+        clearInterval(pollInterval); pollInterval = null;
         await db.from('queue').delete().in('tg_id', members.map(m => m.tg_id));
         await updateOnlineCounters();
       }
@@ -755,11 +684,7 @@
       const { data: partyMembers } = await db.from('players').select('*').eq('party_id', myPartyId);
       const members = partyMembers?.length ? partyMembers : [currentPlayer];
 
-      await db.from('queue').upsert({
-        tg_id: Number(currentPlayer.tg_id), username: currentPlayer.username, elo: currentPlayer.elo,
-        mode: selectedMode, party_id: myPartyId, party_size: members.length
-      });
-
+      await db.from('queue').upsert({ tg_id: Number(currentPlayer.tg_id), username: currentPlayer.username, elo: currentPlayer.elo, mode: selectedMode, party_id: myPartyId, party_size: members.length });
       const { data: pool } = await db.from('queue').select('*').eq('mode', selectedMode).gte('elo', minElo).lte('elo', maxElo);
       const queueEntries = pool || [];
       const totalInSearch = queueEntries.reduce((sum, r) => sum + (r.party_size || 1), 0);
@@ -771,24 +696,14 @@
         for (const entry of sortedEntries) {
           const { data: grpPlayers } = await db.from('players').select('*').eq('party_id', entry.party_id);
           const grp = grpPlayers?.length ? grpPlayers : [entry];
-          if (t1.length + grp.length <= teamSize) {
-            grp.forEach(p => t1.push(p));
-            usedQueueIds.push(entry.tg_id);
-          } else if (t2.length + grp.length <= teamSize) {
-            grp.forEach(p => t2.push(p));
-            usedQueueIds.push(entry.tg_id);
-          }
+          if (t1.length + grp.length <= teamSize) { grp.forEach(p => t1.push(p)); usedQueueIds.push(entry.tg_id); }
+          else if (t2.length + grp.length <= teamSize) { grp.forEach(p => t2.push(p)); usedQueueIds.push(entry.tg_id); }
         }
         if (t1.length === teamSize && t2.length === teamSize) {
           await db.from('queue').delete().in('tg_id', usedQueueIds);
           await db.from('matches').insert({
-            mode: selectedMode, player1_id: t1[0].tg_id, player1_name: t1[0].username,
-            player2_id: t2[0].tg_id, player2_name: t2[0].username,
-            team1_ids: t1.map(p => p.tg_id), team2_ids: t2.map(p => p.tg_id),
-            team1_names: t1.map(p => p.username), team2_names: t2.map(p => p.username), banned_maps: []
-          });
-          [...t1, ...t2].forEach(pl => {
-            sendTgNotify(pl.tg_id, '🔥 <b>Матч найден (' + selectedMode.toUpperCase() + ')!</b>\nЗайди в лобби для вычеркивания карт.');
+            mode: selectedMode, player1_id: t1[0].tg_id, player1_name: t1[0].username, player2_id: t2[0].tg_id, player2_name: t2[0].username,
+            team1_ids: t1.map(p => p.tg_id), team2_ids: t2.map(p => p.tg_id), team1_names: t1.map(p => p.username), team2_names: t2.map(p => p.username), banned_maps: []
           });
           await checkActiveMatch();
         }
@@ -837,7 +752,7 @@
       }).join('');
     }
 
-    let isExpiringMatch = false;
+     let isExpiringMatch = false;
 
     async function updateMatchTimer(match) {
       const timerEl = document.getElementById('matchTimer');
@@ -854,16 +769,22 @@
         try {
           const { data: fresh } = await db.from('matches').select('*').eq('id', match.id).maybeSingle();
           if (fresh && fresh.status === 'active') {
-            if (fresh.p1_vote === 'win' && !fresh.p2_vote) await finishMatch(fresh.id, fresh.player1_id, fresh.player2_id);
-            else if (fresh.p2_vote === 'win' && !fresh.p1_vote) await finishMatch(fresh.id, fresh.player2_id, fresh.player1_id);
-            else await db.from('matches').update({ status: 'finished', winner_id: null }).eq('id', fresh.id);
+            if (fresh.p1_vote === 'win' && !fresh.p2_vote) {
+              await finishMatch(fresh.id, fresh.player1_id, fresh.player2_id);
+            } else if (fresh.p2_vote === 'win' && !fresh.p1_vote) {
+              await finishMatch(fresh.id, fresh.player2_id, fresh.player1_id);
+            } else {
+              await db.from('matches').update({ status: 'finished', winner_id: null }).eq('id', fresh.id);
+            }
           }
           await checkActiveMatch();
         } finally {
           isExpiringMatch = false;
         }
       }
-    }
+    
+
+
     async function checkActiveMatch() {
       if (!currentPlayer) return;
       const myId = Number(currentPlayer.tg_id);
@@ -880,7 +801,6 @@
           document.getElementById('myDeathsInput').value = '';
           document.getElementById('screenFile').value = '';
           document.getElementById('fileLabelText').innerText = 'Прикрепить скриншот финала';
-          playMatchFoundSound();
         }
         activeMatch = match; isSearching = false;
         document.getElementById('matchmakingCard').style.display = 'none';
@@ -1025,102 +945,36 @@
         }).join('');
       }
     }
-    async function removeFriendById(targetId) {
-      if (!currentPlayer) return;
-      const tid = Number(targetId);
-      const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
-      const myFriends = (me?.friends || []).map(Number).filter(id => id !== tid);
-      await db.from('players').update({ friends: myFriends }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.friends = myFriends;
-
-      const { data: other } = await db.from('players').select('friends').eq('tg_id', tid).maybeSingle();
-      if (other) {
-        const otherFriends = (other.friends || []).map(Number).filter(id => id !== Number(currentPlayer.tg_id));
-        await db.from('players').update({ friends: otherFriends }).eq('tg_id', tid);
-      }
-      await loadFriendsList();
-      if (viewedPlayer && Number(viewedPlayer.tg_id) === tid) await loadProfileStats(tid);
-    }
-
     async function toggleFriendStatus() {
       if (!currentPlayer || !viewedPlayer) return;
       const targetId = Number(viewedPlayer.tg_id);
-      const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
-      const myFriends = (me?.friends || []).map(Number);
-
-      if (myFriends.includes(targetId)) {
-        await removeFriendById(targetId);
-        alert('Игрок удален из друзей.');
-      } else {
-        await db.from('invites').insert({
-          type: 'friend', from_id: currentPlayer.tg_id, from_name: currentPlayer.username, to_id: targetId, status: 'pending'
-        });
-        sendTgNotify(targetId, '👥 <b>Новая заявка в друзья!</b>\nИгрок <b>' + currentPlayer.username + '</b> хочет добавить вас в друзья.');
-        alert('Заявка в друзья отправлена игроку ' + viewedPlayer.username + '!');
-      }
+      let myFriends = (currentPlayer.friends || []).map(Number);
+      if (myFriends.includes(targetId)) myFriends = myFriends.filter(id => id !== targetId);
+      else myFriends.push(targetId);
+      await db.from('players').update({ friends: myFriends }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.friends = myFriends; await loadProfileStats(targetId);
     }
 
-    async function inviteFriendToMyParty(friendTgId, friendName) {
-      if (!currentPlayer) return;
-      const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
-      await db.from('invites').insert({
-        type: 'party', from_id: currentPlayer.tg_id, from_name: currentPlayer.username, to_id: friendTgId, party_id: myPartyId, status: 'pending'
-      });
-      sendTgNotify(friendTgId, '⚔️ <b>Приглашение в пати!</b>\nИгрок <b>' + currentPlayer.username + '</b> зовёт вас в группу.');
-      alert('Приглашение в пати отправлено игроку ' + friendName + '!');
-    }
-
-    async function acceptInvite(invId, type, fromId, partyId) {
-      await db.from('invites').update({ status: 'accepted' }).eq('id', invId);
-      if (type === 'friend') {
-        const myF = Array.from(new Set([...(currentPlayer.friends || []).map(Number), Number(fromId)]));
-        await db.from('players').update({ friends: myF }).eq('tg_id', currentPlayer.tg_id);
-        currentPlayer.friends = myF;
-        const { data: sender } = await db.from('players').select('friends').eq('tg_id', fromId).maybeSingle();
-        const senderF = Array.from(new Set([...(sender?.friends || []).map(Number), Number(currentPlayer.tg_id)]));
-        await db.from('players').update({ friends: senderF }).eq('tg_id', fromId);
-        sendTgNotify(fromId, '✅ <b>' + currentPlayer.username + '</b> принял(а) вашу заявку в друзья!');
-      } else if (type === 'party' && partyId) {
-        await db.from('players').update({ party_id: partyId }).eq('tg_id', currentPlayer.tg_id);
-        currentPlayer.party_id = partyId;
-        await loadParty();
-        switchTab('play');
-      }
-      await loadFriendsList();
-    }
-
-    async function declineInvite(invId) {
-      await db.from('invites').update({ status: 'declined' }).eq('id', invId);
-      await loadFriendsList();
-    }
     async function loadFriendsList() {
       if (!currentPlayer) return;
-      const invBox = document.getElementById('incomingInvitesBox');
-      const { data: invs } = await db.from('invites').select('*').eq('to_id', currentPlayer.tg_id).eq('status', 'pending').order('created_at', { ascending: false });
-      invBox.innerHTML = (invs || []).map(iv =>
-        '<div style="background:rgba(255,85,0,0.12); border:1px solid rgba(255,85,0,0.4); border-radius:12px; padding:10px; margin-bottom:8px; font-size:12px;">' +
-        '<b>' + (iv.type === 'party' ? '⚔️ Зовёт в пати: ' : '👥 Заявка в друзья: ') + iv.from_name + '</b>' +
-        '<div style="display:flex; gap:6px; margin-top:6px;">' +
-        '<button class="btn win small" style="flex:1;" onclick="acceptInvite(\'' + iv.id + '\', \'' + iv.type + '\', ' + iv.from_id + ', \'' + (iv.party_id || '') + '\')">Принять</button>' +
-        '<button class="btn lose small" style="flex:1;" onclick="declineInvite(\'' + iv.id + '\')">Отклонить</button></div></div>'
-      ).join('');
-
       const box = document.getElementById('friendsListBox');
       const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
-      const fIds = (me?.friends || []).map(Number);
-      currentPlayer.friends = fIds;
-      if (!fIds.length) {
-        box.innerHTML = '<div style="opacity:0.6; font-size:12px; text-align:center; padding:12px;">Список друзей пока пуст</div>';
-        return;
-      }
+      const fIds = (me?.friends || []).map(Number); currentPlayer.friends = fIds;
+      if (!fIds.length) { box.innerHTML = '<div style="opacity:0.6; font-size:12px; text-align:center; padding:12px;">Список друзей пока пуст</div>'; return; }
       const { data: fPlayers } = await db.from('players').select('*').in('tg_id', fIds);
       box.innerHTML = (fPlayers || []).map(f => {
         const av = f.avatar_url ? '<span class="mini-av ' + (f.active_frame || '') + '" style="width:34px; height:34px;"><img src="' + f.avatar_url + '" class="avatar-img"></span>' : '<span class="mini-av ' + (f.active_frame || '') + '" style="width:34px; height:34px;">' + f.username.replace('@','')[0].toUpperCase() + '</span>';
         return '<div class="friend-row"><div style="display:flex; align-items:center; cursor:pointer;" onclick="openPlayerProfile(' + f.tg_id + ')">' + av +
           '<div><div style="font-weight:800; font-size:13px; color:' + (f.name_color || '#fff') + ';">' + f.username + '</div><div style="font-size:11px; color:#ff6b22; font-weight:700;">' + f.elo + ' ELO</div></div></div>' +
-          '<div style="display:flex; gap:4px;"><button class="btn small" onclick="inviteFriendToMyParty(' + f.tg_id + ', \'' + f.username + '\')">Позвать</button>' +
-          '<button class="btn lose small" onclick="removeFriendById(' + f.tg_id + ')">✕</button></div></div>';
+          '<button class="btn small" onclick="inviteFriendToMyParty(' + f.tg_id + ', \'' + f.username + '\')">В пати</button></div>';
       }).join('');
+    }
+
+    async function inviteFriendToMyParty(friendTgId, friendName) {
+      if (!currentPlayer) return;
+      const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
+      await db.from('players').update({ party_id: myPartyId }).eq('tg_id', friendTgId);
+      await loadParty(); alert('Игрок ' + friendName + ' добавлен в ваше пати!'); switchTab('play');
     }
 
     function updateShopHeader() {
@@ -1136,29 +990,20 @@
       if (Number(currentPlayer.gold_balance || 0) < 100) return alert('Недостаточно голды! Нужно 100 G');
       const newBal = Number(currentPlayer.gold_balance) - 100;
       await db.from('players').update({ is_premium: true, gold_balance: newBal }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.is_premium = true;
-      currentPlayer.gold_balance = newBal;
-      applyPlayerCosmetics(currentPlayer);
-      updateShopHeader();
-      alert('Премиум активирован!');
+      currentPlayer.is_premium = true; currentPlayer.gold_balance = newBal; applyPlayerCosmetics(currentPlayer); updateShopHeader(); alert('Премиум активирован!');
     }
 
-    function closeShopCategory() {
-      document.getElementById('shopCategoriesView').style.display = 'block';
-      document.getElementById('shopItemsView').style.display = 'none';
-    }
+    function closeShopCategory() { document.getElementById('shopCategoriesView').style.display = 'block'; document.getElementById('shopItemsView').style.display = 'none'; }
 
     async function openShopCategory(cat) {
-      document.getElementById('shopCategoriesView').style.display = 'none';
-      document.getElementById('shopItemsView').style.display = 'block';
+      document.getElementById('shopCategoriesView').style.display = 'none'; document.getElementById('shopItemsView').style.display = 'block';
       const box = document.getElementById('shopItemsContainer');
       if (cat === 'inventory') {
         const bal = Number(currentPlayer.gold_balance || 0);
         const { data: items } = await db.from('player_items').select('*').eq('tg_id', currentPlayer.tg_id).eq('status', 'in_stock').order('created_at', { ascending: false });
         let html = '<div class="card" style="text-align:center;"><div style="font-size:11px; color:#facc15; font-weight:800;">БАЛАНС НА ВЫВОД</div><div style="font-size:24px; font-weight:900; color:#facc15; margin:4px 0;">' + bal.toFixed(2) + ' G</div><button class="btn" style="background:#eab308; color:#000; padding:10px; font-size:12px;" onclick="requestWithdraw()">Вывести голду (от 50 G)</button></div>';
         html += (!items || !items.length) ? '<div style="opacity:0.6; font-size:12px; text-align:center;">Скинов пока нет</div>' : items.map(it => '<div class="shop-item-card"><b style="color:' + (it.rarity || '#fff') + '; font-size:13px;">' + it.skin_name + '</b><button class="btn win small" onclick="sellSkin(\'' + it.id + '\', ' + it.price + ')">Продать · ' + Number(it.price).toFixed(2) + ' G</button></div>').join('');
-        box.innerHTML = html;
-        return;
+        box.innerHTML = html; return;
       }
       const owned = currentPlayer.owned_items || [];
       box.innerHTML = SHOP_CATALOG[cat].map(item => {
@@ -1168,66 +1013,36 @@
         return '<div class="shop-item-card"><div><div style="font-weight:800; font-size:13px;">' + item.name + '</div><div style="font-size:11px; color:#71717a;">' + item.desc + '</div></div>' + btnHtml + '</div>';
       }).join('');
     }
+
     async function buyCosmetic(cat, itemId, price, applyVal) {
-      const bal = Number(currentPlayer.gold_balance || 0);
-      if (bal < price) return alert('Недостаточно голды!');
+      const bal = Number(currentPlayer.gold_balance || 0); if (bal < price) return alert('Недостаточно голды!');
       const upd = { gold_balance: bal - price, owned_items: [...(currentPlayer.owned_items || []), itemId] };
-      if (cat === 'frames') upd.active_frame = applyVal;
-      if (cat === 'banners') upd.active_banner = applyVal;
-      if (cat === 'colors') upd.name_color = applyVal;
-      await db.from('players').update(upd).eq('tg_id', currentPlayer.tg_id);
-      Object.assign(currentPlayer, upd);
-      applyPlayerCosmetics(currentPlayer);
-      openShopCategory(cat);
+      if (cat === 'frames') upd.active_frame = applyVal; if (cat === 'banners') upd.active_banner = applyVal; if (cat === 'colors') upd.name_color = applyVal;
+      await db.from('players').update(upd).eq('tg_id', currentPlayer.tg_id); Object.assign(currentPlayer, upd); applyPlayerCosmetics(currentPlayer); openShopCategory(cat);
     }
 
     async function equipCosmetic(cat, applyVal) {
-      const upd = {};
-      if (cat === 'frames') upd.active_frame = applyVal;
-      if (cat === 'banners') upd.active_banner = applyVal;
-      if (cat === 'colors') upd.name_color = applyVal;
-      await db.from('players').update(upd).eq('tg_id', currentPlayer.tg_id);
-      Object.assign(currentPlayer, upd);
-      applyPlayerCosmetics(currentPlayer);
-      openShopCategory(cat);
+      const upd = {}; if (cat === 'frames') upd.active_frame = applyVal; if (cat === 'banners') upd.active_banner = applyVal; if (cat === 'colors') upd.name_color = applyVal;
+      await db.from('players').update(upd).eq('tg_id', currentPlayer.tg_id); Object.assign(currentPlayer, upd); applyPlayerCosmetics(currentPlayer); openShopCategory(cat);
     }
 
-    const CASE_ITEMS = [
-      { name: 'G22 "Nest"', price: 0.03, color: '#9ca3af', weight: 45 },
-      { name: 'USP "Line"', price: 0.12, color: '#9ca3af', weight: 25 },
-      { name: 'AKR "Carbon"', price: 0.85, color: '#38bdf8', weight: 15 },
-      { name: 'Deagle "Dragon"', price: 4.50, color: '#3b82f6', weight: 8 },
-      { name: 'AWM "Sport"', price: 28.00, color: '#a855f7', weight: 4.5 },
-      { name: 'M4 "Samurai"', price: 140.00, color: '#ec4899', weight: 2.0 },
-      { name: 'Karambit "Gold"', price: 1850.00, color: '#ef4444', weight: 0.5 }
-    ];
+    const CASE_ITEMS = [{ name: 'G22 "Nest"', price: 0.03, color: '#9ca3af', weight: 45 }, { name: 'USP "Line"', price: 0.12, color: '#9ca3af', weight: 25 }, { name: 'AKR "Carbon"', price: 0.85, color: '#38bdf8', weight: 15 }, { name: 'Deagle "Dragon"', price: 4.50, color: '#3b82f6', weight: 8 }, { name: 'AWM "Sport"', price: 28.00, color: '#a855f7', weight: 4.5 }, { name: 'M4 "Samurai"', price: 140.00, color: '#ec4899', weight: 2.0 }, { name: 'Karambit "Gold"', price: 1850.00, color: '#ef4444', weight: 0.5 }];
 
     function openCaseModal() {
       if (!currentPlayer || (currentPlayer.cases_count || 0) <= 0) return alert('Выиграй 3 матча, чтобы получить кейс!');
-      document.getElementById('caseModal').style.display = 'flex';
-      document.getElementById('caseResultText').innerText = '';
-      document.getElementById('spinStartBtn').style.display = 'block';
-      document.getElementById('spinStartBtn').disabled = false;
-      document.getElementById('closeCaseBtn').style.display = 'none';
-      const strip = document.getElementById('rouletteStrip');
-      strip.style.transition = 'none';
-      strip.style.transform = 'translateX(0px)';
-      strip.innerHTML = Array.from({ length: 35 }, () => {
-        const it = CASE_ITEMS[Math.floor(Math.random() * CASE_ITEMS.length)];
-        return '<div class="r-item" style="border-bottom-color:' + it.color + ';"><div style="color:#fff;">' + it.name + '</div><div style="color:#facc15; margin-top:4px;">' + it.price.toFixed(2) + ' G</div></div>';
-      }).join('');
+      document.getElementById('caseModal').style.display = 'flex'; document.getElementById('caseResultText').innerText = '';
+      document.getElementById('spinStartBtn').style.display = 'block'; document.getElementById('spinStartBtn').disabled = false; document.getElementById('closeCaseBtn').style.display = 'none';
+      const strip = document.getElementById('rouletteStrip'); strip.style.transition = 'none'; strip.style.transform = 'translateX(0px)';
+      strip.innerHTML = Array.from({ length: 35 }, () => { const it = CASE_ITEMS[Math.floor(Math.random() * CASE_ITEMS.length)]; return '<div class="r-item" style="border-bottom-color:' + it.color + ';"><div style="color:#fff;">' + it.name + '</div><div style="color:#facc15; margin-top:4px;">' + it.price.toFixed(2) + ' G</div></div>'; }).join('');
     }
 
     async function startRouletteSpin() {
       if (!currentPlayer || (currentPlayer.cases_count || 0) <= 0) return;
       document.getElementById('spinStartBtn').disabled = true;
-      const totalW = CASE_ITEMS.reduce((s, it) => s + it.weight, 0);
-      let r = Math.random() * totalW, winItem = CASE_ITEMS[0];
+      const totalW = CASE_ITEMS.reduce((s, it) => s + it.weight, 0); let r = Math.random() * totalW, winItem = CASE_ITEMS[0];
       for (const it of CASE_ITEMS) { if (r < it.weight) { winItem = it; break; } r -= it.weight; }
-      const winIndex = 28;
-      const list = Array.from({ length: 35 }, (_, idx) => idx === winIndex ? winItem : CASE_ITEMS[Math.floor(Math.random() * CASE_ITEMS.length)]);
-      const strip = document.getElementById('rouletteStrip');
-      strip.innerHTML = list.map(it => '<div class="r-item" style="border-bottom-color:' + it.color + ';"><div style="color:#fff;">' + it.name + '</div><div style="color:#facc15; margin-top:4px;">' + it.price.toFixed(2) + ' G</div></div>').join('');
+      const winIndex = 28, list = Array.from({ length: 35 }, (_, idx) => idx === winIndex ? winItem : CASE_ITEMS[Math.floor(Math.random() * CASE_ITEMS.length)]);
+      const strip = document.getElementById('rouletteStrip'); strip.innerHTML = list.map(it => '<div class="r-item" style="border-bottom-color:' + it.color + ';"><div style="color:#fff;">' + it.name + '</div><div style="color:#facc15; margin-top:4px;">' + it.price.toFixed(2) + ' G</div></div>').join('');
       await db.from('players').update({ cases_count: Math.max(0, currentPlayer.cases_count - 1) }).eq('tg_id', currentPlayer.tg_id);
       await db.from('player_items').insert({ tg_id: currentPlayer.tg_id, skin_name: winItem.name, rarity: winItem.color, price: winItem.price, status: 'in_stock' });
       setTimeout(() => { strip.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1)'; strip.style.transform = 'translateX(-' + (winIndex * 116 - 130) + 'px)'; }, 50);
@@ -1259,96 +1074,91 @@
       alert('Заявка на вывод отправлена!');
       openShopCategory('inventory');
     }
-    async function buyCosmetic(cat, itemId, price, applyVal) {
-      const bal = Number(currentPlayer.gold_balance || 0);
-      if (bal < price) return alert('Недостаточно голды!');
-      const upd = { gold_balance: bal - price, owned_items: [...(currentPlayer.owned_items || []), itemId] };
-      if (cat === 'frames') upd.active_frame = applyVal;
-      if (cat === 'banners') upd.active_banner = applyVal;
-      if (cat === 'colors') upd.name_color = applyVal;
-      await db.from('players').update(upd).eq('tg_id', currentPlayer.tg_id);
-      Object.assign(currentPlayer, upd);
-      applyPlayerCosmetics(currentPlayer);
-      openShopCategory(cat);
+
+    function triggerAvatarUpload() {
+      if (!currentPlayer || !viewedPlayer || Number(currentPlayer.tg_id) !== Number(viewedPlayer.tg_id)) return;
+      document.getElementById('avatarFileInput').click();
     }
 
-    async function equipCosmetic(cat, applyVal) {
-      const upd = {};
-      if (cat === 'frames') upd.active_frame = applyVal;
-      if (cat === 'banners') upd.active_banner = applyVal;
-      if (cat === 'colors') upd.name_color = applyVal;
-      await db.from('players').update(upd).eq('tg_id', currentPlayer.tg_id);
-      Object.assign(currentPlayer, upd);
+    async function uploadNewAvatar() {
+      const file = document.getElementById('avatarFileInput').files[0];
+      if (!file || !currentPlayer) return;
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = 'avatar_' + currentPlayer.tg_id + '_' + Date.now() + '.' + ext;
+      const { error } = await db.storage.from('screenshots').upload(path, file);
+      if (error) return alert('Ошибка фото: ' + error.message);
+      const { data: pub } = db.storage.from('screenshots').getPublicUrl(path);
+      await db.from('players').update({ avatar_url: pub.publicUrl }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.avatar_url = pub.publicUrl;
       applyPlayerCosmetics(currentPlayer);
-      openShopCategory(cat);
+      await loadProfileStats(currentPlayer.tg_id);
+      alert('Аватарка обновлена!');
     }
 
-    const CASE_ITEMS = [
-      { name: 'G22 "Nest"', price: 0.03, color: '#9ca3af', weight: 45 },
-      { name: 'USP "Line"', price: 0.12, color: '#9ca3af', weight: 25 },
-      { name: 'AKR "Carbon"', price: 0.85, color: '#38bdf8', weight: 15 },
-      { name: 'Deagle "Dragon"', price: 4.50, color: '#3b82f6', weight: 8 },
-      { name: 'AWM "Sport"', price: 28.00, color: '#a855f7', weight: 4.5 },
-      { name: 'M4 "Samurai"', price: 140.00, color: '#ec4899', weight: 2.0 },
-      { name: 'Karambit "Gold"', price: 1850.00, color: '#ef4444', weight: 0.5 }
-    ];
+    async function loadProfileStats(targetTgId) {
+      if (!targetTgId) return;
+      const { data: p } = await db.from('players').select('*').eq('tg_id', targetTgId).maybeSingle();
+      if (!p) return;
+      viewedPlayer = p;
+      document.getElementById('profName').innerText = p.username;
+      document.getElementById('profName').style.color = p.name_color || '#fff';
+      const bigAv = document.getElementById('profBigAvatar');
+      bigAv.className = 'prof-big-avatar' + (p.active_frame && p.active_frame !== 'none' ? ' ' + p.active_frame : '');
+      renderAvatarContent(bigAv, p);
+      document.getElementById('profPremBadge').style.display = p.is_premium ? 'inline-block' : 'none';
+      const isMine = currentPlayer && Number(p.tg_id) === Number(currentPlayer.tg_id);
+      if (isMine) bigAv.innerHTML += '<div class="avatar-edit-badge">📷</div>';
+      document.getElementById('editMyIdBtn').style.display = isMine ? 'inline-block' : 'none';
+      document.getElementById('reportPlayerBar').style.display = (!isMine && currentPlayer) ? 'block' : 'none';
+      document.getElementById('addFriendBar').style.display = (!isMine && currentPlayer) ? 'block' : 'none';
+      if (!isMine && currentPlayer) {
+        const isFr = (currentPlayer.friends || []).map(Number).includes(Number(p.tg_id));
+        const fBtn = document.getElementById('addFriendBtn');
+        fBtn.innerText = isFr ? '✓ В друзьях (удалить)' : '➕ Добавить в друзья';
+        fBtn.className = 'btn ' + (isFr ? 'copy' : 'win');
+      }
+      document.getElementById('profElo').innerText = p.elo + ' ELO';
+      document.getElementById('profSo2Pill').innerText = p.so2_id ? ('ID: ' + p.so2_id) : 'ID: не указан';
+      document.getElementById('viewedBannerCard').className = 'card ' + (p.active_banner && p.active_banner !== 'default' ? p.active_banner : 'banner-carbon');
+      renderFaceitRing(document.getElementById('profLvlRing'), p.elo, 34);
+      const k = p.total_kills || 0, d = p.total_deaths || 0;
+      document.getElementById('statKd').innerText = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
+      document.getElementById('statKdSub').innerText = 'K/D (' + k + ' / ' + d + ')';
 
-    function openCaseModal() {
-      if (!currentPlayer || (currentPlayer.cases_count || 0) <= 0) return alert('Выиграй 3 матча, чтобы получить кейс!');
-      document.getElementById('caseModal').style.display = 'flex';
-      document.getElementById('caseResultText').innerText = '';
-      document.getElementById('spinStartBtn').style.display = 'block';
-      document.getElementById('spinStartBtn').disabled = false;
-      document.getElementById('closeCaseBtn').style.display = 'none';
-      const strip = document.getElementById('rouletteStrip');
-      strip.style.transition = 'none';
-      strip.style.transform = 'translateX(0px)';
-      strip.innerHTML = Array.from({ length: 35 }, () => {
-        const it = CASE_ITEMS[Math.floor(Math.random() * CASE_ITEMS.length)];
-        return '<div class="r-item" style="border-bottom-color:' + it.color + ';"><div style="color:#fff;">' + it.name + '</div><div style="color:#facc15; margin-top:4px;">' + it.price.toFixed(2) + ' G</div></div>';
+      const isAdmin = currentPlayer && currentPlayer.username.toLowerCase() === ADMIN_USERNAME.toLowerCase();
+      document.getElementById('adminEditPlayerBox').style.display = isAdmin ? 'block' : 'none';
+      if (isAdmin) {
+        document.getElementById('editEloInput').value = p.elo;
+        document.getElementById('editKillsInput').value = k;
+        document.getElementById('editDeathsInput').value = d;
+        const banBtn = document.getElementById('adminBanToggleBtn');
+        banBtn.innerText = p.is_banned ? '✅ Разбанить игрока' : '🔨 Забанить игрока';
+        banBtn.className = 'btn ' + (p.is_banned ? 'win' : 'lose');
+      }
+
+      const { data: allM } = await db.from('matches').select('*').eq('status', 'finished').not('winner_id', 'is', null).order('created_at', { ascending: false }).limit(50);
+      const list = (allM || []).filter(m => Number(m.player1_id) === Number(p.tg_id) || Number(m.player2_id) === Number(p.tg_id) || (m.team1_ids || []).map(Number).includes(Number(p.tg_id)) || (m.team2_ids || []).map(Number).includes(Number(p.tg_id)));
+      const total = list.length;
+      const wins = list.filter(m => {
+        const isT1 = Number(m.player1_id) === Number(p.tg_id) || (m.team1_ids || []).map(Number).includes(Number(p.tg_id));
+        return isT1 ? Number(m.winner_id) === Number(m.player1_id) : Number(m.winner_id) === Number(m.player2_id);
+      }).length;
+      const wr = total > 0 ? Math.round((wins / total) * 100) : 0;
+      document.getElementById('statMatches').innerText = total;
+      document.getElementById('statWinrate').innerText = wr + '%';
+      if (isMine) document.getElementById('miniWr').innerText = wr + '%';
+
+      let streak = 0;
+      for (const m of list) {
+        const isT1 = Number(m.player1_id) === Number(p.tg_id) || (m.team1_ids || []).map(Number).includes(Number(p.tg_id));
+        if (isT1 ? Number(m.winner_id) === Number(m.player1_id) : Number(m.winner_id) === Number(m.player2_id)) streak++; else break;
+      }
+      document.getElementById('statStreak').innerText = streak;
+      document.getElementById('matchHistory').innerHTML = total === 0 ? '<div style="opacity:0.6; font-size:12px; text-align:center;">Пока нет сыгранных матчей</div>' : list.slice(0, 10).map(m => {
+        const isT1 = Number(m.player1_id) === Number(p.tg_id) || (m.team1_ids || []).map(Number).includes(Number(p.tg_id));
+        const isWin = isT1 ? Number(m.winner_id) === Number(m.player1_id) : Number(m.winner_id) === Number(m.player2_id);
+        return '<div class="match-item-card ' + (isWin ? '' : 'loss') + '"><div style="text-align:left;"><div style="display:flex; align-items:center; gap:6px;"><span style="font-weight:900; color:' + (isWin ? '#4ade80' : '#f87171') + '; font-size:12px;">' + (isWin ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ') + '</span><span class="mode-pill">' + (m.mode || '1v1') + '</span></div><div style="font-size:11px; color:#a1a1aa; margin-top:3px;">Карта: <b style="color:#e4e4e7;">' + (m.picked_map || '—') + '</b> · vs ' + (isT1 ? m.player2_name : m.player1_name) + '</div></div><div style="font-weight:900; font-size:14px; color:' + (isWin ? '#4ade80' : '#f87171') + ';">' + (isWin ? '+25 ELO' : '-20 ELO') + '</div></div>';
       }).join('');
-    }
-
-    async function startRouletteSpin() {
-      if (!currentPlayer || (currentPlayer.cases_count || 0) <= 0) return;
-      document.getElementById('spinStartBtn').disabled = true;
-      const totalW = CASE_ITEMS.reduce((s, it) => s + it.weight, 0);
-      let r = Math.random() * totalW, winItem = CASE_ITEMS[0];
-      for (const it of CASE_ITEMS) { if (r < it.weight) { winItem = it; break; } r -= it.weight; }
-      const winIndex = 28;
-      const list = Array.from({ length: 35 }, (_, idx) => idx === winIndex ? winItem : CASE_ITEMS[Math.floor(Math.random() * CASE_ITEMS.length)]);
-      const strip = document.getElementById('rouletteStrip');
-      strip.innerHTML = list.map(it => '<div class="r-item" style="border-bottom-color:' + it.color + ';"><div style="color:#fff;">' + it.name + '</div><div style="color:#facc15; margin-top:4px;">' + it.price.toFixed(2) + ' G</div></div>').join('');
-      await db.from('players').update({ cases_count: Math.max(0, currentPlayer.cases_count - 1) }).eq('tg_id', currentPlayer.tg_id);
-      await db.from('player_items').insert({ tg_id: currentPlayer.tg_id, skin_name: winItem.name, rarity: winItem.color, price: winItem.price, status: 'in_stock' });
-      setTimeout(() => { strip.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1)'; strip.style.transform = 'translateX(-' + (winIndex * 116 - 130) + 'px)'; }, 50);
-      setTimeout(async () => {
-        document.getElementById('caseResultText').innerText = 'Выпало: ' + winItem.name + ' (' + winItem.price.toFixed(2) + ' G)';
-        document.getElementById('spinStartBtn').style.display = 'none';
-        document.getElementById('closeCaseBtn').style.display = 'block';
-        await init();
-        updateShopHeader();
-      }, 4400);
-    }
-
-    async function sellSkin(itemId, price) {
-      await db.from('player_items').update({ status: 'sold' }).eq('id', itemId);
-      const newBal = Number(currentPlayer.gold_balance || 0) + Number(price);
-      await db.from('players').update({ gold_balance: newBal }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.gold_balance = newBal;
-      applyPlayerCosmetics(currentPlayer);
-      openShopCategory('inventory');
-    }
-
-    async function requestWithdraw() {
-      const bal = Number(currentPlayer.gold_balance || 0);
-      if (bal < 50) return alert('Минимальный вывод — 50.00 G');
-      await db.from('withdrawals').insert({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, so2_id: currentPlayer.so2_id, amount: bal, status: 'pending' });
-      await db.from('players').update({ gold_balance: 0 }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.gold_balance = 0;
-      applyPlayerCosmetics(currentPlayer);
-      alert('Заявка на вывод отправлена!');
-      openShopCategory('inventory');
     }
     async function savePlayerStatsAdmin() {
       if (!viewedPlayer) return;
@@ -1412,7 +1222,8 @@
 
     async function sendChatMsg() {
       if (!activeMatch || !currentPlayer) return;
-      const inp = document.getElementById('chatInput'), txt = inp.value.trim();
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
       if (!txt) return;
       inp.value = '';
       await db.from('match_messages').insert({ match_id: activeMatch.id, sender_id: currentPlayer.tg_id, sender_name: currentPlayer.username, text: txt });
@@ -1425,8 +1236,6 @@
       const { data: freshMe } = await db.from('players').select('party_id').eq('tg_id', currentPlayer.tg_id).maybeSingle();
       if (freshMe && freshMe.party_id !== currentPlayer.party_id) currentPlayer.party_id = freshMe.party_id;
       await loadParty();
-      const { count: invCount } = await db.from('invites').select('*', { count: 'exact', head: true }).eq('to_id', currentPlayer.tg_id).eq('status', 'pending');
-      document.getElementById('navFriends').innerHTML = '<span style="font-size:16px;">👥' + (invCount > 0 ? '🔴' : '') + '</span>Друзья';
       if (isSearching) return;
       const { data: qList } = await db.from('queue').select('*').eq('party_id', currentPlayer.party_id).limit(1);
       const qRow = qList?.[0] || null, btn = document.getElementById('searchBtn'), status = document.getElementById('status');
