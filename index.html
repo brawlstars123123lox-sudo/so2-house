@@ -241,6 +241,18 @@
           <button class="btn small" onclick="adminUploadBanner()">Загрузить</button>
         </div>
       </div>
+            <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:12px; padding:10px; margin-bottom:10px;">
+        <div style="font-size:11px; font-weight:800; color:#38bdf8; margin-bottom:6px;">➕ ДОБАВИТЬ РАМКУ АВАТАРА В МАГАЗИН</div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input id="newFrameName" class="input-box" style="margin:0; flex:2; font-size:12px; padding:8px;" placeholder="Название рамки">
+          <input id="newFramePrice" class="input-box" style="margin:0; flex:1; font-size:12px; padding:8px;" type="number" placeholder="Цена G">
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input id="newFrameFile" type="file" accept="image/*" style="flex:1; font-size:11px; color:#a1a1aa;">
+          <button class="btn small" style="background:#0284c7;" onclick="adminUploadFrame()">Загрузить</button>
+        </div>
+      </div>
+
 
       <div id="adminMatchesList">Загрузка...</div>
     </div>
@@ -1646,6 +1658,84 @@
       }
     };
 
+
+    async function adminUploadFrame() {
+      const name = document.getElementById('newFrameName').value.trim();
+      const price = parseFloat(document.getElementById('newFramePrice').value);
+      const file = document.getElementById('newFrameFile').files[0];
+      if (!name || isNaN(price) || price < 0 || !file) return alert('Укажи название, цену и выбери картинку рамки!');
+
+      const ext = file.name.split('.').pop() || 'png';
+      const path = 'frame_' + Date.now() + '.' + ext;
+      const { error: upErr } = await db.storage.from('screenshots').upload(path, file);
+      if (upErr) return alert('Ошибка загрузки рамки: ' + upErr.message);
+
+      const { data: pub } = db.storage.from('screenshots').getPublicUrl(path);
+      const { error } = await db.from('shop_frames').insert({ name, price, image_url: pub.publicUrl });
+      if (error) return alert('Ошибка базы: ' + error.message);
+
+      document.getElementById('newFrameName').value = '';
+      document.getElementById('newFramePrice').value = '';
+      document.getElementById('newFrameFile').value = '';
+      alert('Рамка «' + name + '» добавлена в магазин за ' + price + ' G!');
+    }
+
+    function applyCustomFrameOverlay(el, frameVal) {
+      if (!el) return;
+      const oldOverlay = el.querySelector('.custom-frame-overlay');
+      if (oldOverlay) oldOverlay.remove();
+      if (frameVal && frameVal.startsWith('http')) {
+        el.style.position = 'relative';
+        el.style.borderColor = 'transparent';
+        const img = document.createElement('img');
+        img.src = frameVal;
+        img.className = 'custom-frame-overlay';
+        img.style.cssText = 'position:absolute; inset:-4px; width:calc(100% + 8px); height:calc(100% + 8px); object-fit:cover; border-radius:inherit; pointer-events:none; z-index:2;';
+        el.appendChild(img);
+      } else {
+        el.style.borderColor = '';
+      }
+    }
+
+    const prevApplyCosmeticsForFrame = applyPlayerCosmetics;
+    applyPlayerCosmetics = function(player) {
+      prevApplyCosmeticsForFrame(player);
+      if (player) applyCustomFrameOverlay(document.getElementById('avatarBox'), player.active_frame);
+    };
+
+    const prevLoadProfileForFrame = loadProfileStats;
+    loadProfileStats = async function(targetTgId) {
+      await prevLoadProfileForFrame(targetTgId);
+      if (viewedPlayer) applyCustomFrameOverlay(document.getElementById('profBigAvatar'), viewedPlayer.active_frame);
+    };
+
+    const prevOpenShopForFrame = openShopCategory;
+    openShopCategory = async function(cat) {
+      await prevOpenShopForFrame(cat);
+      if (cat === 'frames') {
+        const box = document.getElementById('shopItemsContainer');
+        const { data: customFrames } = await db.from('shop_frames').select('*').order('created_at', { ascending: false });
+        if (customFrames && customFrames.length) {
+          const owned = currentPlayer.owned_items || [];
+          const customHtml = customFrames.map(f => {
+            const itemId = 'cframe_' + f.id;
+            const isOwned = owned.includes(itemId);
+            const isEquipped = currentPlayer.active_frame === f.image_url;
+            const btnHtml = isEquipped
+              ? '<button class="btn copy small" disabled>Надето</button>'
+              : (isOwned
+                ? '<button class="btn win small" onclick="equipCosmetic(\'frames\', \'' + f.image_url + '\')">Надеть</button>'
+                : '<button class="btn small" onclick="buyCosmetic(\'frames\', \'' + itemId + '\', ' + f.price + ', \'' + f.image_url + '\')">' + f.price + ' G</button>');
+            return '<div class="shop-item-card" style="gap:10px;">' +
+              '<img src="' + f.image_url + '" style="width:42px; height:42px; border-radius:10px; object-fit:cover; background:#1b1e26; border:1px solid rgba(255,255,255,0.15); flex-shrink:0;">' +
+              '<div style="flex:1; text-align:left;"><div style="font-weight:800; font-size:13px;">' + f.name + '</div><div style="font-size:11px; color:#38bdf8;">Кастомная рамка</div></div>' +
+              btnHtml +
+            '</div>';
+          }).join('');
+          box.innerHTML = customHtml + box.innerHTML;
+        }
+      }
+    };
 
 
     init();
