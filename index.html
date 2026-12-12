@@ -1833,13 +1833,12 @@
         }
       }
     };
-    findOrJoinQueue = async function() {
-          const teamSize = MODE_SIZES[selectedMode] || 1, neededTotal = teamSize * 2, spread = getAllowedEloSpread();
+       findOrJoinQueue = async function() {
+      const teamSize = MODE_SIZES[selectedMode] || 1, neededTotal = teamSize * 2, spread = getAllowedEloSpread();
       const minElo = Math.max(0, currentPlayer.elo - spread), maxElo = currentPlayer.elo + spread;
       const myPartyId = (teamSize > 1 && currentPlayer.party_id) ? currentPlayer.party_id : ('p_' + currentPlayer.tg_id);
       const { data: partyMembers } = teamSize > 1 ? await db.from('players').select('*').eq('party_id', myPartyId) : { data: [currentPlayer] };
       const members = (teamSize > 1 && partyMembers?.length) ? partyMembers : [currentPlayer];
-
 
       await db.from('queue').delete().eq('tg_id', Number(currentPlayer.tg_id));
       await db.from('queue').insert({
@@ -1858,16 +1857,19 @@
 
       if (totalInSearch >= neededTotal) {
         const t1 = [], t2 = [], usedQueueIds = [];
-        const sortedEntries = [...queueEntries].sort((a, b) => (b.party_size || 1) - (a.party_size || 1));
-        for (const entry of sortedEntries) {
-          const { data: grpPlayers } = await db.from('players').select('*').eq('party_id', entry.party_id);
-          const grp = grpPlayers?.length ? grpPlayers : [entry];
-          if (t1.length + grp.length <= teamSize) { grp.forEach(p => t1.push(p)); usedQueueIds.push(entry.tg_id); }
-          else if (t2.length + grp.length <= teamSize) { grp.forEach(p => t2.push(p)); usedQueueIds.push(entry.tg_id); }
+        for (const entry of queueEntries) {
+          let grp = [entry];
+          if (teamSize > 1 && entry.party_id && !String(entry.party_id).startsWith('p_')) {
+            const { data: grpPlayers } = await db.from('players').select('*').eq('party_id', entry.party_id);
+            if (grpPlayers && grpPlayers.length) grp = grpPlayers;
+          }
+          if (t1.length + grp.length <= teamSize) { grp.forEach(p => t1.push(p)); usedQueueIds.push(Number(entry.tg_id)); }
+          else if (t2.length + grp.length <= teamSize) { grp.forEach(p => t2.push(p)); usedQueueIds.push(Number(entry.tg_id)); }
         }
         if (t1.length === teamSize && t2.length === teamSize) {
           const { error: insErr } = await db.from('matches').insert({
             mode: selectedMode,
+            status: 'active',
             player1_id: Number(t1[0].tg_id),
             player1_name: t1[0].username,
             player2_id: Number(t2[0].tg_id),
@@ -1879,17 +1881,20 @@
             banned_maps: []
           });
           if (insErr) {
-            document.getElementById('status').innerText = 'Ошибка матча: ' + insErr.message;
+            document.getElementById('status').innerText = 'Ошибка БД: ' + insErr.message;
             return;
           }
           await db.from('queue').delete().in('tg_id', usedQueueIds);
           [...t1, ...t2].forEach(pl => {
-            sendTgNotify(pl.tg_id, '⚔️ <b>Матч найден (' + selectedMode.toUpperCase() + ')!</b>\nЗайди в лобби для вычеркивания карт.');
+            if (typeof sendTgNotify === 'function') {
+              sendTgNotify(pl.tg_id, '⚔️ <b>Матч найден (' + selectedMode.toUpperCase() + ')!</b>\nЗайди в лобби для вычеркивания карт.');
+            }
           });
           await checkActiveMatch();
         }
       }
     };
+
 
     init();
   </script>
