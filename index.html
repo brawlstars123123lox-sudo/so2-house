@@ -130,8 +130,8 @@
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
     }
     .btn {
-      background: linear-gradient(135deg, #ff6200 0%, #e04400 100%) !important;
-      box-shadow: 0 8px 25px rgba(255, 85, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+      background: linear-gradient(135deg, #ff6200 0%, #e04400 100%);
+      box-shadow: 0 8px 25px rgba(255, 85, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
     .btn.searching {
       background: linear-gradient(135deg, #231814, #17151a) !important;
@@ -144,15 +144,38 @@
       50% { box-shadow: 0 0 22px 6px rgba(255, 85, 0, 0.25); transform: scale(0.99); }
       100% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0); transform: scale(1); }
     }
-    .prof-hero-box {
-      display: flex; flex-direction: column; align-items: center; padding: 10px 0 6px 0;
+    .btn.win {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+      box-shadow: 0 6px 20px rgba(22, 163, 74, 0.4) !important;
     }
+    .btn.lose {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4) !important;
+    }
+    .btn.copy {
+      background: #1b1d24 !important;
+      border: 1px solid rgba(255,255,255,0.08) !important;
+      box-shadow: none !important;
+    }
+    .prof-top-row { display: flex; align-items: center; gap: 14px; text-align: left; }
     .prof-big-avatar {
-      width: 68px; height: 68px; border-radius: 20px; background: #191c24;
+      width: 64px; height: 64px; border-radius: 18px; background: #191c24;
       border: 2.5px solid #ff5500; display: flex; align-items: center; justify-content: center;
-      font-size: 28px; font-weight: 900; color: #fff; margin-bottom: 10px;
-      box-shadow: 0 0 24px rgba(255, 85, 0, 0.35);
+      font-size: 26px; font-weight: 900; color: #fff; flex-shrink: 0;
+      box-shadow: 0 0 22px rgba(255, 85, 0, 0.35);
     }
+    .match-item-card {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0e1015; border: 1px solid rgba(255,255,255,0.05);
+      border-left: 4px solid #22c55e; border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 8px;
+    }
+    .match-item-card.loss { border-left-color: #ef4444; }
+    .mode-pill {
+      background: rgba(255,255,255,0.06); color: #a1a1aa;
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; text-transform: uppercase;
+    }
+
 
   </style>
 </head>
@@ -228,7 +251,11 @@
         <span id="partyCountText" style="font-size:12px; font-weight:700; color:#a1a1aa;">1 / 5</span>
       </div>
       <div id="partySlotsGrid" class="party-slots"></div>
-      <button id="leavePartyBtn" class="btn copy small" style="display:none; margin-top:8px;" onclick="leaveParty()">Выйти из пати</button>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn copy small" style="flex:1;" onclick="joinPartyByCode()">🔑 Вступить по коду</button>
+        <button id="leavePartyBtn" class="btn lose small" style="display:none; flex:1;" onclick="leaveParty()">Выйти из пати</button>
+      </div>
+
     </div>
     <!-- ЛОББИ МАТЧА -->
     <div id="matchCard" class="card" style="display: none; border-color: rgba(255, 85, 0, 0.4);">
@@ -365,25 +392,33 @@
     <div id="backToPlayBar" style="width: 100%; max-width: 420px; display: none; margin-bottom: 8px;">
       <button class="btn copy" style="text-align:left;" onclick="switchTab('play')">← Назад</button>
     </div>
-
-    <div id="viewedBannerCard" class="card banner-carbon" style="text-align:center;">
-      <div class="prof-hero-box">
+    <div id="viewedBannerCard" class="card banner-carbon">
+      <div class="prof-top-row">
         <div id="profBigAvatar" class="prof-big-avatar">S</div>
-        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:4px;">
-          <div id="profLvlRing" class="faceit-lvl-wrap" style="width:36px; height:36px;"></div>
-          <h2 id="profName" style="margin: 0; font-size: 21px; font-weight: 900;">Игрок</h2>
-          <span id="profPremBadge" style="display:none; background:rgba(234,179,8,0.2); color:#facc15; font-size:10px; font-weight:900; padding:2px 7px; border-radius:6px;">PRO</span>
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <div id="profLvlRing" class="faceit-lvl-wrap" style="width:28px; height:28px;"></div>
+            <h2 id="profName" style="margin: 0; font-size: 18px; font-weight: 900;">Игрок</h2>
+            <span id="profPremBadge" style="display:none; background:rgba(234,179,8,0.2); color:#facc15; font-size:10px; font-weight:900; padding:2px 6px; border-radius:6px;">PRO</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+            <span id="profElo" style="font-size: 15px; font-weight: 900; color: #ff6b22;">1000 ELO</span>
+            <span id="profSo2Pill" style="background:rgba(255,255,255,0.06); padding:3px 9px; border-radius:8px; font-size:11px; color:#a1a1aa; cursor:pointer;" onclick="copyViewedId()">ID: не указан</span>
+          </div>
         </div>
-        <div id="profElo" style="font-size: 24px; font-weight: 900; background: linear-gradient(90deg, #ff6200, #ff9933); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">1000 ELO</div>
-        <div id="profSo2Pill" style="display:inline-block; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); padding:5px 14px; border-radius:20px; font-size:12px; color:#d4d4d8; margin-top:6px; cursor:pointer;" onclick="copyViewedId()">ID: не указан</div>
       </div>
+    </div>
 
-      <div class="stats-grid">
+    <div class="card">
+      <div style="font-size:10px; color:#71717a; text-transform:uppercase; font-weight:800; text-align:left; margin-bottom:8px; letter-spacing:0.5px;">Статистика игрока</div>
+      <div class="stats-grid" style="margin-top:0;">
         <div class="stat-cell"><div id="statMatches" class="stat-val">0</div><div class="stat-lbl">Матчей</div></div>
         <div class="stat-cell"><div id="statWinrate" class="stat-val" style="color:#4ade80;">0%</div><div class="stat-lbl">Винрейт</div></div>
         <div class="stat-cell"><div id="statKd" class="stat-val" style="color:#ff6b22;">0.00</div><div class="stat-lbl" id="statKdSub">K/D (0 / 0)</div></div>
         <div class="stat-cell"><div id="statStreak" class="stat-val">0</div><div class="stat-lbl">Серия побед</div></div>
       </div>
+    </div>
+
     </div>
 
     <div id="adminEditPlayerBox" class="card" style="display: none; border-color: rgba(168,85,247,0.4); text-align: left;">
@@ -681,10 +716,23 @@
       document.getElementById('partySlotsGrid').innerHTML = html;
     }
 
-    function inviteToParty(partyId) {
-      const inviteUrl = 'https://' + 't.me/so2_house_bot/play?startapp=party_' + partyId;
+       function inviteToParty(partyId) {
+      const inviteUrl = 'https://' + 't.me/so2_house_bot?start=' + partyId;
       copyText(inviteUrl, null, '');
-      alert('Ссылка в пати скопирована! Отправь другу:\n' + inviteUrl);
+      alert('Код вашего пати: ' + partyId + '\n\nСсылка скопирована! Отправь её другу или пусть он введет код через кнопку «Вступить по коду».');
+    }
+
+    async function joinPartyByCode() {
+      const code = prompt('Введи код пати друга (например: p_123456789):');
+      if (!code || !code.trim()) return;
+      const cleanCode = code.trim();
+      const { data: host } = await db.from('players').select('*').eq('party_id', cleanCode).limit(5);
+      if (!host || host.length === 0) return alert('Пати с таким кодом не найдено!');
+      if (host.length >= 5) return alert('В этом пати уже максимум (5 игроков)!');
+      await db.from('players').update({ party_id: cleanCode }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.party_id = cleanCode;
+      await loadParty();
+      alert('Вы успешно вступили в пати!');
     }
 
     async function leaveParty() {
@@ -693,6 +741,7 @@
       currentPlayer.party_id = newParty;
       await loadParty();
     }
+
     async function updateOnlineCounters() {
       const { count: qCount } = await db.from('queue').select('*', { count: 'exact', head: true }).eq('mode', selectedMode);
       const { count: mCount } = await db.from('matches').select('*', { count: 'exact', head: true }).in('status', ['active', 'dispute']);
@@ -1151,11 +1200,18 @@
         if (isT1 ? Number(m.winner_id) === Number(m.player1_id) : Number(m.winner_id) === Number(m.player2_id)) streak++; else break;
       }
       document.getElementById('statStreak').innerText = streak;
-      document.getElementById('matchHistory').innerHTML = total === 0 ? '<div style="opacity:0.6; font-size:12px; text-align:center;">Пока нет сыгранных матчей</div>' : list.slice(0, 10).map(m => {
+         document.getElementById('matchHistory').innerHTML = total === 0 ? '<div style="opacity:0.6; font-size:12px; text-align:center;">Пока нет сыгранных матчей</div>' : list.slice(0, 10).map(m => {
         const isT1 = Number(m.player1_id) === Number(p.tg_id) || (m.team1_ids || []).map(Number).includes(Number(p.tg_id));
         const isWin = isT1 ? Number(m.winner_id) === Number(m.player1_id) : Number(m.winner_id) === Number(m.player2_id);
-        return '<div style="display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid rgba(255,255,255,0.05); font-size:12px;"><span><b>' + (isWin ? 'W' : 'L') + '</b> [' + (m.mode || '1v1') + '] ' + (m.picked_map || '') + '</span><span style="font-weight:800; color:' + (isWin ? '#4ade80' : '#f87171') + ';">' + (isWin ? '+25' : '-20') + '</span></div>';
+        const oppName = isT1 ? m.player2_name : m.player1_name;
+        return '<div class="match-item-card ' + (isWin ? '' : 'loss') + '">' +
+          '<div style="text-align:left;"><div style="display:flex; align-items:center; gap:6px;">' +
+          '<span style="font-weight:900; color:' + (isWin ? '#4ade80' : '#f87171') + '; font-size:12px;">' + (isWin ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ') + '</span>' +
+          '<span class="mode-pill">' + (m.mode || '1v1') + '</span></div>' +
+          '<div style="font-size:11px; color:#a1a1aa; margin-top:3px;">Карта: <b style="color:#e4e4e7;">' + (m.picked_map || '—') + '</b> · vs ' + oppName + '</div></div>' +
+          '<div style="font-weight:900; font-size:14px; color:' + (isWin ? '#4ade80' : '#f87171') + ';">' + (isWin ? '+25 ELO' : '-20 ELO') + '</div></div>';
       }).join('');
+
     }
 
     async function savePlayerStatsAdmin() {
