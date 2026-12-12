@@ -299,7 +299,7 @@
         <input id="avatarFileInput" type="file" accept="image/*" style="display:none;" onchange="uploadNewAvatar()">
         <div style="flex:1;">
           <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-            <div id="profLvlRing" class="faceit-lvl-wrap" style="width:28px; height:28px;"></div>
+            <div id="profLvlRing" class="faceit-lvl-wrap" style="width:34px; height:34px;"></div>
             <h2 id="profName" style="margin: 0; font-size: 18px; font-weight: 900;">Игрок</h2>
             <span id="profPremBadge" style="display:none; background:rgba(234,179,8,0.2); color:#facc15; font-size:10px; font-weight:900; padding:2px 6px; border-radius:6px;">PRO</span>
           </div>
@@ -964,7 +964,7 @@
     async function adminForceWin(matchId, winnerId, loserId) { await revertMatchStats(matchId); await finishMatch(matchId, winnerId, loserId); alert('Пересчитано!'); await loadAdminMatches(); await init(); }
     async function cancelMatch(matchId) { await revertMatchStats(matchId); await db.from('matches').update({ status: 'finished', winner_id: null }).eq('id', matchId); alert('Матч отменен!'); await loadAdminMatches(); await checkActiveMatch(); await init(); }
 
-    async function loadLeaderboard() {
+       async function loadLeaderboard() {
       const { data } = await db.from('players').select('*').order('elo', { ascending: false }).limit(20);
       if (data) {
         const myIdx = data.findIndex(p => currentPlayer && Number(p.tg_id) === Number(currentPlayer.tg_id));
@@ -979,16 +979,33 @@
         }).join('');
       }
     }
-     async function toggleFriendStatus() {
+
+       async function removeFriendById(targetId) {
+      if (!currentPlayer) return;
+      const tid = Number(targetId);
+      const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+      const myFriends = (me?.friends || []).map(Number).filter(id => id !== tid);
+      await db.from('players').update({ friends: myFriends }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.friends = myFriends;
+
+      const { data: other } = await db.from('players').select('friends').eq('tg_id', tid).maybeSingle();
+      if (other) {
+        const otherFriends = (other.friends || []).map(Number).filter(id => id !== Number(currentPlayer.tg_id));
+        await db.from('players').update({ friends: otherFriends }).eq('tg_id', tid);
+      }
+      await loadFriendsList();
+      if (viewedPlayer && Number(viewedPlayer.tg_id) === tid) await loadProfileStats(tid);
+    }
+
+    async function toggleFriendStatus() {
       if (!currentPlayer || !viewedPlayer) return;
       const targetId = Number(viewedPlayer.tg_id);
-      let myFriends = (currentPlayer.friends || []).map(Number);
+      const { data: me } = await db.from('players').select('friends').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+      const myFriends = (me?.friends || []).map(Number);
 
       if (myFriends.includes(targetId)) {
-        myFriends = myFriends.filter(id => id !== targetId);
-        await db.from('players').update({ friends: myFriends }).eq('tg_id', currentPlayer.tg_id);
-        currentPlayer.friends = myFriends;
-        await loadProfileStats(targetId);
+        await removeFriendById(targetId);
+        alert('Игрок удален из друзей.');
       } else {
         await db.from('invites').insert({
           type: 'friend', from_id: currentPlayer.tg_id, from_name: currentPlayer.username, to_id: targetId, status: 'pending'
@@ -997,6 +1014,7 @@
         alert('Заявка в друзья отправлена игроку ' + viewedPlayer.username + '!');
       }
     }
+
 
     async function inviteFriendToMyParty(friendTgId, friendName) {
       if (!currentPlayer) return;
@@ -1052,9 +1070,11 @@
       const { data: fPlayers } = await db.from('players').select('*').in('tg_id', fIds);
       box.innerHTML = (fPlayers || []).map(f => {
         const av = f.avatar_url ? '<span class="mini-av ' + (f.active_frame || '') + '" style="width:34px; height:34px;"><img src="' + f.avatar_url + '" class="avatar-img"></span>' : '<span class="mini-av ' + (f.active_frame || '') + '" style="width:34px; height:34px;">' + f.username.replace('@','')[0].toUpperCase() + '</span>';
-        return '<div class="friend-row"><div style="display:flex; align-items:center; cursor:pointer;" onclick="openPlayerProfile(' + f.tg_id + ')">' + av +
+               return '<div class="friend-row"><div style="display:flex; align-items:center; cursor:pointer;" onclick="openPlayerProfile(' + f.tg_id + ')">' + av +
           '<div><div style="font-weight:800; font-size:13px; color:' + (f.name_color || '#fff') + ';">' + f.username + '</div><div style="font-size:11px; color:#ff6b22; font-weight:700;">' + f.elo + ' ELO</div></div></div>' +
-          '<button class="btn small" onclick="inviteFriendToMyParty(' + f.tg_id + ', \'' + f.username + '\')">Позвать</button></div>';
+          '<div style="display:flex; gap:4px;"><button class="btn small" onclick="inviteFriendToMyParty(' + f.tg_id + ', \'' + f.username + '\')">Позвать</button>' +
+          '<button class="btn lose small" onclick="removeFriendById(' + f.tg_id + ')">✕</button></div></div>';
+;
       }).join('');
     }
 
