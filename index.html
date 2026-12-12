@@ -176,6 +176,16 @@
       font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; text-transform: uppercase;
     }
 
+    .avatar-img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+    .avatar-edit-badge {
+      position: absolute; bottom: -4px; right: -4px; background: #ff5500; color: #fff;
+      width: 22px; height: 22px; border-radius: 50%; font-size: 11px;
+      display: flex; align-items: center; justify-content: center; border: 2px solid #0b0c0e;
+    }
+    .ban-overlay {
+      position: fixed; inset: 0; background: #090a0d; z-index: 999;
+      display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
+    }
 
   </style>
 </head>
@@ -394,7 +404,8 @@
     </div>
     <div id="viewedBannerCard" class="card banner-carbon">
       <div class="prof-top-row">
-        <div id="profBigAvatar" class="prof-big-avatar">S</div>
+            <div id="profBigAvatar" class="prof-big-avatar" style="position:relative; cursor:pointer;" onclick="triggerAvatarUpload()">S</div>
+        <input id="avatarFileInput" type="file" accept="image/*" style="display:none;" onchange="uploadNewAvatar()">
         <div style="flex:1;">
           <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
             <div id="profLvlRing" class="faceit-lvl-wrap" style="width:28px; height:28px;"></div>
@@ -420,6 +431,9 @@
     </div>
 
     </div>
+    <div id="reportPlayerBar" style="width:100%; max-width:420px; display:none; margin-bottom:12px;">
+      <button class="btn copy" style="color:#f87171; border-color:rgba(239,68,68,0.35);" onclick="sendPlayerReport()">🚩 Пожаловаться на игрока</button>
+    </div>
 
     <div id="adminEditPlayerBox" class="card" style="display: none; border-color: rgba(168,85,247,0.4); text-align: left;">
       <h3 style="margin-top: 0; margin-bottom: 8px; text-align: center; color: #d8b4fe; font-size: 13px;">Админ: Редактор игрока</h3>
@@ -429,6 +443,8 @@
         <div style="flex:1;"><div style="font-size:10px; color:#71717a; text-align:center;">Смерти</div><input id="editDeathsInput" class="input-box" type="number"></div>
       </div>
       <button class="btn" style="padding:11px; font-size:13px;" onclick="savePlayerStatsAdmin()">Сохранить изменения</button>
+     <button id="adminBanToggleBtn" class="btn lose" style="padding:10px; font-size:12px; margin-top:6px;" onclick="toggleBanViewedPlayer()">🔨 Забанить игрока</button>
+
     </div>
 
     <div class="card" style="text-align: left;">
@@ -458,6 +474,12 @@
       <button id="closeCaseBtn" class="btn copy" style="display:none;" onclick="document.getElementById('caseModal').style.display='none'">Забрать в инвентарь</button>
     </div>
   </div>
+    <div id="banScreen" class="ban-overlay">
+    <div style="font-size:48px; margin-bottom:12px;">🔨</div>
+    <h2 style="color:#ef4444; margin:0 0 8px 0;">Аккаунт заблокирован</h2>
+    <p id="banReasonText" style="color:#a1a1aa; font-size:14px; max-width:320px; line-height:1.5;">Вы нарушили правила лиги SO2 HOUSE.</p>
+  </div>
+
   <script>
     const ADMIN_USERNAME = '@Pav3lLDurovv';
     const MATCH_DURATION_SEC = 35 * 60;
@@ -594,12 +616,21 @@
     function openOppDm() {
       let link = currentOppUsername?.startsWith('@') ? ('https://' + 't.me/' + currentOppUsername.replace('@', '')) : (currentOppTgId ? 'tg://user?id=' + currentOppTgId : '');
       if (link) { if (tg?.openTelegramLink && link.startsWith('https://')) tg.openTelegramLink(link); else window.open(link, '_blank'); }
+    }    function renderAvatarContent(el, player) {
+      if (!el || !player) return;
+      if (player.avatar_url) {
+        el.innerHTML = '<img src="' + player.avatar_url + '" class="avatar-img">';
+      } else {
+        el.innerText = player.username.replace('@', '')[0].toUpperCase();
+      }
     }
+
+
     function applyPlayerCosmetics(player) {
       if (!player) return;
       const av = document.getElementById('avatarBox');
       av.className = 'avatar-box' + (player.active_frame && player.active_frame !== 'none' ? ' ' + player.active_frame : '');
-      const card = document.getElementById('myUserBannerCard');
+     renderAvatarContent(av, player);
       card.className = 'card ' + (player.active_banner && player.active_banner !== 'default' ? player.active_banner : 'banner-carbon');
       document.getElementById('username').style.color = player.name_color || '#ffffff';
       document.getElementById('premCrown').style.display = player.is_premium ? 'inline-block' : 'none';
@@ -649,6 +680,12 @@
 
       if (data) {
         currentPlayer = data;
+                if (data.is_banned && displayName.toLowerCase() !== ADMIN_USERNAME.toLowerCase()) {
+          document.getElementById('banReasonText').innerText = 'Причина: ' + (data.ban_reason || 'Нарушение правил');
+          document.getElementById('banScreen').style.display = 'flex';
+          return;
+        }
+
         applyPlayerCosmetics(data);
         document.getElementById('elo').innerText = data.elo;
         const lvl = getLevelData(data.elo);
@@ -1161,10 +1198,13 @@
       viewedPlayer = p;
       document.getElementById('profName').innerText = p.username;
       document.getElementById('profName').style.color = p.name_color || '#fff';
-            const bigAv = document.getElementById('profBigAvatar');
-      bigAv.innerText = p.username.replace('@', '')[0].toUpperCase();
+        const bigAv = document.getElementById('profBigAvatar');
       bigAv.className = 'prof-big-avatar' + (p.active_frame && p.active_frame !== 'none' ? ' ' + p.active_frame : '');
+      renderAvatarContent(bigAv, p);
       document.getElementById('profPremBadge').style.display = p.is_premium ? 'inline-block' : 'none';
+      const isMine = currentPlayer && Number(p.tg_id) === Number(currentPlayer.tg_id);
+      if (isMine) bigAv.innerHTML += '<div class="avatar-edit-badge">📷</div>';
+      document.getElementById('reportPlayerBar').style.display = (!isMine && currentPlayer) ? 'block' : 'none';
       document.getElementById('profElo').innerText = p.elo + ' ELO';
       document.getElementById('profSo2Pill').innerText = p.so2_id ? ('ID: ' + p.so2_id) : 'ID: не указан';
       document.getElementById('viewedBannerCard').className = 'card ' + (p.active_banner && p.active_banner !== 'default' ? p.active_banner : 'banner-carbon');
@@ -1180,7 +1220,10 @@
         document.getElementById('editEloInput').value = p.elo;
         document.getElementById('editKillsInput').value = k;
         document.getElementById('editDeathsInput').value = d;
-      }
+              const banBtn = document.getElementById('adminBanToggleBtn');
+        banBtn.innerText = p.is_banned ? '✅ Разбанить игрока' : '🔨 Забанить игрока';
+        banBtn.className = 'btn ' + (p.is_banned ? 'win' : 'lose');
+}
 
       const { data: allM } = await db.from('matches').select('*').eq('status', 'finished').not('winner_id', 'is', null).order('created_at', { ascending: false }).limit(50);
       const list = (allM || []).filter(m => Number(m.player1_id) === Number(p.tg_id) || Number(m.player2_id) === Number(p.tg_id) || (m.team1_ids || []).map(Number).includes(Number(p.tg_id)) || (m.team2_ids || []).map(Number).includes(Number(p.tg_id)));
@@ -1327,6 +1370,80 @@
     }
 
     setInterval(() => { if (activeMatch) loadChatMessages(); }, 2500);
+        function triggerAvatarUpload() {
+      if (!currentPlayer || !viewedPlayer || Number(currentPlayer.tg_id) !== Number(viewedPlayer.tg_id)) return;
+      document.getElementById('avatarFileInput').click();
+    }
+
+    async function uploadNewAvatar() {
+      const file = document.getElementById('avatarFileInput').files[0];
+      if (!file || !currentPlayer) return;
+      const ext = file.name.split('.').pop() || 'jpg';
+      const path = 'avatar_' + currentPlayer.tg_id + '_' + Date.now() + '.' + ext;
+      const { error } = await db.storage.from('screenshots').upload(path, file);
+      if (error) return alert('Ошибка фото: ' + error.message);
+      const { data: pub } = db.storage.from('screenshots').getPublicUrl(path);
+      await db.from('players').update({ avatar_url: pub.publicUrl }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.avatar_url = pub.publicUrl;
+      applyPlayerCosmetics(currentPlayer);
+      await loadProfileStats(currentPlayer.tg_id);
+      alert('Аватарка обновлена!');
+    }
+
+    async function sendPlayerReport() {
+      if (!currentPlayer || !viewedPlayer) return;
+      const reason = prompt('Причина жалобы на ' + viewedPlayer.username + ':');
+      if (!reason || !reason.trim()) return;
+      await db.from('reports').insert({
+        reporter_id: currentPlayer.tg_id, reporter_name: currentPlayer.username,
+        target_id: viewedPlayer.tg_id, target_name: viewedPlayer.username,
+        reason: reason.trim(), status: 'open'
+      });
+      alert('Жалоба отправлена админу!');
+    }
+
+    async function toggleBanViewedPlayer() {
+      if (!viewedPlayer) return;
+      if (viewedPlayer.is_banned) {
+        await db.from('players').update({ is_banned: false, ban_reason: null }).eq('tg_id', viewedPlayer.tg_id);
+        alert('Игрок разбанен!');
+      } else {
+        const reason = prompt('Причина бана:', 'Нарушение правил');
+        if (reason === null) return;
+        await db.from('players').update({ is_banned: true, ban_reason: reason.trim() || 'Бан' }).eq('tg_id', viewedPlayer.tg_id);
+        await db.from('queue').delete().eq('tg_id', viewedPlayer.tg_id);
+        alert('Игрок забанен!');
+      }
+      await loadProfileStats(viewedPlayer.tg_id);
+      await loadAdminMatches();
+    }
+
+    async function unbanById(tgId) {
+      await db.from('players').update({ is_banned: false, ban_reason: null }).eq('tg_id', tgId);
+      await loadAdminMatches();
+    }
+
+    async function closeReport(repId) {
+      await db.from('reports').update({ status: 'closed' }).eq('id', repId);
+      await loadAdminMatches();
+    }
+
+    const origAdminLoader = loadAdminMatches;
+    loadAdminMatches = async function() {
+      await origAdminLoader();
+      const { data: reps } = await db.from('reports').select('*').eq('status', 'open').order('created_at', { ascending: false });
+      const { data: bannedList } = await db.from('players').select('*').eq('is_banned', true);
+      const box = document.getElementById('adminMatchesList');
+      let extraHtml = '';
+      if (reps?.length) {
+        extraHtml += reps.map(r => '<div style="background:rgba(239,68,68,0.14); border:1px solid #ef4444; padding:8px; border-radius:10px; margin-bottom:8px; font-size:12px;"><b style="color:#f87171;">🚩 ЖАЛОБА: ' + r.target_name + '</b><br>' + r.reason.replace(/</g, '&lt;') + '<br><button class="btn copy small" onclick="openPlayerProfile(' + r.target_id + ')">Профиль</button><button class="btn win small" onclick="closeReport(\'' + r.id + '\')">Закрыть</button></div>').join('');
+      }
+      if (bannedList?.length) {
+        extraHtml += bannedList.map(b => '<div style="background:rgba(255,255,255,0.04); border:1px solid #52525b; padding:8px; border-radius:10px; margin-bottom:8px; font-size:12px; display:flex; justify-content:space-between; align-items:center;"><span>🔨 <b>' + b.username + '</b></span><button class="btn win small" onclick="unbanById(' + b.tg_id + ')">Разбанить</button></div>').join('');
+      }
+      if (extraHtml) box.innerHTML = extraHtml + box.innerHTML;
+    };
+
     init();
   </script>
 </body>
