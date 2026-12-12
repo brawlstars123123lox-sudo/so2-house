@@ -1531,6 +1531,33 @@
       await db.from('invites').update({ status: 'declined' }).eq('id', invId);
       await loadFriendsList();
     }
+    async function inviteFriendToMyParty(friendTgId, friendName) {
+      if (!currentPlayer) return;
+      const tid = Number(friendTgId);
+      const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
+      if (!currentPlayer.party_id) {
+        await db.from('players').update({ party_id: myPartyId }).eq('tg_id', currentPlayer.tg_id);
+        currentPlayer.party_id = myPartyId;
+      }
+
+      const { data: existing } = await db.from('invites').select('id').eq('type', 'party').eq('from_id', currentPlayer.tg_id).eq('to_id', tid).eq('status', 'pending');
+      if (existing && existing.length > 0) return alert('Приглашение в пати уже отправлено игроку ' + friendName + '!');
+
+      const { error } = await db.from('invites').insert({
+        type: 'party',
+        from_id: currentPlayer.tg_id,
+        from_name: currentPlayer.username,
+        to_id: tid,
+        party_id: myPartyId,
+        status: 'pending'
+      });
+      if (error) return alert('Ошибка приглашения: ' + error.message);
+
+      if (typeof sendTgNotify === 'function') {
+        sendTgNotify(tid, '⚔️ <b>Приглашение в пати!</b>\nИгрок <b>' + currentPlayer.username + '</b> зовёт вас в группу.');
+      }
+      alert('Приглашение в пати отправлено игроку ' + friendName + '!');
+    }
 
     init();
   </script>
