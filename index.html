@@ -2675,7 +2675,10 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
         btns.appendChild(acc); btns.appendChild(dec); it.appendChild(btns); body.appendChild(it);
       });
     }
+      }
+    modal.appendChild(box);
     modal.style.display = 'flex';
+
   };
   document.addEventListener('click', function(e) {
     const btn = e.target.closest('.fi-item');
