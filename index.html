@@ -1969,11 +1969,14 @@ updateOnlineCounters = refreshLiveOnline;
         await db.from('matches').update(upd).eq('id', activeMatch.id);
         const { data: freshM } = await db.from('matches').select('*').eq('id', activeMatch.id).single();
 
-        if (freshM.p1_result && freshM.p2_result && freshM.status === 'active') {
-          if (freshM.p1_result === freshM.p2_result) {
-            await db.from('matches').update({ status: 'dispute' }).eq('id', activeMatch.id);
-            alert('Оба капитана указали одинаковый результат — матч передан админу!');
-          } else {
+           const r1Clean = String(freshM.p1_result || '').trim().toLowerCase();
+     const r2Clean = String(freshM.p2_result || '').trim().toLowerCase();
+     if (r1Clean && r2Clean && freshM.status !== 'finished') {
+       if (r1Clean === r2Clean) {
+         await db.from('matches').update({ status: 'dispute' }).eq('id', activeMatch.id);
+         alert('Оба капитана указали одинаковый результат — матч передан админу!');
+       } else {
+
             await db.from('matches').update({ status: 'finished' }).eq('id', activeMatch.id);
             const t1Won = freshM.p1_result === 'win';
             const winIds = t1Won ? (freshM.team1_ids?.length ? freshM.team1_ids : [freshM.player1_id]) : (freshM.team2_ids?.length ? freshM.team2_ids : [freshM.player2_id]);
