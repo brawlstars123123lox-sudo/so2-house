@@ -1874,6 +1874,51 @@ async function findOrJoinQueue() {
       }
     };
 updateOnlineCounters = refreshLiveOnline;
+    window.checkActiveMatch = async function() {
+      if (!currentPlayer) return;
+      const myId = Number(currentPlayer.tg_id);
+      const { data: activeList } = await db.from('matches').select('*').in('status', ['active', 'dispute']).order('created_at', { ascending: false }).limit(20);
+      const match = (activeList || []).find(m =>
+        Number(m.player1_id) === myId || Number(m.player2_id) === myId ||
+        (m.team1_ids || []).map(Number).includes(myId) || (m.team2_ids || []).map(Number).includes(myId)
+      );
+      if (match) {
+        if (!activeMatch || activeMatch.id !== match.id) {
+          lastChatCount = -1;
+          document.getElementById('myKillsInput').value = '';
+          document.getElementById('myDeathsInput').value = '';
+          document.getElementById('screenFile').value = '';
+          document.getElementById('fileLabelText').innerText = 'Прикрепить скриншот финала';
+          if (typeof playMatchFoundSound === 'function') playMatchFoundSound();
+        }
+        activeMatch = match; isSearching = false;
+        clearInterval(pollInterval); pollInterval = null;
+        document.getElementById('matchmakingCard').style.display = 'none';
+        document.getElementById('partyCard').style.display = 'none';
+        document.getElementById('matchCard').style.display = 'block';
+
+        const t1Ids = match.team1_ids?.length ? match.team1_ids : [match.player1_id];
+        const t2Ids = match.team2_ids?.length ? match.team2_ids : [match.player2_id];
+        const t1Names = match.team1_names?.length ? match.team1_names : [match.player1_name];
+        const t2Names = match.team2_names?.length ? match.team2_names : [match.player2_name];
+        const inTeam1 = t1Ids.map(Number).includes(myId);
+        currentOppUsername = inTeam1 ? match.player2_name : match.player1_name;
+        currentOppTgId = inTeam1 ? match.player2_id : match.player1_id;
+        const { data: oppCap } = await db.from('players').select('so2_id').eq('tg_id', currentOppTgId).maybeSingle();
+        currentOppSo2Id = oppCap?.so2_id || '';
+
+        document.getElementById('team1List').innerHTML = t1Names.map((n, i) => '<div class="team-member"><b>' + (i === 0 ? '★ ' : '') + n + '</b></div>').join('');
+        document.getElementById('team2List').innerHTML = t2Names.map((n, i) => '<div class="team-member"><b>' + (i === 0 ? '★ ' : '') + n + '</b></div>').join('');
+        document.getElementById('opponentSo2Id').innerText = 'ID Капитана (' + currentOppUsername + '): ' + (currentOppSo2Id || 'не указан');
+        if (typeof renderVeto === 'function') renderVeto(match);
+        if (typeof loadChat === 'function') await loadChat(match.id);
+      } else {
+        activeMatch = null;
+        document.getElementById('matchCard').style.display = 'none';
+        document.getElementById('matchmakingCard').style.display = 'block';
+        document.getElementById('partyCard').style.display = 'block';
+      }
+    };
 
     init();
   </script>
