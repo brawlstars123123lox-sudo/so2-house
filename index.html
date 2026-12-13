@@ -741,126 +741,74 @@
   
 async function findOrJoinQueue() {
   try {
-    const teamSize = MODE_SIZES[selectedMode];
-    const neededTotal = teamSize * 2;
+    const teamSize = MODE_SIZES[selectedMode] || 1;
+    const needed = teamSize * 2;
     const spread = getAllowedEloSpread();
-
     const minElo = Math.max(0, currentPlayer.elo - spread);
     const maxElo = currentPlayer.elo + spread;
+    const partyKey = (teamSize > 1 && currentPlayer.party_id) ? currentPlayer.party_id : ('solo_' + currentPlayer.tg_id);
 
-    const myPartyId = currentPlayer.party_id || ('p_' + currentPlayer.tg_id);
+    let group = [currentPlayer];
+    if (teamSize > 1 && currentPlayer.party_id) {
+      const { data: pm } = await db.from('players').select('*').eq('party_id', currentPlayer.party_id);
+      if (pm && pm.length) group = pm;
+    }
 
-    const { data: partyMembers, error: partyError } = await db
-      .from('players')
-      .select('*')
-      .eq('party_id', myPartyId);
+    await db.from('queue').delete().eq('tg_id', Number(currentPlayer.tg_id));
+    await db.from('queue').insert({
+      tg_id: Number(currentPlayer.tg_id),
+      username: currentPlayer.username,
+      elo: currentPlayer.elo,
+      mode: selectedMode,
+      party_id: partyKey,
+      party_size: group.length
+    });
 
-    if (partyError) throw partyError;
+    const { data: rows } = await db.from('queue').select('*').eq('mode', selectedMode).gte('elo', minElo).lte('elo', maxElo);
+    const list = rows || [];
+    const total = list.reduce((acc, r) => acc + (r.party_size || 1), 0);
+    document.getElementById('status').innerText = 'Поиск ' + selectedMode + ' (' + total + '/' + needed + ') · ' + minElo + '–' + maxElo + ' ELO';
 
-    const members = partyMembers?.length ? partyMembers : [currentPlayer];
+    if (total < needed) return;
 
-    const { error: queueError } = await db
-      .from('queue')
-      .upsert({
-        tg_id: Number(currentPlayer.tg_id),
-        username: currentPlayer.username,
-        elo: currentPlayer.elo,
-        mode: selectedMode,
-        party_id: myPartyId,
-        party_size: members.length
-      });
-
-    if (queueError) throw queueError;
-
-    const { data: pool, error: poolError } = await db
-      .from('queue')
-      .select('*')
-      .eq('mode', selectedMode)
-      .gte('elo', minElo)
-      .lte('elo', maxElo);
-
-    if (poolError) throw poolError;
-
-    const queueEntries = pool || [];
-    const uniqueEntries = [
-      ...new Map(queueEntries.map(e => [e.party_id || e.tg_id, e])).values()
-    ];
-
-    const totalInSearch = uniqueEntries.reduce(
-      (sum, e) => sum + (e.party_size || 1), 0
-    );
-
-    document.getElementById('status').innerText =
-      'Поиск ' + selectedMode + ' (' + totalInSearch +
-      '/' + neededTotal + ') · ' + minElo + '–' + maxElo + ' ELO';
-
-    if (totalInSearch < neededTotal) return;
-
-    const t1 = [];
-    const t2 = [];
-    const usedQueueIds = [];
-
-    const sortedEntries = [...uniqueEntries].sort(
-      (a, b) => (b.party_size || 1) - (a.party_size || 1)
-    );
-
-    for (const entry of sortedEntries) {
-      const { data: grpPlayers, error: grpError } = await db
-        .from('players')
-        .select('*')
-        .eq('party_id', entry.party_id);
-
-      if (grpError) throw grpError;
-
-      const grp = grpPlayers?.length ? grpPlayers : [entry];
-
-      if (t1.length + grp.length <= teamSize) {
-        grp.forEach(p => t1.push(p));
-        usedQueueIds.push(entry.tg_id);
-      } else if (t2.length + grp.length <= teamSize) {
-        grp.forEach(p => t2.push(p));
-        usedQueueIds.push(entry.tg_id);
+    const sideA = [], sideB = [], removeIds = [];
+    for (const item of list) {
+      let unit = [item];
+      if (teamSize > 1 && item.party_id && !String(item.party_id).startsWith('solo_')) {
+        const { data: gp } = await db.from('players').select('*').eq('party_id', item.party_id);
+        if (gp && gp.length) unit = gp;
+      }
+      if (sideA.length + unit.length <= teamSize) {
+        unit.forEach(p => sideA.push(p));
+        removeIds.push(item.tg_id);
+      } else if (sideB.length + unit.length <= teamSize) {
+        unit.forEach(p => sideB.push(p));
+        removeIds.push(item.tg_id);
       }
     }
 
-    if (t1.length !== teamSize || t2.length !== teamSize) return;
+    if (sideA.length !== teamSize || sideB.length !== teamSize) return;
 
-    const { data: newMatch, error: matchError } = await db
-      .from('matches')
-      .insert({
-        mode: selectedMode,
-        status: 'active',
-        player1_id: t1[0].tg_id,
-        player1_name: t1[0].username,
-        player2_id: t2[0].tg_id,
-        player2_name: t2[0].username,
-        team1_ids: t1.map(p => p.tg_id),
-        team2_ids: t2.map(p => p.tg_id),
-        team1_names: t1.map(p => p.username),
-        team2_names: t2.map(p => p.username),
-        banned_maps: []
-      })
-      .select()
-      .single();
-
-    if (matchError) throw matchError;
-    if (!newMatch) throw new Error('Матч не создан');
-
-    await db.from('queue').delete().in('tg_id', usedQueueIds);
-
-    [...t1, ...t2].forEach(pl => {
-      sendTgNotify(
-        pl.tg_id,
-        '🔥 Матч найден! Зайди в лобби.'
-      );
+    const { error: createErr } = await db.from('matches').insert({
+      mode: selectedMode,
+      status: 'active',
+      player1_id: sideA[0].tg_id,
+      player1_name: sideA[0].username,
+      player2_id: sideB[0].tg_id,
+      player2_name: sideB[0].username,
+      team1_ids: sideA.map(p => p.tg_id),
+      team2_ids: sideB.map(p => p.tg_id),
+      team1_names: sideA.map(p => p.username),
+      team2_names: sideB.map(p => p.username),
+      banned_maps: []
     });
+    if (createErr) throw createErr;
 
+    await db.from('queue').delete().in('tg_id', removeIds);
+    [...sideA, ...sideB].forEach(pl => sendTgNotify(pl.tg_id, '🔥 Матч найден! Зайди в лобби.'));
     await checkActiveMatch();
-
-  } catch (error) {
-    console.error('MATCHMAKING ERROR:', error);
-    document.getElementById('status').innerText =
-      'Ошибка поиска: ' + error.message;
+  } catch (err) {
+    document.getElementById('status').innerText = 'Ошибка: ' + err.message;
   }
 }
 
