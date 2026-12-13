@@ -3013,6 +3013,78 @@ window.openClanModal = async function(tab = 'my') {
     });
   }, 1000);
 })();
+(function initClanTagColors() {
+  if (window._clanColorHooked) return;
+  window._clanColorHooked = true;
+
+  let colorMap = {};
+  const syncColors = async () => {
+    try {
+      const { data } = await db.from('players').select('username,clan_tag,clan_color').not('clan_tag', 'is', null);
+      const map = {};
+      (data || []).forEach(p => {
+        if (p.username && p.clan_color) {
+          map[p.username.toLowerCase()] = p.clan_color;
+          map[p.username.replace('@', '').toLowerCase()] = p.clan_color;
+        }
+      });
+      colorMap = map;
+    } catch (e) {}
+  };
+  syncColors();
+  setInterval(syncColors, 12000);
+
+  const colors = ['#ff5500', '#10b981', '#8b5cf6', '#ef4444', '#f59e0b', '#3b82f6'];
+
+  setInterval(() => {
+    const myCol = (typeof currentPlayer !== 'undefined' && currentPlayer?.clan_color) || '#ff5500';
+    document.querySelectorAll('.fi-clan-badge').forEach(b => {
+      const row = b.closest('.leader-row, [class*="leader"], #ladderList > div, #topList > div');
+      let col = myCol;
+      if (row) {
+        const m = (row.innerText || '').match(/@([a-zA-Z0-9_]+)/);
+        if (m) col = colorMap[m[1].toLowerCase()] || '#ff5500';
+      }
+      b.style.color = col;
+      b.style.borderColor = col;
+      b.style.background = col + '26';
+    });
+
+    const modal = document.getElementById('clanModal');
+    if (!modal || modal.style.display === 'none' || document.getElementById('clanColorPicker')) return;
+    if (typeof currentPlayer === 'undefined' || !currentPlayer?.clan_id) return;
+
+    const card = modal.firstElementChild;
+    const leaveBtn = Array.from(card?.querySelectorAll('button') || []).find(b => b.innerText.includes('Распустить клан'));
+    if (!leaveBtn) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'clanColorPicker';
+    wrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;background:#161a24;padding:8px 10px;border-radius:9px;margin-top:8px;';
+    const lbl = document.createElement('span');
+    lbl.style.cssText = 'font-size:11px;font-weight:800;color:#9ca3af;';
+    lbl.innerText = 'Цвет тега клана:';
+    wrap.appendChild(lbl);
+
+    const dots = document.createElement('div');
+    dots.style.cssText = 'display:flex;gap:6px;';
+    colors.forEach(hex => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.style.cssText = 'width:20px;height:20px;border-radius:50%;border:2px solid ' + (myCol === hex ? '#fff' : 'transparent') + ';background:' + hex + ';cursor:pointer;padding:0;';
+      dot.onclick = async () => {
+        await db.from('clans').update({ tag_color: hex }).eq('id', currentPlayer.clan_id);
+        await db.from('players').update({ clan_color: hex }).eq('clan_id', currentPlayer.clan_id);
+        currentPlayer.clan_color = hex;
+        window.showToast('Цвет тега клана обновлён!');
+        window.openClanModal('my');
+      };
+      dots.appendChild(dot);
+    });
+    wrap.appendChild(dots);
+    leaveBtn.parentElement.insertBefore(wrap, leaveBtn);
+  }, 600);
+})();
 
     init();
   </script>
