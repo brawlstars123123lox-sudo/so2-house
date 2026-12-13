@@ -2540,28 +2540,93 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
       const { data: clan } = await db.from('clans').select('*').eq('id', currentPlayer.clan_id).maybeSingle();
       const { data: members } = await db.from('players').select('tg_id,username,nickname,elo').eq('clan_id', currentPlayer.clan_id).order('elo', { ascending: false });
 
-      const info = document.createElement('div');
-      info.style.cssText = 'background:#181c27;border:1px solid rgba(255,85,0,0.3);border-radius:12px;padding:12px;margin-bottom:12px;';
-      info.innerHTML =
-        '<div style="font-size:15px;font-weight:900;">[' + (clan?.tag || currentPlayer.clan_tag) + '] ' + (clan?.name || 'Клан') + '</div>' +
-        '<div style="font-size:11px;color:#9ca3af;margin-top:4px;">Участников: ' + (members?.length || 1) + ' / 10 • Тег для вступления: <b style="color:#fff;">' + (clan?.tag || '') + '</b></div>';
-      box.appendChild(info);
+      const list = members || [];
+      const avgElo = list.length ? Math.round(list.reduce((s, m) => s + Number(m.elo || 1000), 0) / list.length) : 1000;
+      const isOwner = Number(clan?.owner_id) === Number(currentPlayer.tg_id);
+      const clanTag = clan?.tag || currentPlayer.clan_tag || 'TAG';
 
-      (members || []).forEach((m, i) => {
+      const hero = document.createElement('div');
+      hero.style.cssText = 'background:linear-gradient(135deg,#1b1f2c 0%,#141720 100%);border:1px solid rgba(255,85,0,0.35);border-radius:14px;padding:14px;margin-bottom:12px;';
+      hero.innerHTML =
+        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
+          '<div style="width:42px;height:42px;border-radius:10px;background:#ff5500;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;letter-spacing:0.5px;">' + clanTag + '</div>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-size:16px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (clan?.name || 'Клан') + '</div>' +
+            '<div style="font-size:11px;color:#9ca3af;">Тег клана: <b style="color:#ff6b22;">[' + clanTag + ']</b>' + (isOwner ? ' • Вы лидер' : '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">' +
+          '<div style="background:#0f1219;padding:8px 4px;border-radius:9px;"><div style="font-size:14px;font-weight:900;color:#fff;">' + list.length + '/10</div><div style="font-size:9px;color:#6b7280;font-weight:700;">УЧАСТНИКОВ</div></div>' +
+          '<div style="background:#0f1219;padding:8px 4px;border-radius:9px;"><div style="font-size:14px;font-weight:900;color:#ff6b22;">' + avgElo + '</div><div style="font-size:9px;color:#6b7280;font-weight:700;">СРЕДНИЙ ELO</div></div>' +
+          '<div style="background:#0f1219;padding:8px 4px;border-radius:9px;"><div style="font-size:14px;font-weight:900;color:#22c55e;">' + clanTag + '</div><div style="font-size:9px;color:#6b7280;font-weight:700;">КОД ВХОДА</div></div>' +
+        '</div>';
+      box.appendChild(hero);
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.innerText = '📋 Скопировать тег для приглашения (' + clanTag + ')';
+      copyBtn.style.cssText = 'width:100%;padding:10px;border:1px solid rgba(255,255,255,0.1);border-radius:10px;background:#181c27;color:#e5e7eb;font-weight:700;font-size:12px;margin-bottom:12px;cursor:pointer;';
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(clanTag);
+        window.showToast('Тег клана ' + clanTag + ' скопирован!');
+      };
+      box.appendChild(copyBtn);
+
+      const listTitle = document.createElement('div');
+      listTitle.innerText = 'СОСТАВ КЛАНА';
+      listTitle.style.cssText = 'font-size:10px;font-weight:800;color:#6b7280;letter-spacing:0.08em;margin-bottom:6px;';
+      box.appendChild(listTitle);
+
+      list.forEach((m, i) => {
+        const isCap = Number(m.tg_id) === Number(clan?.owner_id);
         const r = document.createElement('div');
-        r.style.cssText = 'display:flex;justify-content:space-between;padding:8px 10px;background:#161923;border-radius:8px;margin-bottom:5px;font-size:12px;';
-        r.innerHTML = '<span>' + (i + 1) + '. ' + (m.nickname || m.username || m.tg_id) + '</span><b style="color:#ff6b22;">' + (m.elo || 1000) + ' ELO</b>';
+        r.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:9px 10px;background:#161923;border:1px solid rgba(255,255,255,0.04);border-radius:9px;margin-bottom:5px;font-size:12px;';
+
+        const left = document.createElement('span');
+        left.style.cssText = 'font-weight:700;color:#fff;';
+        left.innerText = (i + 1) + '. ' + (isCap ? '👑 ' : '') + (m.nickname || m.username || m.tg_id);
+        r.appendChild(left);
+
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex;align-items:center;gap:8px;';
+        const eloBadge = document.createElement('b');
+        eloBadge.style.color = '#ff6b22';
+        eloBadge.innerText = (m.elo || 1000) + ' ELO';
+        right.appendChild(eloBadge);
+
+        if (isOwner && !isCap) {
+          const kick = document.createElement('button');
+          kick.type = 'button';
+          kick.innerText = '✕';
+          kick.title = 'Исключить из клана';
+          kick.style.cssText = 'background:rgba(239,68,68,0.18);border:none;color:#f87171;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:800;cursor:pointer;';
+          kick.onclick = async () => {
+            await db.from('players').update({ clan_id: null, clan_tag: null }).eq('tg_id', m.tg_id);
+            window.showToast('Игрок исключён из клана');
+            window.openClanModal();
+          };
+          right.appendChild(kick);
+        }
+
+        r.appendChild(right);
         box.appendChild(r);
       });
 
       const leaveBtn = document.createElement('button');
-      leaveBtn.innerText = 'Покинуть клан';
+      leaveBtn.type = 'button';
+      leaveBtn.innerText = isOwner ? '🗑️ Распустить клан' : '🚪 Покинуть клан';
       leaveBtn.style.cssText = 'width:100%;padding:11px;border:none;border-radius:10px;background:rgba(239,68,68,0.15);color:#f87171;font-weight:800;font-size:12px;margin-top:10px;cursor:pointer;';
       leaveBtn.onclick = async () => {
-        await db.from('players').update({ clan_id: null, clan_tag: null }).eq('tg_id', currentPlayer.tg_id);
+        if (isOwner && clan?.id) {
+          await db.from('players').update({ clan_id: null, clan_tag: null }).eq('clan_id', clan.id);
+          await db.from('clans').delete().eq('id', clan.id);
+          window.showToast('Клан распущен');
+        } else {
+          await db.from('players').update({ clan_id: null, clan_tag: null }).eq('tg_id', currentPlayer.tg_id);
+          window.showToast('Вы покинули клан');
+        }
         currentPlayer.clan_id = null;
         currentPlayer.clan_tag = null;
-        window.showToast('Вы покинули клан');
         modal.style.display = 'none';
       };
       box.appendChild(leaveBtn);
