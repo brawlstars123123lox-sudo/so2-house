@@ -1919,6 +1919,22 @@ updateOnlineCounters = refreshLiveOnline;
         document.getElementById('partyCard').style.display = 'block';
       }
     };
+    setInterval(() => {
+      if (activeMatch && typeof window.checkActiveMatch === 'function') {
+        window.checkActiveMatch();
+      }
+    }, 1500);
+
+    const origBanMapFast = banMap;
+    banMap = async function(mapName) {
+      document.querySelectorAll('.map-btn').forEach(b => {
+        if (b.innerText === mapName) {
+          b.style.opacity = '0.5';
+          b.innerText = 'Бан...';
+        }
+      });
+      await origBanMapFast(mapName);
+    };
 
     init();
   </script>
