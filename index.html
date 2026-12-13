@@ -1983,8 +1983,9 @@ updateOnlineCounters = refreshLiveOnline;
          alert('Оба капитана указали одинаковый результат — матч передан админу!');
        } else {
 
-            await db.from('matches').update({ status: 'finished' }).eq('id', activeMatch.id);
-            const t1Won = freshM.p1_result === 'win';
+            const t1Won = r1Clean === 'win';
+            await db.from('matches').update({ status: 'finished', winner_id: t1Won ? freshM.player1_id : freshM.player2_id }).eq('id', activeMatch.id);
+
             const winIds = t1Won ? (freshM.team1_ids?.length ? freshM.team1_ids : [freshM.player1_id]) : (freshM.team2_ids?.length ? freshM.team2_ids : [freshM.player2_id]);
             const loseIds = t1Won ? (freshM.team2_ids?.length ? freshM.team2_ids : [freshM.player2_id]) : (freshM.team1_ids?.length ? freshM.team1_ids : [freshM.player1_id]);
 
