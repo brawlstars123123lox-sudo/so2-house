@@ -3540,6 +3540,92 @@ window.openClanModal = async function(tab = 'my') {
     });
   }, 850);
 })();
+(function initUiSoundAndConfetti() {
+  if (window._so2SoundHooked) return;
+  window._so2SoundHooked = true;
+
+  let soundMuted = localStorage.getItem('so2_muted') === '1';
+  let audioCtx = null;
+
+  const playClickTone = (freq = 520, dur = 0.035, vol = 0.04) => {
+    if (soundMuted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  };
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, .fi-item, .so2-s-catrow');
+    if (!btn) return;
+    if (btn.classList.contains('fi-play')) playClickTone(680, 0.06, 0.06);
+    else playClickTone(480, 0.03, 0.035);
+  }, true);
+
+  window.launchSo2Confetti = function() {
+    playClickTone(820, 0.12, 0.07);
+    const colors = ['#ff5500', '#22c55e', '#f59e0b', '#a855f7', '#3b82f6'];
+    for (let i = 0; i < 36; i++) {
+      const p = document.createElement('div');
+      const sz = 5 + Math.random() * 5;
+      p.style.cssText =
+        'position:fixed;top:45%;left:50%;width:' + sz + 'px;height:' + sz + 'px;' +
+        'background:' + colors[i % colors.length] + ';border-radius:2px;z-index:99999;pointer-events:none;' +
+        'transition:transform .85s cubic-bezier(0.16,1,0.3,1),opacity .85s ease;';
+      document.body.appendChild(p);
+      const dx = (Math.random() - 0.5) * 320;
+      const dy = (Math.random() - 0.7) * 340;
+      const rot = Math.random() * 540;
+      requestAnimationFrame(() => {
+        p.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg)';
+        p.style.opacity = '0';
+      });
+      setTimeout(() => p.remove(), 900);
+    }
+  };
+
+  const origToast = window.showToast;
+  if (typeof origToast === 'function') {
+    window.showToast = function(msg) {
+      origToast(msg);
+      const txt = String(msg || '').toLowerCase();
+      if (txt.includes('создан') || txt.includes('принят') || txt.includes('награда') || txt.includes('победа')) {
+        window.launchSo2Confetti();
+      }
+    };
+  }
+
+  setTimeout(() => {
+    const sb = document.getElementById('faceitSidebar');
+    const footer = document.getElementById('fiUserFooter');
+    if (sb && footer && !document.getElementById('fiMuteBtn')) {
+      const mBtn = document.createElement('button');
+      mBtn.id = 'fiMuteBtn';
+      mBtn.type = 'button';
+      mBtn.className = 'fi-item';
+      mBtn.style.marginBottom = '6px';
+      mBtn.innerText = soundMuted ? '🔇 Звук выкл.' : '🔊 Звук вкл.';
+      mBtn.onclick = () => {
+        soundMuted = !soundMuted;
+        localStorage.setItem('so2_muted', soundMuted ? '1' : '0');
+        mBtn.innerText = soundMuted ? '🔇 Звук выкл.' : '🔊 Звук вкл.';
+        if (!soundMuted) playClickTone(640, 0.05, 0.05);
+      };
+      sb.insertBefore(mBtn, footer);
+    }
+  }, 1200);
+})();
 
     init();
   </script>
