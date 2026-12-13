@@ -771,7 +771,31 @@ async function findOrJoinQueue() {
 
     if (total < needed) return;
 
+      const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data: recentMatches } = await db.from('matches')
+      .select('player1_id, player2_id, team1_ids, team2_ids, created_at')
+      .gte('created_at', fiveMinAgo)
+      .in('status', ['finished', 'active', 'dispute']);
+
+    function hadRecentGame(idsA, idsB) {
+      for (const m of (recentMatches || [])) {
+        const m1 = (m.team1_ids?.length ? m.team1_ids : [m.player1_id]).map(Number);
+        const m2 = (m.team2_ids?.length ? m.team2_ids : [m.player2_id]).map(Number);
+        const aIn1 = idsA.some(id => m1.includes(Number(id)));
+        const aIn2 = idsA.some(id => m2.includes(Number(id)));
+        const bIn1 = idsB.some(id => m1.includes(Number(id)));
+        const bIn2 = idsB.some(id => m2.includes(Number(id)));
+        if ((aIn1 && bIn2) || (aIn2 && bIn1)) {
+          const leftMs = (new Date(m.created_at).getTime() + 5 * 60 * 1000) - Date.now();
+          return Math.max(1, Math.ceil(leftMs / 1000));
+        }
+      }
+      return 0;
+    }
+
     const sideA = [], sideB = [], removeIds = [];
+    let blockedCooldownSec = 0;
+
     for (const item of list) {
       let unit = [item];
       if (teamSize > 1 && item.party_id && !String(item.party_id).startsWith('solo_')) {
@@ -782,12 +806,25 @@ async function findOrJoinQueue() {
         unit.forEach(p => sideA.push(p));
         removeIds.push(item.tg_id);
       } else if (sideB.length + unit.length <= teamSize) {
+        const cd = hadRecentGame(sideA.map(p => p.tg_id), unit.map(p => p.tg_id));
+        if (cd > 0) {
+          blockedCooldownSec = cd;
+          continue;
+        }
         unit.forEach(p => sideB.push(p));
         removeIds.push(item.tg_id);
       }
     }
 
-    if (sideA.length !== teamSize || sideB.length !== teamSize) return;
+    if (sideA.length !== teamSize || sideB.length !== teamSize) {
+      if (blockedCooldownSec > 0) {
+        const m = Math.floor(blockedCooldownSec / 60);
+        const s = blockedCooldownSec % 60;
+        document.getElementById('status').innerText = '⏳ Анти-абуз: повторный матч доступен через ' + m + 'м ' + (s < 10 ? '0' : '') + s + 'с';
+      }
+      return;
+    }
+
 
     const { error: createErr } = await db.from('matches').insert({
       mode: selectedMode,
