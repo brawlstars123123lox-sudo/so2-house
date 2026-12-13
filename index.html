@@ -2332,35 +2332,45 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
 (function initFaceitSidebar() {
   if (document.getElementById('faceitSidebar')) return;
 
-  const st = document.createElement('style');
+   const st = document.createElement('style');
   st.textContent =
-       'nav,.nav,.bottom-nav,#bottomNav{display:none!important}' +
+    'nav,.nav,.bottom-nav,#bottomNav{display:none!important}' +
     '@media(min-width:700px){body{padding-left:224px!important}#faceitSidebar{transform:translateX(0)!important}#fiMobileToggle{display:none!important}}' +
-    '@media(max-width:699px){body{padding-top:76px!important;padding-bottom:24px!important}#faceitSidebar{top:74px!important;transform:translateX(-100%);transition:transform .22s ease;box-shadow:10px 0 40px rgba(0,0,0,0.85)}#faceitSidebar.open{transform:translateX(0)}#fiMobileToggle{display:flex!important;bottom:16px!important}}' +
-    '.fi-item{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:2px;border:none;border-radius:8px;background:transparent;color:#9ca3af;font-size:13px;font-weight:600;cursor:pointer;text-align:left;transition:all .15s}' +
-    '.fi-item:hover,.fi-item.active{background:#1b1e26;color:#ffffff}' +
-    '.fi-play{width:100%;padding:12px 14px;margin:10px 0 14px;border:none;border-radius:8px;background:#ff5500;color:#ffffff;font-size:13px;font-weight:900;letter-spacing:1.2px;cursor:pointer;text-align:center;transition:background .15s}' +
-    '.fi-play:hover{background:#ff6a1f}';
+    '@media(max-width:699px){body{padding-top:76px!important;padding-bottom:24px!important}#faceitSidebar{top:74px!important;border-top-right-radius:16px;transform:translateX(-105%);transition:transform .34s cubic-bezier(0.22,1,0.36,1),box-shadow .34s ease;will-change:transform}#faceitSidebar.open{transform:translateX(0);box-shadow:14px 0 45px rgba(0,0,0,0.88)}#fiMobileToggle{display:flex!important;bottom:16px!important;transition:transform .18s ease,background .18s ease}#fiMobileToggle:active{transform:scale(0.93)}}' +
+    '#fiBackdrop{position:fixed;inset:0;background:rgba(0,0,0,0.68);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:1140;opacity:0;pointer-events:none;transition:opacity .3s ease}' +
+    '#fiBackdrop.open{opacity:1;pointer-events:auto}' +
+    '.fi-item{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:2px;border:none;border-radius:8px;background:transparent;color:#9ca3af;font-size:13px;font-weight:600;cursor:pointer;text-align:left;transition:all .18s ease}' +
+    '.fi-item:hover,.fi-item.active{background:#1b1e26;color:#ffffff;transform:translateX(3px)}' +
+    '.fi-play{width:100%;padding:12px 14px;margin:10px 0 14px;border:none;border-radius:8px;background:#ff5500;color:#ffffff;font-size:13px;font-weight:900;letter-spacing:1.2px;cursor:pointer;text-align:center;transition:transform .16s ease,background .16s ease}' +
+    '.fi-play:hover{background:#ff6a1f}.fi-play:active{transform:scale(0.97)}';
   document.head.appendChild(st);
 
   const backdrop = document.createElement('div');
-  backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(3px);z-index:1140;display:none;';
+  backdrop.id = 'fiBackdrop';
   document.body.appendChild(backdrop);
 
   const mobBtn = document.createElement('button');
   mobBtn.id = 'fiMobileToggle';
   mobBtn.type = 'button';
   mobBtn.innerText = '☰ Меню';
-  mobBtn.style.cssText = 'position:fixed;bottom:74px;right:14px;z-index:1100;padding:9px 14px;border-radius:10px;background:#161922;border:1px solid rgba(255,85,0,0.45);color:#fff;font-size:12px;font-weight:800;letter-spacing:0.4px;box-shadow:0 8px 24px rgba(0,0,0,0.6);cursor:pointer;display:none;align-items:center;gap:6px;';
+  mobBtn.style.cssText = 'position:fixed;bottom:16px;right:14px;z-index:1100;padding:10px 15px;border-radius:12px;background:#161922;border:1px solid rgba(255,85,0,0.5);color:#fff;font-size:12px;font-weight:800;letter-spacing:0.4px;box-shadow:0 8px 24px rgba(0,0,0,0.65);cursor:pointer;display:none;align-items:center;gap:6px;';
   document.body.appendChild(mobBtn);
 
   const sb = document.createElement('aside');
   sb.id = 'faceitSidebar';
-  sb.style.cssText = 'position:fixed;top:0;left:0;bottom:0;width:224px;background:#111317;border-right:1px solid #1f222b;z-index:1150;display:flex;flex-direction:column;padding:14px 12px;box-sizing:border-box;font-family:inherit;';
+  sb.style.cssText = 'position:fixed;top:0;left:0;bottom:0;width:228px;background:#111317;border-right:1px solid #1f222b;z-index:1150;display:flex;flex-direction:column;padding:14px 12px;box-sizing:border-box;font-family:inherit;';
 
-  const closeMob = () => { sb.classList.remove('open'); backdrop.style.display = 'none'; };
-  mobBtn.onclick = () => { sb.classList.add('open'); backdrop.style.display = 'block'; };
+  const closeMob = () => {
+    sb.classList.remove('open');
+    backdrop.classList.remove('open');
+  };
+  mobBtn.onclick = () => {
+    try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (e) {}
+    const isOpen = sb.classList.toggle('open');
+    backdrop.classList.toggle('open', isOpen);
+  };
   backdrop.onclick = closeMob;
+
 
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;align-items:center;gap:10px;padding:4px 6px 12px;border-bottom:1px solid #1f222b;';
