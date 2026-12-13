@@ -2066,32 +2066,96 @@ updateOnlineCounters = refreshLiveOnline;
       }
     };
     submitMatchResult = window.submitResult;
-    const origOpenProfileHist = openPlayerProfile;
-    openPlayerProfile = async function(targetTgId) {
-      await origOpenProfileHist(targetTgId);
-      const box = document.getElementById('matchHistoryList') || document.getElementById('matchHistoryBox');
-      if (!box) return;
-      const tid = Number(targetTgId);
-      const { data: list } = await db.from('matches').select('*').eq('status', 'finished').order('created_at', { ascending: false }).limit(25);
-      const myMatches = (list || []).filter(m =>
-        Number(m.player1_id) === tid || Number(m.player2_id) === tid ||
-        (m.team1_ids || []).map(Number).includes(tid) || (m.team2_ids || []).map(Number).includes(tid)
-      );
-      if (!myMatches.length) {
-        box.innerHTML = '<div style="opacity:0.6;font-size:12px;text-align:center;padding:10px;">Сыгранных матчей пока нет</div>';
-        return;
-      }
-      box.innerHTML = myMatches.map(m => {
-        const isT1 = Number(m.player1_id) === tid || (m.team1_ids || []).map(Number).includes(tid);
-        const oppName = isT1 ? (m.player2_name || 'Соперник') : (m.player1_name || 'Соперник');
-        const won = (isT1 && m.p1_result === 'win') || (!isT1 && m.p2_result === 'win') || Number(m.winner_id) === tid;
-        const mapLabel = m.picked_map ? (m.picked_map + ' (' + (m.mode || '1v1') + ')') : (m.mode || '1v1');
-        return '<div class="leader-row" style="margin-bottom:6px;">' +
-          '<span><b>' + mapLabel + '</b> <span style="color:#a1a1aa;">vs ' + oppName + '</span></span>' +
-          '<b style="color:' + (won ? '#22c55e' : '#ef4444') + ';">' + (won ? '+25 ELO' : '-25 ELO') + '</b>' +
-        '</div>';
-      }).join('');
-    };
+  window.viewMatchLobby = async function(matchId) {
+  const { data: m } = await db.from('matches').select('*').eq('id', matchId).maybeSingle();
+  if (!m) return alert('Матч не найден');
+
+  let modal = document.getElementById('histLobbyModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'histLobbyModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;';
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = '';
+
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#13151c;border:1px solid rgba(255,85,0,0.4);border-radius:16px;padding:16px;width:100%;max-width:400px;color:#fff;max-height:85vh;overflow-y:auto;';
+
+  const addLine = (txt, css) => {
+    const el = document.createElement('div');
+    el.innerText = txt;
+    if (css) el.style.cssText = css;
+    box.appendChild(el);
+  };
+
+  addLine('⚔️ ЛОББИ МАТЧА (' + (m.mode || '1v1').toUpperCase() + ')', 'font-weight:900;color:#ff6b22;font-size:15px;margin-bottom:8px;');
+  addLine('🗺️ Карта: ' + (m.picked_map || 'Не выбрана'), 'font-size:13px;margin-bottom:6px;');
+  addLine('🔵 Команда 1: ' + (m.team1_names?.join(', ') || m.player1_name), 'font-size:13px;margin-bottom:4px;');
+  addLine('🔴 Команда 2: ' + (m.team2_names?.join(', ') || m.player2_name), 'font-size:13px;margin-bottom:8px;');
+
+  const wName = Number(m.winner_id) === Number(m.player1_id) ? m.player1_name : (Number(m.winner_id) === Number(m.player2_id) ? m.player2_name : 'Не определён');
+  addLine('🏆 Победитель: ' + wName, 'font-weight:800;color:#4ade80;font-size:13px;margin-bottom:10px;');
+
+  [m.p1_screen, m.p2_screen].forEach((url, idx) => {
+    if (url) {
+      addLine('📸 Скриншот игрока ' + (idx + 1) + ':', 'font-size:11px;color:#a1a1aa;margin-top:6px;');
+      const img = document.createElement('img');
+      img.src = url;
+      img.style.cssText = 'width:100%;border-radius:10px;margin-top:4px;border:1px solid rgba(255,255,255,0.1);';
+      box.appendChild(img);
+    }
+  });
+
+  const closeBtn = document.createElement('button');
+  closeBtn.innerText = 'Закрыть лобби';
+  closeBtn.style.cssText = 'width:100%;padding:12px;border:none;border-radius:12px;background:#ff5500;color:#fff;font-weight:800;margin-top:12px;cursor:pointer;';
+  closeBtn.onclick = () => { modal.style.display = 'none'; };
+  box.appendChild(closeBtn);
+
+  modal.appendChild(box);
+  modal.style.display = 'flex';
+};
+
+const origOpenProfileHist = openPlayerProfile;
+openPlayerProfile = async function(targetTgId) {
+  await origOpenProfileHist(targetTgId);
+  const box = document.getElementById('matchHistoryList') || document.getElementById('matchHistoryBox');
+  if (!box) return;
+  const tid = Number(targetTgId);
+  const { data: list } = await db.from('matches').select('*').eq('status', 'finished').order('created_at', { ascending: false }).limit(25);
+  const myMatches = (list || []).filter(m =>
+    Number(m.player1_id) === tid || Number(m.player2_id) === tid ||
+    (m.team1_ids || []).map(Number).includes(tid) || (m.team2_ids || []).map(Number).includes(tid)
+  );
+  box.innerHTML = '';
+  if (!myMatches.length) {
+    box.innerText = 'Сыгранных матчей пока нет';
+    return;
+  }
+  myMatches.forEach(m => {
+    const isT1 = Number(m.player1_id) === tid || (m.team1_ids || []).map(Number).includes(tid);
+    const oppName = isT1 ? (m.player2_name || 'Соперник') : (m.player1_name || 'Соперник');
+    const won = (isT1 && m.p1_result === 'win') || (!isT1 && m.p2_result === 'win') || Number(m.winner_id) === tid;
+    const mapLabel = m.picked_map ? (m.picked_map + ' (' + (m.mode || '1v1') + ')') : (m.mode || '1v1');
+
+    const row = document.createElement('div');
+    row.className = 'leader-row';
+    row.style.cssText = 'margin-bottom:6px;cursor:pointer;';
+    row.onclick = () => window.viewMatchLobby(m.id);
+
+    const left = document.createElement('span');
+    left.innerText = mapLabel + ' vs ' + oppName + ' 🔍';
+    const right = document.createElement('b');
+    right.innerText = won ? '+25 ELO' : '-25 ELO';
+    right.style.color = won ? '#22c55e' : '#ef4444';
+
+    row.appendChild(left);
+    row.appendChild(right);
+    box.appendChild(row);
+  });
+};
+
 
     init();
   </script>
