@@ -1978,11 +1978,11 @@ updateOnlineCounters = refreshLiveOnline;
       });
       await origBanMapFast(mapName);
     };
-    window.submitResult = async function(didWin) {
+      window.submitResult = async function(didWin) {
       if (!activeMatch || !currentPlayer) return;
-      const allMatchInputs = Array.from(document.querySelectorAll('#matchCard input:not([type="file"]), #activeMatchCard input:not([type="file"])'));
-      const kills = parseInt(document.getElementById('killsInput')?.value || document.getElementById('myKillsInput')?.value || document.getElementById('matchKillsInput')?.value || allMatchInputs[0]?.value || '0', 10) || 0;
-      const deaths = parseInt(document.getElementById('deathsInput')?.value || document.getElementById('myDeathsInput')?.value || document.getElementById('matchDeathsInput')?.value || allMatchInputs[1]?.value || '0', 10) || 0;
+      const visibleInputs = Array.from(document.querySelectorAll('input')).filter(i => i.offsetParent !== null && i.type !== 'file' && !i.placeholder?.toLowerCase().includes('код') && !i.placeholder?.toLowerCase().includes('id'));
+      const kills = parseInt(visibleInputs[0]?.value || '0', 10) || 0;
+      const deaths = parseInt(visibleInputs[1]?.value || '0', 10) || 0;
       const file = document.getElementById('screenFile')?.files[0];
       if (!file) return alert('Сначала прикрепи скриншот финала матча!');
 
@@ -2059,6 +2059,9 @@ updateOnlineCounters = refreshLiveOnline;
        
         const { data: freshMe } = await db.from('players').select('*').eq('tg_id', myId).maybeSingle();
         if (freshMe) { currentPlayer = freshMe; applyPlayerCosmetics(currentPlayer); }
+                const kVal = Number(currentPlayer.kills || 0), dVal = Number(currentPlayer.deaths || 0);
+        const newKd = dVal > 0 ? (kVal / dVal).toFixed(2) : kVal.toFixed(2);
+        ['miniKd', 'profKd', 'profileKd', 'statKd'].forEach(id => { const el = document.getElementById(id); if (el) el.innerText = newKd; });
         await window.checkActiveMatch();
       } catch (err) {
         alert('Ошибка отправки: ' + err.message);
