@@ -2958,6 +2958,61 @@ window.openClanModal = async function(tab = 'my') {
     });
   }
 };
+(function initClanTagsEverywhere() {
+  if (window._clanTagsHooked) return;
+  window._clanTagsHooked = true;
+
+  let tagMap = {};
+  const refreshTags = async () => {
+    try {
+      const { data } = await db.from('players').select('username,clan_tag').not('clan_tag', 'is', null);
+      const map = {};
+      (data || []).forEach(p => {
+        if (p.username && p.clan_tag) {
+          map[p.username.toLowerCase()] = p.clan_tag;
+          map[p.username.replace('@', '').toLowerCase()] = p.clan_tag;
+        }
+      });
+      tagMap = map;
+    } catch (e) {}
+  };
+
+  refreshTags();
+  setInterval(refreshTags, 15000);
+
+  const makeTagBadge = (tag) => {
+    const s = document.createElement('span');
+    s.className = 'fi-clan-badge';
+    s.style.cssText = 'display:inline-block;padding:1px 5px;border-radius:4px;background:rgba(255,85,0,0.18);border:1px solid rgba(255,85,0,0.45);color:#ff6b22;font-size:10px;font-weight:900;margin-right:5px;vertical-align:middle;';
+    s.innerText = '[' + tag + ']';
+    return s;
+  };
+
+  setInterval(() => {
+    if (typeof currentPlayer !== 'undefined' && currentPlayer?.clan_tag) {
+      ['profName', 'statName', 'profileName', 'miniName'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.querySelector('.fi-clan-badge')) {
+          el.insertBefore(makeTagBadge(currentPlayer.clan_tag), el.firstChild);
+        }
+      });
+    }
+
+    document.querySelectorAll('.leader-row, [class*="leader"], #ladderList > div, #topList > div').forEach(row => {
+      if (row.querySelector('.fi-clan-badge')) return;
+      const txt = row.innerText || '';
+      const match = txt.match(/@([a-zA-Z0-9_]+)/);
+      if (match) {
+        const key = match[1].toLowerCase();
+        const tag = tagMap[key] || tagMap['@' + key];
+        if (tag) {
+          const target = Array.from(row.querySelectorAll('span, div, b')).find(el => el.children.length === 0 && el.innerText.includes('@' + match[1]));
+          if (target) target.insertBefore(makeTagBadge(tag), target.firstChild);
+        }
+      }
+    });
+  }, 1000);
+})();
 
     init();
   </script>
