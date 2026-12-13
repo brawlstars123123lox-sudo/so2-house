@@ -2175,11 +2175,11 @@ document.getElementById('tabProfile')?.addEventListener('click', async function(
     window.viewMatchLobby(targetMatch.id);
   }
 });
-window.adminResolveMatch = async function(matchId, winnerNum) {
+window.adminResolveMatch = async function(matchId, arg2) {
   const { data: m } = await db.from('matches').select('*').eq('id', matchId).maybeSingle();
   if (!m) return alert('Матч не найден');
 
-  const t1Won = Number(winnerNum) === 1;
+  const t1Won = (Number(arg2) === 1 || Number(arg2) === Number(m.player1_id));
   const winId = t1Won ? Number(m.player1_id) : Number(m.player2_id);
   const winIds = t1Won ? (m.team1_ids?.length ? m.team1_ids : [m.player1_id]) : (m.team2_ids?.length ? m.team2_ids : [m.player2_id]);
   const loseIds = t1Won ? (m.team2_ids?.length ? m.team2_ids : [m.player2_id]) : (m.team1_ids?.length ? m.team1_ids : [m.player1_id]);
