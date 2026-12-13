@@ -3130,6 +3130,133 @@ window.openClanModal = async function(tab = 'my') {
     playContainer.insertBefore(banner, playContainer.firstChild);
   }, 900);
 })();
+(function initClanLeaderboardPatch() {
+  if (window._clanTopHooked) return;
+  window._clanTopHooked = true;
+
+  const origOpen = window.openClanModal;
+  if (typeof origOpen !== 'function') return;
+
+  window.openClanModal = async function(tab = 'my') {
+    await origOpen(tab);
+    if (tab !== 'all') return;
+
+    const modal = document.getElementById('clanModal');
+    const card = modal?.firstElementChild;
+    if (!card) return;
+
+    const nav = card.firstElementChild;
+    card.innerHTML = '';
+    if (nav) card.appendChild(nav);
+
+    const prizeBanner = document.createElement('div');
+    prizeBanner.style.cssText = 'display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(255,85,0,0.16),rgba(22,26,36,0.95));border:1px solid rgba(255,85,0,0.35);border-radius:11px;padding:10px 12px;margin-bottom:10px;font-size:11.5px;';
+    const pLeft = document.createElement('div');
+    const pTitle = document.createElement('div');
+    pTitle.style.cssText = 'font-weight:900;color:#ff6b22;';
+    pTitle.innerText = '🏆 ПРИЗОВОЙ ФОНД СЕЗОНА ДЛЯ КЛАНОВ';
+    const pSub = document.createElement('div');
+    pSub.style.cssText = 'color:#d1d5db;font-size:11px;margin-top:2px;';
+    pSub.innerText = '🥇 1500 G  •  🥈 800 G  •  🥉 400 G';
+    pLeft.appendChild(pTitle);
+    pLeft.appendChild(pSub);
+    prizeBanner.appendChild(pLeft);
+    card.appendChild(prizeBanner);
+
+    const { data: clans } = await db.from('clans').select('*');
+    const { data: players } = await db.from('players').select('tg_id,username,elo,clan_id').not('clan_id', 'is', null);
+
+    const ranked = (clans || []).map(c => {
+      const mems = (players || []).filter(p => Number(p.clan_id) === Number(c.id));
+      const avg = mems.length ? Math.round(mems.reduce((s, m) => s + Number(m.elo || 1000), 0) / mems.length) : 1000;
+      return { ...c, mems, avg, count: mems.length };
+    }).sort((a, b) => b.avg - a.avg);
+
+    ranked.forEach((c, idx) => {
+      const r = document.createElement('div');
+      const medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : '#' + (idx + 1)));
+      const col = c.tag_color || '#ff5500';
+      r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#161a24;border:1px solid ' + (idx === 0 ? 'rgba(245,158,11,0.4)' : 'rgba(255,255,255,0.06)') + ';border-radius:10px;margin-bottom:6px;font-size:12px;cursor:pointer;';
+
+      const left = document.createElement('div');
+      left.style.cssText = 'display:flex;align-items:center;gap:10px;flex:1;';
+      const rankEl = document.createElement('span');
+      rankEl.style.cssText = 'font-weight:900;font-size:13px;width:24px;text-align:center;';
+      rankEl.innerText = medal;
+
+      const tagBox = document.createElement('div');
+      tagBox.style.cssText = 'padding:5px 8px;border-radius:7px;background:' + col + ';color:#fff;font-weight:900;font-size:11px;';
+      tagBox.innerText = c.tag;
+
+      const info = document.createElement('div');
+      const nEl = document.createElement('div');
+      nEl.style.fontWeight = '800';
+      nEl.innerText = c.name;
+      const sEl = document.createElement('div');
+      sEl.style.cssText = 'font-size:10px;color:#9ca3af;';
+      sEl.innerText = c.count + '/10 игроков • ' + c.avg + ' AVG ELO';
+      info.appendChild(nEl);
+      info.appendChild(sEl);
+
+      left.appendChild(rankEl);
+      left.appendChild(tagBox);
+      left.appendChild(info);
+
+      left.onclick = () => {
+        card.innerHTML = '';
+        const back = document.createElement('button');
+        back.innerText = '← Назад к рейтингу кланов';
+        back.style.cssText = 'padding:7px 12px;border:none;border-radius:8px;background:#181c27;color:#fff;font-size:11px;font-weight:800;margin-bottom:10px;cursor:pointer;';
+        back.onclick = () => window.openClanModal('all');
+        card.appendChild(back);
+
+        const h = document.createElement('div');
+        h.style.cssText = 'background:#171b26;border:1px solid ' + col + '55;border-radius:12px;padding:12px;margin-bottom:10px;';
+        const ht = document.createElement('div');
+        ht.style.cssText = 'font-size:16px;font-weight:900;';
+        ht.innerText = '[' + c.tag + '] ' + c.name;
+        const hs = document.createElement('div');
+        hs.style.cssText = 'font-size:11px;color:#9ca3af;margin-top:3px;';
+        hs.innerText = 'Состав: ' + c.count + '/10 • Средний ELO: ' + c.avg;
+        h.appendChild(ht);
+        h.appendChild(hs);
+        card.appendChild(h);
+
+        c.mems.sort((a, b) => (b.elo || 1000) - (a.elo || 1000)).forEach((m, i) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;padding:8px 10px;background:#161a24;border-radius:8px;margin-bottom:4px;font-size:12px;';
+          const sp = document.createElement('span');
+          sp.innerText = (i + 1) + '. ' + (Number(m.tg_id) === Number(c.owner_id) ? '👑 ' : '') + '[' + c.tag + '] ' + (m.username || m.tg_id);
+          const be = document.createElement('b');
+          be.style.color = '#ff6b22';
+          be.innerText = (m.elo || 1000) + ' ELO';
+          row.appendChild(sp);
+          row.appendChild(be);
+          card.appendChild(row);
+        });
+      };
+
+      r.appendChild(left);
+
+      const isMine = Number(currentPlayer.clan_id) === Number(c.id);
+      const ap = document.createElement('button');
+      ap.innerText = isMine ? 'Ваш клан' : '+ Вступить';
+      ap.disabled = isMine;
+      ap.style.cssText = 'padding:7px 12px;border:none;border-radius:7px;background:' + (isMine ? '#1f2430' : '#22c55e') + ';color:' + (isMine ? '#6b7280' : '#052e16') + ';font-weight:900;font-size:11px;cursor:' + (isMine ? 'default' : 'pointer') + ';';
+      ap.onclick = async (e) => {
+        e.stopPropagation();
+        if (currentPlayer.clan_id) return window.showToast('Сначала выйди из текущего клана!');
+        const { data: ex } = await db.from('clan_requests').select('id').eq('clan_id', c.id).eq('player_id', currentPlayer.tg_id).eq('status', 'pending').maybeSingle();
+        if (ex) return window.showToast('Заявка уже отправлена!');
+        await db.from('clan_requests').insert({ clan_id: c.id, player_id: currentPlayer.tg_id, player_name: currentPlayer.username || String(currentPlayer.tg_id), player_elo: currentPlayer.elo || 1000, status: 'pending' });
+        if (typeof sendTgNotify === 'function' && c.owner_id) sendTgNotify(c.owner_id, '🛡️ Новая заявка в клан [' + c.tag + '] от ' + (currentPlayer.username || currentPlayer.tg_id) + '!');
+        window.showToast('Заявка отправлена в [' + c.tag + ']!');
+      };
+      r.appendChild(ap);
+      card.appendChild(r);
+    });
+  };
+})();
 
     init();
   </script>
