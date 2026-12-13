@@ -1960,9 +1960,11 @@ updateOnlineCounters = refreshLiveOnline;
           deaths: (currentPlayer.deaths || 0) + deaths
         }).eq('tg_id', myId);
 
-              const upd = isTeam1
-          ? { p1_result: didWin ? 'win' : 'lose', p1_screen: pub.publicUrl }
-          : { p2_result: didWin ? 'win' : 'lose', p2_screen: pub.publicUrl };
+        const finalChoice = (didWin === true || didWin === 'win') ? 'win' : 'lose';
+        const upd = isTeam1
+          ? { p1_result: finalChoice, p1_screen: pub.publicUrl }
+          : { p2_result: finalChoice, p2_screen: pub.publicUrl };
+
 
         await db.from('matches').update(upd).eq('id', activeMatch.id);
         const { data: freshM } = await db.from('matches').select('*').eq('id', activeMatch.id).single();
