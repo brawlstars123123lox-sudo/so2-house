@@ -1980,8 +1980,9 @@ updateOnlineCounters = refreshLiveOnline;
     };
     window.submitResult = async function(didWin) {
       if (!activeMatch || !currentPlayer) return;
-      const kills = parseInt(document.getElementById('myKillsInput')?.value || '0', 10) || 0;
-      const deaths = parseInt(document.getElementById('myDeathsInput')?.value || '0', 10) || 0;
+      const kdInputs = document.querySelectorAll('#matchCard input[type="number"]');
+      const kills = parseInt(document.getElementById('killsInput')?.value || document.getElementById('myKillsInput')?.value || kdInputs[0]?.value || '0', 10) || 0;
+      const deaths = parseInt(document.getElementById('deathsInput')?.value || document.getElementById('myDeathsInput')?.value || kdInputs[1]?.value || '0', 10) || 0;
       const file = document.getElementById('screenFile')?.files[0];
       if (!file) return alert('Сначала прикрепи скриншот финала матча!');
 
