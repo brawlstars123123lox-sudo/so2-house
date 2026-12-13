@@ -2461,7 +2461,13 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
   setInterval(() => {
     if (typeof currentPlayer !== 'undefined' && currentPlayer) {
       const un = document.getElementById('fiUserName');
-      if (un) un.innerText = currentPlayer.nickname || currentPlayer.username || 'Игрок';
+      if (un) un.innerText = (currentPlayer.clan_tag ? '[' + currentPlayer.clan_tag + '] ' : '') + (currentPlayer.nickname || currentPlayer.username || 'Игрок');
+      const avUrl = currentPlayer.avatar_url || currentPlayer.photo_url || window.Telegram?.WebApp?.initDataUnsafe?.user?.photo_url || document.querySelector('#profAvatar img, .avatar img')?.src;
+      const avBox = document.querySelector('#fiUserFooter > div:first-child');
+      if (avUrl && avBox && !avBox.dataset.avSet) {
+        avBox.dataset.avSet = '1';
+        avBox.innerHTML = '<img src="' + avUrl + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
+      }
     }
   }, 1500);
 
