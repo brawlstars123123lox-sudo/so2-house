@@ -2787,6 +2787,25 @@ window.openClanModal = async function(tab = 'my') {
       bElo.innerText = (m.elo || 1000) + ' ELO';
       r.appendChild(sp); r.appendChild(bElo); leftCol.appendChild(r);
     });
+        const leaveBtn = document.createElement('button');
+    leaveBtn.type = 'button';
+    leaveBtn.innerText = isOwner ? '🗑️ Распустить клан' : '🚪 Покинуть клан';
+    leaveBtn.style.cssText = 'width:100%;padding:9px;border:none;border-radius:9px;background:rgba(239,68,68,0.15);color:#f87171;font-weight:800;font-size:11.5px;margin-top:8px;cursor:pointer;';
+    leaveBtn.onclick = async () => {
+      if (isOwner) {
+        await db.from('players').update({ clan_id: null, clan_tag: null }).eq('clan_id', clan.id);
+        await db.from('clans').delete().eq('id', clan.id);
+        window.showToast('Клан распущен');
+      } else {
+        await db.from('players').update({ clan_id: null, clan_tag: null }).eq('tg_id', currentPlayer.tg_id);
+        window.showToast('Вы покинули клан');
+      }
+      currentPlayer.clan_id = null;
+      currentPlayer.clan_tag = null;
+      window.openClanModal('my');
+    };
+    leftCol.appendChild(leaveBtn);
+
     const chatBox = document.createElement('div');
     chatBox.style.cssText = 'background:#0d1017;border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:10px;display:flex;flex-direction:column;height:250px;';
     const cTitle = document.createElement('div');
