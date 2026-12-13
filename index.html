@@ -1999,9 +1999,9 @@ updateOnlineCounters = refreshLiveOnline;
         const isTeam1 = Number(activeMatch.player2_id) !== myId && (Number(activeMatch.player1_id) === myId || (activeMatch.team1_ids || []).map(Number).includes(myId));
         const { data: m } = await db.from('matches').select('*').eq('id', activeMatch.id).single();
 
-        await db.from('players').update({
-          kills: (currentPlayer.kills || 0) + kills,
-          deaths: (currentPlayer.deaths || 0) + deaths
+             await db.from('players').update({
+          total_kills: (currentPlayer.total_kills || 0) + kills,
+          total_deaths: (currentPlayer.total_deaths || 0) + deaths
         }).eq('tg_id', myId);
 
         const finalChoice = (didWin === true || didWin === 'win') ? 'win' : 'lose';
@@ -2059,9 +2059,10 @@ updateOnlineCounters = refreshLiveOnline;
        
         const { data: freshMe } = await db.from('players').select('*').eq('tg_id', myId).maybeSingle();
         if (freshMe) { currentPlayer = freshMe; applyPlayerCosmetics(currentPlayer); }
-                const kVal = Number(currentPlayer.kills || 0), dVal = Number(currentPlayer.deaths || 0);
+              const kVal = Number(currentPlayer.total_kills || 0), dVal = Number(currentPlayer.total_deaths || 0);
         const newKd = dVal > 0 ? (kVal / dVal).toFixed(2) : kVal.toFixed(2);
-        ['miniKd', 'profKd', 'profileKd', 'statKd'].forEach(id => { const el = document.getElementById(id); if (el) el.innerText = newKd; });
+        ['miniKd', 'statKd'].forEach(id => { const el = document.getElementById(id); if (el) el.innerText = newKd; });
+        if (document.getElementById('statKdSub')) document.getElementById('statKdSub').innerText = 'K/D (' + kVal + ' / ' + dVal + ')';
         await window.checkActiveMatch();
       } catch (err) {
         alert('Ошибка отправки: ' + err.message);
@@ -2239,13 +2240,15 @@ document.getElementById('adminPanel')?.addEventListener('click', async function(
 
   await window.adminResolveMatch(target.id, winnerNum);
 }, true);
-    document.getElementById('navProfile')?.addEventListener('click', () => {
+document.getElementById('navProfile')?.addEventListener('click', () => {
   if (!currentPlayer) return;
-  const k = Number(currentPlayer.kills || 0), d = Number(currentPlayer.deaths || 0);
+  const k = Number(currentPlayer.total_kills || 0), d = Number(currentPlayer.total_deaths || 0);
   const kdStr = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
-  const el = document.getElementById('profKd') || document.getElementById('profileKd');
+  const el = document.getElementById('statKd') || document.getElementById('profKd');
   if (el) el.innerText = kdStr;
+  if (document.getElementById('statKdSub')) document.getElementById('statKdSub').innerText = 'K/D (' + k + ' / ' + d + ')';
 });
+
 
 
     init();
