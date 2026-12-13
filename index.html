@@ -1914,7 +1914,7 @@ updateOnlineCounters = refreshLiveOnline;
     window.checkActiveMatch = async function() {
       if (!currentPlayer) return;
       const myId = Number(currentPlayer.tg_id);
-      const { data: activeList } = await db.from('matches').select('*').in('status', ['active', 'dispute']).order('created_at', { ascending: false }).limit(20);
+      const { data: activeList } = await db.from('matches').select('*').eq('status', 'active').order('created_at', { ascending: false }).limit(20);
       const match = (activeList || []).find(m =>
         Number(m.player1_id) === myId || Number(m.player2_id) === myId ||
         (m.team1_ids || []).map(Number).includes(myId) || (m.team2_ids || []).map(Number).includes(myId)
