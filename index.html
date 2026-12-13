@@ -2510,6 +2510,127 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
     window.showToast(msg);
   };
 })();
+(function initClanSystem() {
+  window.openClanModal = async function() {
+    if (!currentPlayer) return;
+    let modal = document.getElementById('clanModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'clanModal';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(7,9,14,0.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:1300;display:flex;align-items:center;justify-content:center;padding:16px;';
+      document.body.appendChild(modal);
+    }
+    modal.innerHTML = '';
+
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#12151e;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:18px;width:100%;max-width:390px;color:#fff;max-height:85vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,0.7);';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.innerText = '✕';
+    closeBtn.style.cssText = 'float:right;background:#1b1f2b;border:none;color:#9ca3af;width:28px;height:28px;border-radius:8px;font-weight:800;cursor:pointer;';
+    closeBtn.onclick = () => { modal.style.display = 'none'; };
+    box.appendChild(closeBtn);
+
+    const title = document.createElement('div');
+    title.innerText = '🛡️ КЛАНЫ SO2 HOUSE';
+    title.style.cssText = 'font-weight:900;font-size:16px;color:#ff5500;margin-bottom:12px;';
+    box.appendChild(title);
+
+    if (currentPlayer.clan_id) {
+      const { data: clan } = await db.from('clans').select('*').eq('id', currentPlayer.clan_id).maybeSingle();
+      const { data: members } = await db.from('players').select('tg_id,username,nickname,elo').eq('clan_id', currentPlayer.clan_id).order('elo', { ascending: false });
+
+      const info = document.createElement('div');
+      info.style.cssText = 'background:#181c27;border:1px solid rgba(255,85,0,0.3);border-radius:12px;padding:12px;margin-bottom:12px;';
+      info.innerHTML =
+        '<div style="font-size:15px;font-weight:900;">[' + (clan?.tag || currentPlayer.clan_tag) + '] ' + (clan?.name || 'Клан') + '</div>' +
+        '<div style="font-size:11px;color:#9ca3af;margin-top:4px;">Участников: ' + (members?.length || 1) + ' / 10 • Тег для вступления: <b style="color:#fff;">' + (clan?.tag || '') + '</b></div>';
+      box.appendChild(info);
+
+      (members || []).forEach((m, i) => {
+        const r = document.createElement('div');
+        r.style.cssText = 'display:flex;justify-content:space-between;padding:8px 10px;background:#161923;border-radius:8px;margin-bottom:5px;font-size:12px;';
+        r.innerHTML = '<span>' + (i + 1) + '. ' + (m.nickname || m.username || m.tg_id) + '</span><b style="color:#ff6b22;">' + (m.elo || 1000) + ' ELO</b>';
+        box.appendChild(r);
+      });
+
+      const leaveBtn = document.createElement('button');
+      leaveBtn.innerText = 'Покинуть клан';
+      leaveBtn.style.cssText = 'width:100%;padding:11px;border:none;border-radius:10px;background:rgba(239,68,68,0.15);color:#f87171;font-weight:800;font-size:12px;margin-top:10px;cursor:pointer;';
+      leaveBtn.onclick = async () => {
+        await db.from('players').update({ clan_id: null, clan_tag: null }).eq('tg_id', currentPlayer.tg_id);
+        currentPlayer.clan_id = null;
+        currentPlayer.clan_tag = null;
+        window.showToast('Вы покинули клан');
+        modal.style.display = 'none';
+      };
+      box.appendChild(leaveBtn);
+    } else {
+      const joinBox = document.createElement('div');
+      joinBox.style.cssText = 'background:#181c27;border-radius:12px;padding:12px;margin-bottom:12px;';
+      joinBox.innerHTML =
+        '<div style="font-size:12px;font-weight:800;margin-bottom:6px;">Вступить по тегу клана</div>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<input id="joinClanTagInp" placeholder="Например: NAVI" maxlength="5" style="flex:1;padding:9px 10px;border-radius:8px;background:#0f1219;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12px;text-transform:uppercase;">' +
+          '<button id="joinClanBtn" type="button" style="padding:9px 14px;border:none;border-radius:8px;background:#ff5500;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">Войти</button>' +
+        '</div>';
+      box.appendChild(joinBox);
+
+      const createBox = document.createElement('div');
+      createBox.style.cssText = 'background:#181c27;border-radius:12px;padding:12px;';
+      createBox.innerHTML =
+        '<div style="font-size:12px;font-weight:800;margin-bottom:6px;">Создать свой клан (100 G)</div>' +
+        '<input id="newClanNameInp" placeholder="Название клана" maxlength="20" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;background:#0f1219;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12px;margin-bottom:6px;">' +
+        '<input id="newClanTagInp" placeholder="Тег (2-5 букв, например: SO2)" maxlength="5" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;background:#0f1219;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12px;text-transform:uppercase;margin-bottom:8px;">' +
+        '<button id="createClanBtn" type="button" style="width:100%;padding:11px;border:none;border-radius:9px;background:linear-gradient(90deg,#ff5500,#ff7722);color:#fff;font-weight:900;font-size:12px;cursor:pointer;">Создать клан за 100 G</button>';
+      box.appendChild(createBox);
+    }
+
+    modal.appendChild(box);
+    modal.style.display = 'flex';
+
+    const jBtn = document.getElementById('joinClanBtn');
+    if (jBtn) jBtn.onclick = async () => {
+      const tag = document.getElementById('joinClanTagInp').value.trim().toUpperCase();
+      if (!tag) return window.showToast('Введи тег клана!');
+      const { data: clan } = await db.from('clans').select('*').eq('tag', tag).maybeSingle();
+      if (!clan) return window.showToast('Клан с таким тегом не найден');
+      await db.from('players').update({ clan_id: clan.id, clan_tag: clan.tag }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.clan_id = clan.id;
+      currentPlayer.clan_tag = clan.tag;
+      window.showToast('Вы вступили в клан [' + clan.tag + ']!');
+      window.openClanModal();
+    };
+
+    const cBtn = document.getElementById('createClanBtn');
+    if (cBtn) cBtn.onclick = async () => {
+      const name = document.getElementById('newClanNameInp').value.trim();
+      const tag = document.getElementById('newClanTagInp').value.trim().toUpperCase();
+      if (!name || tag.length < 2) return window.showToast('Укажи название и тег (2-5 символов)');
+      if (Number(currentPlayer.balance || 0) < 100) return window.showToast('Недостаточно голды (нужно 100 G)');
+      const { data: created, error } = await db.from('clans').insert({ name, tag, owner_id: currentPlayer.tg_id }).select().single();
+      if (error || !created) return window.showToast('Этот тег уже занят!');
+      const newBal = Number(currentPlayer.balance) - 100;
+      await db.from('players').update({ balance: newBal, clan_id: created.id, clan_tag: tag }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.balance = newBal;
+      currentPlayer.clan_id = created.id;
+      currentPlayer.clan_tag = tag;
+      window.showToast('Клан [' + tag + '] успешно создан!');
+      window.openClanModal();
+    };
+  };
+
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.fi-item');
+    if (btn && btn.innerText.trim() === 'Клан') {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('faceitSidebar')?.classList.remove('open');
+      document.getElementById('fiBackdrop')?.classList.remove('open');
+      window.openClanModal();
+    }
+  }, true);
+})();
 
     init();
   </script>
