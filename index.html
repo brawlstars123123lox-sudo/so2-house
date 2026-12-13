@@ -2156,6 +2156,25 @@ openPlayerProfile = async function(targetTgId) {
   });
 };
 
+document.getElementById('tabProfile')?.addEventListener('click', async function(e) {
+  const row = e.target.closest('.history-item, .match-history-item, .leader-row, [class*="history"], [class*="match"]');
+  if (!row || !row.innerText || !row.innerText.includes('ELO')) return;
+
+  const tid = Number(viewedPlayer?.tg_id || currentPlayer?.tg_id);
+  const { data: list } = await db.from('matches').select('*').eq('status', 'finished').order('created_at', { ascending: false }).limit(25);
+  const myMatches = (list || []).filter(m =>
+    Number(m.player1_id) === tid || Number(m.player2_id) === tid ||
+    (m.team1_ids || []).map(Number).includes(tid) || (m.team2_ids || []).map(Number).includes(tid)
+  );
+  if (!myMatches.length) return;
+
+  const allCards = Array.from(row.parentElement?.children || []).filter(el => el.innerText && el.innerText.includes('ELO'));
+  const idx = allCards.indexOf(row);
+  const targetMatch = myMatches[idx >= 0 ? idx : 0];
+  if (targetMatch && typeof window.viewMatchLobby === 'function') {
+    window.viewMatchLobby(targetMatch.id);
+  }
+});
 
     init();
   </script>
