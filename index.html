@@ -1935,6 +1935,85 @@ updateOnlineCounters = refreshLiveOnline;
       });
       await origBanMapFast(mapName);
     };
+    window.submitResult = async function(didWin) {
+      if (!activeMatch || !currentPlayer) return;
+      const kills = parseInt(document.getElementById('myKillsInput')?.value || '0', 10) || 0;
+      const deaths = parseInt(document.getElementById('myDeathsInput')?.value || '0', 10) || 0;
+      const file = document.getElementById('screenFile')?.files[0];
+      if (!file) return alert('Сначала прикрепи скриншот финала матча!');
+
+      const btns = document.querySelectorAll('#matchCard .btn.win, #matchCard .btn.lose');
+      btns.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
+
+      try {
+        const path = 'm_' + activeMatch.id + '_' + currentPlayer.tg_id + '_' + Date.now() + '.jpg';
+        const { error: upErr } = await db.storage.from('screenshots').upload(path, file);
+        if (upErr) throw upErr;
+        const { data: pub } = db.storage.from('screenshots').getPublicUrl(path);
+
+        const myId = Number(currentPlayer.tg_id);
+        const isTeam1 = Number(activeMatch.player1_id) === myId || (activeMatch.team1_ids || []).map(Number).includes(myId);
+        const { data: m } = await db.from('matches').select('*').eq('id', activeMatch.id).single();
+
+        await db.from('players').update({
+          kills: (currentPlayer.kills || 0) + kills,
+          deaths: (currentPlayer.deaths || 0) + deaths
+        }).eq('tg_id', myId);
+
+        const upd = isTeam1
+          ? { p1_result: didWin ? 'win' : 'lose', p1_screen: pub.publicUrl }
+          : { p2_result: didWin ? 'win' : 'lose', p2_screen: pub.publicUrl };
+
+        const r1 = isTeam1 ? upd.p1_result : m.p1_result;
+        const r2 = !isTeam1 ? upd.p2_result : m.p2_result;
+
+        if (r1 && r2) {
+          if (r1 === r2) {
+            upd.status = 'dispute';
+            alert('Оба капитана указали одинаковый результат — матч передан админу!');
+          } else {
+            upd.status = 'finished';
+            const t1Won = r1 === 'win';
+            const winIds = t1Won ? (m.team1_ids?.length ? m.team1_ids : [m.player1_id]) : (m.team2_ids?.length ? m.team2_ids : [m.player2_id]);
+            const loseIds = t1Won ? (m.team2_ids?.length ? m.team2_ids : [m.player2_id]) : (m.team1_ids?.length ? m.team1_ids : [m.player1_id]);
+
+            for (const wid of winIds) {
+              const { data: wp } = await db.from('players').select('*').eq('tg_id', Number(wid)).maybeSingle();
+              if (wp) {
+                const nw = (wp.wins || 0) + 1;
+                const addCase = nw % 3 === 0 ? 1 : 0;
+                await db.from('players').update({
+                  elo: Number(wp.elo || 1000) + 25,
+                  wins: nw,
+                  cases_count: (wp.cases_count || 0) + addCase
+                }).eq('tg_id', Number(wid));
+              }
+            }
+            for (const lid of loseIds) {
+              const { data: lp } = await db.from('players').select('*').eq('tg_id', Number(lid)).maybeSingle();
+              if (lp) {
+                await db.from('players').update({
+                  elo: Math.max(0, Number(lp.elo || 1000) - 25),
+                  losses: (lp.losses || 0) + 1
+                }).eq('tg_id', Number(lid));
+              }
+            }
+            alert('Матч завершён! ELO и статистика обновлены.');
+          }
+        } else {
+          alert('Результат отправлен! Ожидаем подтверждения от соперника.');
+        }
+
+        await db.from('matches').update(upd).eq('id', activeMatch.id);
+        const { data: freshMe } = await db.from('players').select('*').eq('tg_id', myId).maybeSingle();
+        if (freshMe) { currentPlayer = freshMe; applyPlayerCosmetics(currentPlayer); }
+        await window.checkActiveMatch();
+      } catch (err) {
+        alert('Ошибка отправки: ' + err.message);
+      } finally {
+        btns.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
+      }
+    };
 
     init();
   </script>
