@@ -2607,12 +2607,13 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
       const name = document.getElementById('newClanNameInp').value.trim();
       const tag = document.getElementById('newClanTagInp').value.trim().toUpperCase();
       if (!name || tag.length < 2) return window.showToast('Укажи название и тег (2-5 символов)');
-      if (Number(currentPlayer.balance || 0) < 100) return window.showToast('Недостаточно голды (нужно 100 G)');
+       if (Number(currentPlayer.gold || 0) < 100) return window.showToast('Недостаточно голды (нужно 100 G)');
       const { data: created, error } = await db.from('clans').insert({ name, tag, owner_id: currentPlayer.tg_id }).select().single();
       if (error || !created) return window.showToast('Этот тег уже занят!');
-      const newBal = Number(currentPlayer.balance) - 100;
-      await db.from('players').update({ balance: newBal, clan_id: created.id, clan_tag: tag }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.balance = newBal;
+      const newBal = Number(currentPlayer.gold) - 100;
+      await db.from('players').update({ gold: newBal, clan_id: created.id, clan_tag: tag }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.gold = newBal;
+      if (typeof applyPlayerCosmetics === 'function') applyPlayerCosmetics(currentPlayer);
       currentPlayer.clan_id = created.id;
       currentPlayer.clan_tag = tag;
       window.showToast('Клан [' + tag + '] успешно создан!');
