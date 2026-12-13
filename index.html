@@ -2360,7 +2360,7 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
 
   const items = [
     { icon: '⚔️', label: 'Играть (PLAY)', navId: 'navPlay' },
-    { icon: '🏆', label: 'Рейтинг / Топ', navId: 'navTop' },
+    { icon: '🏆', label: 'Рейтинг / Топ', navId: 'navLadder', altText: 'Ладдер' },
     { icon: '🎁', label: 'Кейсы и Магазин', navId: 'navShop' },
     { icon: '👥', label: 'Друзья и Пати', navId: 'navFriends' },
     { icon: '👤', label: 'Профиль', navId: 'navProfile' },
@@ -2372,7 +2372,7 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
   backdrop.onclick = closeMenu;
 
   items.forEach(it => {
-    const origBtn = document.getElementById(it.navId);
+      const origBtn = document.getElementById(it.navId) || Array.from(document.querySelectorAll('nav button, .bottom-nav button, button')).find(x => x.innerText.includes(it.altText || it.label.split(' ')[0]));
     if (it.adminOnly && (!origBtn || origBtn.style.display === 'none')) return;
     const b = document.createElement('button');
     b.type = 'button';
