@@ -3457,6 +3457,27 @@ window.openClanModal = async function(tab = 'my') {
 })();
 
 
+(function initAmbientGlowBg() {
+  if (document.getElementById('so2AmbientBg')) return;
+
+  const st = document.createElement('style');
+  st.textContent =
+    '#so2AmbientBg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#0a0c12}' +
+    '.so2-orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:0.32;will-change:transform}' +
+    '.so2-orb-1{width:340px;height:340px;top:-80px;left:-60px;background:radial-gradient(circle,#ff5500 0%,transparent 70%);animation:so2Float1 16s ease-in-out infinite alternate}' +
+    '.so2-orb-2{width:380px;height:380px;bottom:-100px;right:-80px;background:radial-gradient(circle,#7c3aed 0%,transparent 70%);animation:so2Float2 20s ease-in-out infinite alternate}' +
+    '.so2-orb-3{width:280px;height:280px;top:40%;left:35%;background:radial-gradient(circle,#1d4ed8 0%,transparent 70%);opacity:0.2;animation:so2Float3 18s ease-in-out infinite alternate}' +
+    '@keyframes so2Float1{0%{transform:translate(0,0) scale(1)}100%{transform:translate(70px,55px) scale(1.18)}}' +
+    '@keyframes so2Float2{0%{transform:translate(0,0) scale(1.05)}100%{transform:translate(-65px,-50px) scale(0.92)}}' +
+    '@keyframes so2Float3{0%{transform:translate(0,0) scale(0.95)}100%{transform:translate(-45px,60px) scale(1.15)}}' +
+    'body{background:transparent!important}';
+  document.head.appendChild(st);
+
+  const bg = document.createElement('div');
+  bg.id = 'so2AmbientBg';
+  bg.innerHTML = '<div class="so2-orb so2-orb-1"></div><div class="so2-orb so2-orb-2"></div><div class="so2-orb so2-orb-3"></div>';
+  document.body.insertBefore(bg, document.body.firstChild);
+})();
 
     init();
   </script>
