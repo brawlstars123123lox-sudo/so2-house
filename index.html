@@ -2334,17 +2334,32 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
 
   const st = document.createElement('style');
   st.textContent =
-    '@media(min-width:700px){body{padding-left:224px!important}nav,.nav,.bottom-nav,#bottomNav{display:none!important}#faceitSidebar{display:flex!important}}' +
-    '@media(max-width:699px){body{padding-top:42px!important}#faceitSidebar{display:none!important}}' +
+    '@media(min-width:700px){body{padding-left:224px!important}nav,.nav,.bottom-nav,#bottomNav{display:none!important}#faceitSidebar{transform:translateX(0)!important}#fiMobileToggle{display:none!important}}' +
+    '@media(max-width:699px){body{padding-top:46px!important}#faceitSidebar{transform:translateX(-100%);transition:transform .22s ease;box-shadow:10px 0 40px rgba(0,0,0,0.85)}#faceitSidebar.open{transform:translateX(0)}#fiMobileToggle{display:flex!important}}' +
     '.fi-item{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:2px;border:none;border-radius:8px;background:transparent;color:#9ca3af;font-size:13px;font-weight:600;cursor:pointer;text-align:left;transition:all .15s}' +
     '.fi-item:hover,.fi-item.active{background:#1b1e26;color:#ffffff}' +
     '.fi-play{width:100%;padding:12px 14px;margin:10px 0 14px;border:none;border-radius:8px;background:#ff5500;color:#ffffff;font-size:13px;font-weight:900;letter-spacing:1.2px;cursor:pointer;text-align:center;transition:background .15s}' +
     '.fi-play:hover{background:#ff6a1f}';
   document.head.appendChild(st);
 
+  const backdrop = document.createElement('div');
+  backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(3px);z-index:1140;display:none;';
+  document.body.appendChild(backdrop);
+
+  const mobBtn = document.createElement('button');
+  mobBtn.id = 'fiMobileToggle';
+  mobBtn.type = 'button';
+  mobBtn.innerText = '☰ Меню';
+  mobBtn.style.cssText = 'position:fixed;bottom:74px;right:14px;z-index:1100;padding:9px 14px;border-radius:10px;background:#161922;border:1px solid rgba(255,85,0,0.45);color:#fff;font-size:12px;font-weight:800;letter-spacing:0.4px;box-shadow:0 8px 24px rgba(0,0,0,0.6);cursor:pointer;display:none;align-items:center;gap:6px;';
+  document.body.appendChild(mobBtn);
+
   const sb = document.createElement('aside');
   sb.id = 'faceitSidebar';
-  sb.style.cssText = 'position:fixed;top:0;left:0;bottom:0;width:224px;background:#111317;border-right:1px solid #1f222b;z-index:1150;display:none;flex-direction:column;padding:14px 12px;box-sizing:border-box;font-family:inherit;';
+  sb.style.cssText = 'position:fixed;top:0;left:0;bottom:0;width:224px;background:#111317;border-right:1px solid #1f222b;z-index:1150;display:flex;flex-direction:column;padding:14px 12px;box-sizing:border-box;font-family:inherit;';
+
+  const closeMob = () => { sb.classList.remove('open'); backdrop.style.display = 'none'; };
+  mobBtn.onclick = () => { sb.classList.add('open'); backdrop.style.display = 'block'; };
+  backdrop.onclick = closeMob;
 
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;align-items:center;gap:10px;padding:4px 6px 12px;border-bottom:1px solid #1f222b;';
@@ -2356,6 +2371,7 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
   const clickOrig = (navId, altText) => {
     const btn = document.getElementById(navId) || Array.from(document.querySelectorAll('nav button, .bottom-nav button, button')).find(x => x.innerText.includes(altText));
     if (btn) btn.click();
+    closeMob();
   };
 
   const friendsBtn = document.createElement('button');
@@ -2380,7 +2396,7 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
   const menuItems = [
     { label: 'Статистика', navId: 'navProfile', alt: 'Профиль', dot: true },
     { label: 'Рейтинг', navId: 'navLadder', alt: 'Ладдер' },
-    { label: 'Клубы и Пати', navId: 'navFriends', alt: 'Друзья' },
+    { label: 'Клан', navId: 'navFriends', alt: 'Друзья' },
     { label: 'Магазин', navId: 'navShop', alt: 'Магазин' },
     { label: 'Админ-панель', navId: 'navAdmin', alt: 'Админ', adminOnly: true }
   ];
@@ -2423,6 +2439,7 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
 
   document.body.appendChild(sb);
 })();
+
 
 
     init();
