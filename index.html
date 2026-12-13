@@ -2525,11 +2525,22 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
       modal.id = 'clanModal';
       document.body.appendChild(modal);
     }
-    modal.innerHTML = '';
+     modal.innerHTML = '';
+    modal.style.display = 'flex';
     const box = mk('div', 'background:#10141c;border:1px solid rgba(255,255,255,0.08);border-radius:16px;width:100%;max-width:680px;max-height:88vh;display:flex;flex-direction:column;color:#fff;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.85);');
-    const { data: myClan } = currentPlayer.clan_id ? await db.from('clans').select('*').eq('id', currentPlayer.clan_id).maybeSingle() : { data: null };
+    let myClan = null, reqs = [];
+    try {
+      const r1 = currentPlayer.clan_id ? await db.from('clans').select('*').eq('id', currentPlayer.clan_id).maybeSingle() : { data: null };
+      myClan = r1.data;
+    } catch (e) {}
     const isOwner = myClan && Number(myClan.owner_id) === Number(currentPlayer.tg_id);
-    const { data: reqs } = isOwner ? await db.from('clan_requests').select('*').eq('clan_id', myClan.id).eq('status', 'pending').order('created_at', { ascending: false }) : { data: [] };
+    try {
+      if (isOwner) {
+        const r2 = await db.from('clan_requests').select('*').eq('clan_id', myClan.id).eq('status', 'pending').order('created_at', { ascending: false });
+        reqs = r2.data || [];
+      }
+    } catch (e) {}
+
     const reqCount = (reqs || []).length;
     const topBar = mk('div', 'display:flex;align-items:center;background:#151a24;border-bottom:1px solid rgba(255,255,255,0.07);padding:0 10px;');
     [
