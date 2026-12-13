@@ -2217,6 +2217,24 @@ cancelMatch = window.adminCancelMatch;
     resolveDispute = window.adminResolveMatch;
     adminWin = window.adminResolveMatch;
     setMatchWinner = window.adminResolveMatch;
+document.getElementById('adminPanel')?.addEventListener('click', async function(e) {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const label = btn.innerText.trim();
+  if (label !== 'Поб. 1' && label !== 'Поб. 2') return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  const winnerNum = label === 'Поб. 1' ? 1 : 2;
+  const card = btn.closest('div[style]') || btn.parentElement?.parentElement;
+  const cardText = card ? card.innerText : '';
+
+  const { data: list } = await db.from('matches').select('*').in('status', ['dispute', 'finished']).order('created_at', { ascending: false }).limit(20);
+  const target = (list || []).find(m => cardText.includes(m.player1_name) && cardText.includes(m.player2_name));
+  if (!target) return alert('Не удалось определить матч для начисления!');
+
+  await window.adminResolveMatch(target.id, winnerNum);
+}, true);
 
     init();
   </script>
