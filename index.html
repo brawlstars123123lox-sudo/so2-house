@@ -3349,71 +3349,113 @@ window.openClanModal = async function(tab = 'my') {
   }, 1300);
 })();
 (function initShopEsportsMakeover() {
-  if (document.getElementById('so2ShopV2')) return;
+  if (document.getElementById('so2ShopV3')) return;
 
   const st = document.createElement('style');
-  st.id = 'so2ShopV2';
+  st.id = 'so2ShopV3';
   st.textContent =
-    '#so2ShopHero{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;background:linear-gradient(135deg,rgba(255,85,0,0.22) 0%,rgba(168,85,247,0.16) 55%,#121622 100%)!important;border:1px solid rgba(255,85,0,0.4)!important;border-radius:16px!important;padding:14px 16px!important;margin-bottom:14px!important;box-shadow:0 12px 30px rgba(0,0,0,0.4)!important}' +
-    '.so2-shop-premium{background:linear-gradient(155deg,rgba(245,158,11,0.18) 0%,#131722 70%)!important;border:1px solid rgba(245,158,11,0.4)!important;box-shadow:0 12px 32px rgba(245,158,11,0.12),inset 0 1px 0 rgba(255,255,255,0.1)!important}' +
-    '.so2-shop-case{background:linear-gradient(155deg,rgba(255,85,0,0.22) 0%,#131722 70%)!important;border:1px solid rgba(255,85,0,0.45)!important;box-shadow:0 12px 32px rgba(255,85,0,0.16),inset 0 1px 0 rgba(255,255,255,0.1)!important}' +
-    '.so2-shop-cat{position:relative!important;overflow:hidden!important;background:linear-gradient(90deg,#181d2b 0%,#121620 100%)!important;border:1px solid rgba(255,255,255,0.08)!important;border-left:4px solid #8b5cf6!important;border-radius:14px!important;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important}' +
-    '.so2-shop-cat:hover{transform:translateX(4px)!important;box-shadow:0 10px 26px rgba(0,0,0,0.45)!important}' +
-    '.so2-shop-cat-1{border-left-color:#a855f7!important}' +
-    '.so2-shop-cat-2{border-left-color:#3b82f6!important}' +
-    '.so2-shop-cat-3{border-left-color:#10b981!important}' +
-    '.so2-shop-cat-4{border-left-color:#f59e0b!important}';
+    '#so2ShopHero{display:none!important}' +
+    '#so2ShopSearchWrap{margin:0 0 14px;position:relative}' +
+    '#so2ShopSearchInp{width:100%;box-sizing:border-box;padding:11px 14px 11px 36px;border-radius:12px;background:#13161f;border:1px solid rgba(255,255,255,0.08);color:#fff;font-size:12.5px;font-weight:600}' +
+    '#so2ShopSearchIcon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#6b7280;font-size:13px;pointer-events:none}' +
+    '.so2-s-topcard{background:linear-gradient(165deg,rgba(120,104,52,0.28) 0%,rgba(22,25,34,0.96) 65%)!important;border:1px solid rgba(255,255,255,0.09)!important;border-radius:18px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 14px 32px rgba(0,0,0,0.45)!important}' +
+    '.so2-s-topcard button{border-radius:99px!important;font-weight:900!important;letter-spacing:0.4px!important}' +
+    '.so2-s-cat-label{font-size:10.5px;font-weight:900;color:#6b7280;letter-spacing:1.2px;margin:16px 2px 10px;text-transform:uppercase}' +
+    '.so2-s-catrow{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:12px 14px!important;margin-bottom:8px!important;border-radius:16px!important;background:linear-gradient(110deg,rgba(88,42,68,0.34) 0%,rgba(20,23,31,0.96) 55%)!important;border:1px solid rgba(255,255,255,0.07)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.06)!important;transition:transform .2s ease,border-color .2s ease!important}' +
+    '.so2-s-catrow:hover{transform:translateY(-2px)!important;border-color:rgba(255,85,0,0.4)!important}' +
+    '.so2-fan{position:relative;width:82px;height:44px;flex-shrink:0;margin-right:12px}' +
+    '.so2-fan-card{position:absolute;top:2px;width:38px;height:38px;border-radius:10px;background:#181c26;border:1px solid rgba(255,255,255,0.12);box-shadow:0 4px 12px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}' +
+    '.so2-fan-card:nth-child(1){left:0;transform:rotate(-8deg);z-index:1}' +
+    '.so2-fan-card:nth-child(2){left:18px;top:0;transform:rotate(-2deg);z-index:2}' +
+    '.so2-fan-card:nth-child(3){left:36px;top:2px;transform:rotate(7deg);z-index:3}';
   document.head.appendChild(st);
 
-  setTimeout(() => {
-    const shop = document.querySelector('#tabShop, #shopTab');
-    if (shop && !document.getElementById('so2ShopHero')) {
-      const hero = document.createElement('div');
-      hero.id = 'so2ShopHero';
-      const left = document.createElement('div');
-      const t1 = document.createElement('div');
-      t1.style.cssText = 'font-size:10px;font-weight:900;color:#ff6b22;letter-spacing:0.9px;margin-bottom:3px;';
-      t1.innerText = 'SO2 HOUSE ARMORY • CASE & SKINS';
-      const t2 = document.createElement('div');
-      t2.style.cssText = 'font-size:14px;font-weight:900;color:#fff;';
-      t2.innerText = 'Открывай кейсы и забирай редкие награды';
-      left.appendChild(t1);
-      left.appendChild(t2);
-      const badge = document.createElement('div');
-      badge.style.cssText = 'flex-shrink:0;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.4);color:#fbbf24;font-size:11px;font-weight:900;';
-      badge.innerText = 'ARCANE DROP';
-      hero.appendChild(left);
-      hero.appendChild(badge);
-      shop.insertBefore(hero, shop.firstChild);
-    }
-  }, 900);
+  const fanDesigns = [
+    [
+      { bg: '#151923', border: '2px solid #9ca3af', txt: '◈' },
+      { bg: '#151923', border: '2px solid #a855f7', txt: '◈' },
+      { bg: '#151923', border: '2px solid #ff5500', txt: '👑' }
+    ],
+    [
+      { bg: 'linear-gradient(135deg,#312e81,#1e1b4b)', border: '1px solid #6366f1', txt: '🌌' },
+      { bg: 'linear-gradient(135deg,#7f1d1d,#450a0a)', border: '1px solid #ef4444', txt: '🔥' },
+      { bg: 'linear-gradient(135deg,#064e3b,#022c22)', border: '1px solid #10b981', txt: '⚡' }
+    ],
+    [
+      { bg: '#181c26', border: '1px solid rgba(255,255,255,0.1)', txt: '✎' },
+      { bg: 'conic-gradient(#ef4444,#f59e0b,#10b981,#3b82f6,#a855f7,#ef4444)', border: 'none', txt: '' },
+      { bg: '#181c26', border: '1px solid #ff5500', txt: 'Aa' }
+    ],
+    [
+      { bg: '#181c26', border: '1px solid rgba(255,255,255,0.1)', txt: '🎒' },
+      { bg: '#181c26', border: '1px solid rgba(255,255,255,0.1)', txt: 'G' },
+      { bg: '#181c26', border: '1px solid #22c55e', txt: '💸' }
+    ]
+  ];
 
   setInterval(() => {
     const allDivs = Array.from(document.querySelectorAll('div'));
     const premTitle = allDivs.find(el => el.children.length === 0 && el.innerText.trim() === 'ПРЕМИУМ');
-    if (premTitle) {
-      const card = premTitle.closest('[class*="card"], div[style*="border"], div[style*="background"]');
-      if (card && !card.classList.contains('so2-shop-premium')) card.classList.add('so2-shop-premium');
+    if (!premTitle) return;
+
+    const premCard = premTitle.closest('[class*="card"], div[style*="border"], div[style*="background"]');
+    if (premCard && !premCard.classList.contains('so2-s-topcard')) premCard.classList.add('so2-s-topcard');
+
+    const gridWrap = premCard?.parentElement;
+    if (gridWrap && !document.getElementById('so2ShopSearchWrap')) {
+      const sWrap = document.createElement('div');
+      sWrap.id = 'so2ShopSearchWrap';
+      const sIco = document.createElement('span');
+      sIco.id = 'so2ShopSearchIcon';
+      sIco.innerText = '🔍';
+      const sInp = document.createElement('input');
+      sInp.id = 'so2ShopSearchInp';
+      sInp.placeholder = 'Найти товар во всём магазине...';
+      sInp.oninput = () => {
+        const q = sInp.value.trim().toLowerCase();
+        document.querySelectorAll('.so2-s-catrow').forEach(r => {
+          r.style.display = !q || r.innerText.toLowerCase().includes(q) ? 'flex' : 'none';
+        });
+      };
+      sWrap.appendChild(sIco);
+      sWrap.appendChild(sInp);
+      gridWrap.parentElement.insertBefore(sWrap, gridWrap);
+
+      const catLbl = document.createElement('div');
+      catLbl.className = 'so2-s-cat-label';
+      catLbl.innerText = 'КАТЕГОРИИ';
+      gridWrap.insertAdjacentElement('afterend', catLbl);
     }
 
     const caseTitle = allDivs.find(el => el.children.length === 0 && el.innerText.trim() === 'КЕЙС ДРОПА');
-    if (caseTitle) {
-      const card = caseTitle.closest('[class*="card"], div[style*="border"], div[style*="background"]');
-      if (card && !card.classList.contains('so2-shop-case')) card.classList.add('so2-shop-case');
-    }
+    const caseCard = caseTitle?.closest('[class*="card"], div[style*="border"], div[style*="background"]');
+    if (caseCard && !caseCard.classList.contains('so2-s-topcard')) caseCard.classList.add('so2-s-topcard');
 
-    const cats = ['Рамки аватара', 'Баннеры профиля', 'Цвет никнейма', 'Инвентарь и Вывод'];
-    cats.forEach((name, idx) => {
+    const catNames = ['Рамки аватара', 'Баннеры профиля', 'Цвет никнейма', 'Инвентарь и Вывод'];
+    catNames.forEach((name, idx) => {
       const tEl = allDivs.find(el => el.children.length === 0 && el.innerText.trim() === name);
-      if (tEl) {
-        const row = tEl.closest('[onclick], [class*="card"], div[style*="cursor"]');
-        if (row && !row.classList.contains('so2-shop-cat')) {
-          row.classList.add('so2-shop-cat', 'so2-shop-cat-' + (idx + 1));
+      const row = tEl?.closest('[onclick], [class*="card"], div[style*="cursor"]');
+      if (row && !row.classList.contains('so2-s-catrow')) {
+        row.classList.add('so2-s-catrow');
+        const oldIcon = row.firstElementChild?.firstElementChild;
+        if (oldIcon && !row.querySelector('.so2-fan')) {
+          const fan = document.createElement('div');
+          fan.className = 'so2-fan';
+          fanDesigns[idx].forEach(d => {
+            const c = document.createElement('div');
+            c.className = 'so2-fan-card';
+            c.style.background = d.bg;
+            if (d.border) c.style.border = d.border;
+            c.innerText = d.txt;
+            fan.appendChild(c);
+          });
+          oldIcon.replaceWith(fan);
         }
       }
     });
-  }, 600);
+  }, 500);
 })();
+
 
 
     init();
