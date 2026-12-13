@@ -1917,6 +1917,12 @@ updateOnlineCounters = refreshLiveOnline;
         document.getElementById('matchCard').style.display = 'none';
         document.getElementById('matchmakingCard').style.display = 'block';
         document.getElementById('partyCard').style.display = 'block';
+                const { data: meUpd } = await db.from('players').select('*').eq('tg_id', myId).maybeSingle();
+        if (meUpd && (!currentPlayer || meUpd.elo !== currentPlayer.elo || meUpd.wins !== currentPlayer.wins || meUpd.losses !== currentPlayer.losses)) {
+          currentPlayer = meUpd;
+          applyPlayerCosmetics(currentPlayer);
+        }
+
       }
     };
     setInterval(() => {
