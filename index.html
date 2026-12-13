@@ -1960,22 +1960,22 @@ updateOnlineCounters = refreshLiveOnline;
           deaths: (currentPlayer.deaths || 0) + deaths
         }).eq('tg_id', myId);
 
-        const upd = isTeam1
+              const upd = isTeam1
           ? { p1_result: didWin ? 'win' : 'lose', p1_screen: pub.publicUrl }
           : { p2_result: didWin ? 'win' : 'lose', p2_screen: pub.publicUrl };
 
-        const r1 = isTeam1 ? upd.p1_result : m.p1_result;
-        const r2 = !isTeam1 ? upd.p2_result : m.p2_result;
+        await db.from('matches').update(upd).eq('id', activeMatch.id);
+        const { data: freshM } = await db.from('matches').select('*').eq('id', activeMatch.id).single();
 
-        if (r1 && r2) {
-          if (r1 === r2) {
-            upd.status = 'dispute';
+        if (freshM.p1_result && freshM.p2_result && freshM.status === 'active') {
+          if (freshM.p1_result === freshM.p2_result) {
+            await db.from('matches').update({ status: 'dispute' }).eq('id', activeMatch.id);
             alert('Оба капитана указали одинаковый результат — матч передан админу!');
           } else {
-            upd.status = 'finished';
-            const t1Won = r1 === 'win';
-            const winIds = t1Won ? (m.team1_ids?.length ? m.team1_ids : [m.player1_id]) : (m.team2_ids?.length ? m.team2_ids : [m.player2_id]);
-            const loseIds = t1Won ? (m.team2_ids?.length ? m.team2_ids : [m.player2_id]) : (m.team1_ids?.length ? m.team1_ids : [m.player1_id]);
+            await db.from('matches').update({ status: 'finished' }).eq('id', activeMatch.id);
+            const t1Won = freshM.p1_result === 'win';
+            const winIds = t1Won ? (freshM.team1_ids?.length ? freshM.team1_ids : [freshM.player1_id]) : (freshM.team2_ids?.length ? freshM.team2_ids : [freshM.player2_id]);
+            const loseIds = t1Won ? (freshM.team2_ids?.length ? freshM.team2_ids : [freshM.player2_id]) : (freshM.team1_ids?.length ? freshM.team1_ids : [freshM.player1_id]);
 
             for (const wid of winIds) {
               const { data: wp } = await db.from('players').select('*').eq('tg_id', Number(wid)).maybeSingle();
@@ -2000,11 +2000,13 @@ updateOnlineCounters = refreshLiveOnline;
             }
             alert('Матч завершён! ELO и статистика обновлены.');
           }
+        } else if (freshM.status === 'finished') {
+          alert('Матч завершён! ELO обновлено.');
         } else {
           alert('Результат отправлен! Ожидаем подтверждения от соперника.');
         }
 
-        await db.from('matches').update(upd).eq('id', activeMatch.id);
+       
         const { data: freshMe } = await db.from('players').select('*').eq('tg_id', myId).maybeSingle();
         if (freshMe) { currentPlayer = freshMe; applyPlayerCosmetics(currentPlayer); }
         await window.checkActiveMatch();
@@ -2014,6 +2016,7 @@ updateOnlineCounters = refreshLiveOnline;
         btns.forEach(b => { b.disabled = false; b.style.opacity = '1'; });
       }
     };
+    submitMatchResult = window.submitResult;
 
     init();
   </script>
