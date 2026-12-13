@@ -1952,7 +1952,7 @@ updateOnlineCounters = refreshLiveOnline;
         const { data: pub } = db.storage.from('screenshots').getPublicUrl(path);
 
         const myId = Number(currentPlayer.tg_id);
-        const isTeam1 = Number(activeMatch.player1_id) === myId || (activeMatch.team1_ids || []).map(Number).includes(myId);
+        const isTeam1 = Number(activeMatch.player2_id) !== myId && (Number(activeMatch.player1_id) === myId || (activeMatch.team1_ids || []).map(Number).includes(myId));
         const { data: m } = await db.from('matches').select('*').eq('id', activeMatch.id).single();
 
         await db.from('players').update({
