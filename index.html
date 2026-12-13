@@ -1980,9 +1980,9 @@ updateOnlineCounters = refreshLiveOnline;
     };
     window.submitResult = async function(didWin) {
       if (!activeMatch || !currentPlayer) return;
-      const kdInputs = document.querySelectorAll('#matchCard input[type="number"]');
-      const kills = parseInt(document.getElementById('killsInput')?.value || document.getElementById('myKillsInput')?.value || kdInputs[0]?.value || '0', 10) || 0;
-      const deaths = parseInt(document.getElementById('deathsInput')?.value || document.getElementById('myDeathsInput')?.value || kdInputs[1]?.value || '0', 10) || 0;
+      const allMatchInputs = Array.from(document.querySelectorAll('#matchCard input:not([type="file"]), #activeMatchCard input:not([type="file"])'));
+      const kills = parseInt(document.getElementById('killsInput')?.value || document.getElementById('myKillsInput')?.value || document.getElementById('matchKillsInput')?.value || allMatchInputs[0]?.value || '0', 10) || 0;
+      const deaths = parseInt(document.getElementById('deathsInput')?.value || document.getElementById('myDeathsInput')?.value || document.getElementById('matchDeathsInput')?.value || allMatchInputs[1]?.value || '0', 10) || 0;
       const file = document.getElementById('screenFile')?.files[0];
       if (!file) return alert('Сначала прикрепи скриншот финала матча!');
 
@@ -2236,6 +2236,14 @@ document.getElementById('adminPanel')?.addEventListener('click', async function(
 
   await window.adminResolveMatch(target.id, winnerNum);
 }, true);
+    document.getElementById('navProfile')?.addEventListener('click', () => {
+  if (!currentPlayer) return;
+  const k = Number(currentPlayer.kills || 0), d = Number(currentPlayer.deaths || 0);
+  const kdStr = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
+  const el = document.getElementById('profKd') || document.getElementById('profileKd');
+  if (el) el.innerText = kdStr;
+});
+
 
     init();
   </script>
