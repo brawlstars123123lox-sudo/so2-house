@@ -3679,6 +3679,21 @@ window.openClanModal = async function(tab = 'my') {
   }, 400);
 })();
 
+(function initAntiAutoRequeue() {
+  if (window._antiRequeueHooked) return;
+  window._antiRequeueHooked = true;
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || typeof currentPlayer === 'undefined' || !currentPlayer) return;
+    const t = (btn.innerText || '').toLowerCase();
+    if (t.includes('побед') || t.includes('проигр') || t.includes('сдать') || t.includes('отмен') || t.includes('заверш')) {
+      try {
+        await db.from('queue').delete().eq('tg_id', currentPlayer.tg_id);
+      } catch (err) {}
+    }
+  }, true);
+})();
 
     init();
   </script>
