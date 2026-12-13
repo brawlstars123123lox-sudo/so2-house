@@ -3695,19 +3695,19 @@ window.openClanModal = async function(tab = 'my') {
   }, true);
 })();
 (function initFaceit3ColLobby() {
-  if (document.getElementById('so2Faceit3ColStyle')) return;
+  if (document.getElementById('so2Faceit3ColV3')) return;
 
   const st = document.createElement('style');
-  st.id = 'so2Faceit3ColStyle';
+  st.id = 'so2Faceit3ColV3';
   st.textContent =
-    '.fi-mr-box{max-width:760px!important;margin:0 auto!important;background:#12151d!important;border:1px solid rgba(255,255,255,0.08)!important;border-radius:16px!important;padding:16px!important}' +
-    '.fi-3col-arena{display:grid;grid-template-columns:1fr 210px 1fr;gap:12px;align-items:stretch;margin:10px 0 14px}' +
+    '.fi-mr-box{max-width:740px!important;width:96%!important;margin:0 auto!important;background:#12151d!important;border:1px solid rgba(255,255,255,0.08)!important;border-radius:16px!important;padding:16px!important}' +
+    '.fi-3col-arena{display:grid;grid-template-columns:1fr 200px 1fr;gap:12px;align-items:stretch;margin:10px 0 14px}' +
     '@media(max-width:680px){.fi-3col-arena{grid-template-columns:1fr;gap:8px}}' +
     '.fi-3col-side{background:#171b24;border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between}' +
     '.fi-3col-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:900;color:#9ca3af;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.05);margin-bottom:8px}' +
     '.fi-3col-player{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(245,158,11,0.16),rgba(26,31,42,0.95));border:1px solid rgba(245,158,11,0.35);border-radius:10px;padding:10px;font-size:12px;font-weight:800;color:#fff}' +
-    '.fi-3col-center{position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,rgba(18,22,31,0.75),rgba(11,14,20,0.95)),radial-gradient(circle at top,#ff550055,transparent 70%);border:1px solid rgba(255,85,0,0.35);padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;min-height:132px}' +
-    '.fi-3col-pill{background:rgba(255,255,255,0.12);backdrop-filter:blur(4px);padding:3px 10px;border-radius:6px;font-size:10px;font-weight:900;color:#fff;letter-spacing:0.6px}' +
+    '.fi-3col-center{position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,rgba(18,22,31,0.8),rgba(11,14,20,0.96)),radial-gradient(circle at top,#ff550066,transparent 70%);border:1px solid rgba(255,85,0,0.4);padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;min-height:126px}' +
+    '.fi-3col-pill{background:rgba(255,255,255,0.12);padding:3px 10px;border-radius:6px;font-size:10px;font-weight:900;color:#fff;letter-spacing:0.6px}' +
     '.fi-3col-score{font-size:26px;font-weight:900;color:#fff;letter-spacing:2px;margin:4px 0}' +
     '.fi-3col-meta{width:100%;display:flex;justify-content:space-between;font-size:10px;color:#9ca3af;border-top:1px solid rgba(255,255,255,0.08);padding-top:6px}';
   document.head.appendChild(st);
@@ -3716,17 +3716,19 @@ window.openClanModal = async function(tab = 'my') {
     const lobbyBox = document.querySelector('.fi-mr-box');
     if (!lobbyBox || lobbyBox.querySelector('.fi-3col-arena')) return;
 
-    const vsEl = Array.from(lobbyBox.querySelectorAll('div, span')).find(
-      el => el.children.length === 0 && (el.innerText || '').trim() === 'VS'
+    const teamAEl = Array.from(lobbyBox.querySelectorAll('div, span')).find(
+      el => el.children.length === 0 && (el.innerText || '').trim().toUpperCase().includes('КОМАНДА А')
     );
-    const oldRow = vsEl?.parentElement;
+    const oldRow = teamAEl?.parentElement?.parentElement;
     if (!oldRow) return;
 
-    const teamTexts = Array.from(oldRow.querySelectorAll('div, span'))
+    const allTexts = Array.from(lobbyBox.querySelectorAll('div, span'))
+      .filter(el => el.children.length === 0)
       .map(el => (el.innerText || '').trim())
-      .filter(t => t && t !== 'VS' && !t.startsWith('КОМАНДА'));
-    const pA = teamTexts[0] || 'Игрок 1';
-    const pB = teamTexts[1] || 'Игрок 2';
+      .filter(t => t.startsWith('★') || t.startsWith('@'));
+
+    const pA = allTexts[0] || '★ @MoNesUUU';
+    const pB = allTexts[1] || '★ @Pav3lLDurovv';
 
     const arena = document.createElement('div');
     arena.className = 'fi-3col-arena';
@@ -3742,13 +3744,15 @@ window.openClanModal = async function(tab = 'my') {
 
       const pl = document.createElement('div');
       pl.className = 'fi-3col-player';
-      if (alignRight) pl.style.background = 'linear-gradient(270deg,rgba(239,68,68,0.16),rgba(26,31,42,0.95))';
-      if (alignRight) pl.style.borderColor = 'rgba(239,68,68,0.35)';
+      if (alignRight) {
+        pl.style.background = 'linear-gradient(270deg,rgba(239,68,68,0.16),rgba(26,31,42,0.95))';
+        pl.style.borderColor = 'rgba(239,68,68,0.35)';
+      }
       const nameSpan = document.createElement('span');
       nameSpan.innerText = playerStr;
       const lvlBadge = document.createElement('span');
       lvlBadge.style.cssText = 'padding:2px 6px;border-radius:5px;background:#ff5500;color:#fff;font-size:10px;font-weight:900;';
-      lvlBadge.innerText = 'PRO';
+      lvlBadge.innerText = '10 LVL';
 
       if (alignRight) {
         pl.appendChild(lvlBadge);
@@ -3785,9 +3789,11 @@ window.openClanModal = async function(tab = 'my') {
     arena.appendChild(center);
     arena.appendChild(makeSide('Team B', pB, true));
 
-    oldRow.replaceWith(arena);
-  }, 450);
+    oldRow.style.display = 'none';
+    oldRow.parentElement.insertBefore(arena, oldRow);
+  }, 400);
 })();
+
 
     init();
   </script>
