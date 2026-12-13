@@ -2175,6 +2175,44 @@ document.getElementById('tabProfile')?.addEventListener('click', async function(
     window.viewMatchLobby(targetMatch.id);
   }
 });
+window.adminResolveMatch = async function(matchId, winnerNum) {
+  const { data: m } = await db.from('matches').select('*').eq('id', matchId).maybeSingle();
+  if (!m) return alert('Матч не найден');
+
+  const t1Won = Number(winnerNum) === 1;
+  const winId = t1Won ? Number(m.player1_id) : Number(m.player2_id);
+  const winIds = t1Won ? (m.team1_ids?.length ? m.team1_ids : [m.player1_id]) : (m.team2_ids?.length ? m.team2_ids : [m.player2_id]);
+  const loseIds = t1Won ? (m.team2_ids?.length ? m.team2_ids : [m.player2_id]) : (m.team1_ids?.length ? m.team1_ids : [m.player1_id]);
+
+  await db.from('matches').update({ status: 'finished', winner_id: winId }).eq('id', matchId);
+
+  for (const wid of winIds) {
+    const { data: wp } = await db.from('players').select('*').eq('tg_id', Number(wid)).maybeSingle();
+    if (wp) {
+      const nw = (wp.wins || 0) + 1;
+      const addCase = nw % 3 === 0 ? 1 : 0;
+      await db.from('players').update({ elo: Number(wp.elo || 1000) + 25, wins: nw, cases_count: (wp.cases_count || 0) + addCase }).eq('tg_id', Number(wid));
+    }
+  }
+  for (const lid of loseIds) {
+    const { data: lp } = await db.from('players').select('*').eq('tg_id', Number(lid)).maybeSingle();
+    if (lp) {
+      await db.from('players').update({ elo: Math.max(0, Number(lp.elo || 1000) - 25), losses: (lp.losses || 0) + 1 }).eq('tg_id', Number(lid));
+    }
+  }
+
+  alert('Победа присуждена! ELO обновлено.');
+  if (typeof loadAdminData === 'function') await loadAdminData();
+};
+
+window.adminCancelMatch = async function(matchId) {
+  await db.from('matches').update({ status: 'cancelled' }).eq('id', matchId);
+  alert('Матч отменён без изменения ELO!');
+  if (typeof loadAdminData === 'function') await loadAdminData();
+};
+
+resolveMatch = window.adminResolveMatch;
+cancelMatch = window.adminCancelMatch;
 
     init();
   </script>
