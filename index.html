@@ -3257,6 +3257,97 @@ window.openClanModal = async function(tab = 'my') {
     });
   };
 })();
+(function initDailyQuestsModule() {
+  if (document.getElementById('fiDailyQuests')) return;
+
+  setTimeout(async () => {
+    try {
+      if (typeof currentPlayer === 'undefined' || !currentPlayer) return;
+      const host = document.querySelector('#tabPlay, #playTab, main > div:first-child');
+      if (!host || document.getElementById('fiDailyQuests')) return;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const claimKey = 'so2_quest_claimed_' + currentPlayer.tg_id + '_' + todayStr;
+
+      const { data: myMatches } = await db
+        .from('matches')
+        .select('id,created_at,status')
+        .eq('status', 'finished')
+        .gte('created_at', todayStr + 'T00:00:00Z')
+        .or('p1_id.eq.' + currentPlayer.tg_id + ',p2_id.eq.' + currentPlayer.tg_id);
+
+      const playedToday = Math.min(3, (myMatches || []).length);
+      const isDone = playedToday >= 3;
+      const isClaimed = localStorage.getItem(claimKey) === '1';
+      const pct = Math.round((playedToday / 3) * 100);
+
+      const box = document.createElement('div');
+      box.id = 'fiDailyQuests';
+      box.style.cssText = 'background:linear-gradient(135deg,#171c28 0%,#11151f 100%);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:12px 14px;margin:0 auto 14px;max-width:540px;box-shadow:0 8px 24px rgba(0,0,0,0.3);';
+
+      const top = document.createElement('div');
+      top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;';
+
+      const left = document.createElement('div');
+      const title = document.createElement('div');
+      title.style.cssText = 'font-size:11px;font-weight:900;color:#fff;letter-spacing:0.4px;';
+      title.innerText = '🎯 ЕЖЕДНЕВНЫЙ КВЕСТ: АКТИВНЫЙ ИГРОК';
+      const desc = document.createElement('div');
+      desc.style.cssText = 'font-size:11px;color:#9ca3af;margin-top:2px;';
+      desc.innerText = 'Сыграй 3 рейтинговых матча сегодня (' + playedToday + '/3)';
+      left.appendChild(title);
+      left.appendChild(desc);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (isClaimed) {
+        btn.innerText = '✓ Получено';
+        btn.disabled = true;
+        btn.style.cssText = 'padding:7px 11px;border:none;border-radius:8px;background:#1f2430;color:#6b7280;font-size:11px;font-weight:800;';
+      } else if (isDone) {
+        btn.innerText = 'Забрать +20 G';
+        btn.style.cssText = 'padding:7px 12px;border:none;border-radius:8px;background:#22c55e;color:#052e16;font-size:11px;font-weight:900;cursor:pointer;box-shadow:0 0 15px rgba(34,197,94,0.4);';
+        btn.onclick = async () => {
+          btn.disabled = true;
+          const { data: fp } = await db.from('players').select('*').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+          const bf = fp && ('gold' in fp) ? 'gold' : (fp && ('gold_balance' in fp) ? 'gold_balance' : 'balance');
+          const nextBal = Number(fp?.[bf] ?? 0) + 20;
+          await db.from('players').update({ [bf]: nextBal }).eq('tg_id', currentPlayer.tg_id);
+          currentPlayer[bf] = nextBal;
+          if (typeof applyPlayerCosmetics === 'function') applyPlayerCosmetics(currentPlayer);
+          localStorage.setItem(claimKey, '1');
+          btn.innerText = '✓ Получено';
+          btn.style.background = '#1f2430';
+          btn.style.color = '#6b7280';
+          btn.style.boxShadow = 'none';
+          window.showToast('Награда +20 G зачислена на баланс!');
+        };
+      } else {
+        btn.innerText = '+20 G';
+        btn.disabled = true;
+        btn.style.cssText = 'padding:6px 10px;border:1px solid rgba(255,85,0,0.35);border-radius:8px;background:rgba(255,85,0,0.12);color:#ff6b22;font-size:11px;font-weight:900;';
+      }
+
+      top.appendChild(left);
+      top.appendChild(btn);
+      box.appendChild(top);
+
+      const barWrap = document.createElement('div');
+      barWrap.style.cssText = 'width:100%;height:6px;background:#0b0e14;border-radius:99px;overflow:hidden;';
+      const barFill = document.createElement('div');
+      barFill.style.cssText = 'height:100%;width:' + pct + '%;background:linear-gradient(90deg,#ff5500,#22c55e);border-radius:99px;transition:width .4s ease;';
+      barWrap.appendChild(barFill);
+      box.appendChild(barWrap);
+
+      const banner = document.getElementById('fiSeasonBanner');
+      if (banner && banner.parentElement === host) {
+        banner.insertAdjacentElement('afterend', box);
+      } else {
+        host.insertBefore(box, host.firstChild);
+      }
+    } catch (e) {}
+  }, 1300);
+})();
 
     init();
   </script>
