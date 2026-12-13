@@ -2379,11 +2379,28 @@ setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showW
     '<span style="font-weight:900;font-size:14px;color:#ffffff;letter-spacing:0.8px;">SO2 HOUSE</span>';
   sb.appendChild(header);
 
+  const animSt = document.createElement('style');
+  animSt.textContent =
+    '@keyframes fiTabFadeIn{0%{opacity:0;transform:translateY(10px) scale(0.99)}100%{opacity:1;transform:translateY(0) scale(1)}}' +
+    '.fi-tab-anim{animation:fiTabFadeIn .32s cubic-bezier(0.22,1,0.36,1) both!important}';
+  document.head.appendChild(animSt);
+
   const clickOrig = (navId, altText) => {
+    try { window.Telegram?.WebApp?.HapticFeedback?.selectionChanged(); } catch (e) {}
     const btn = document.getElementById(navId) || Array.from(document.querySelectorAll('nav button, .bottom-nav button, button')).find(x => x.innerText.includes(altText));
     if (btn) btn.click();
     closeMob();
+    requestAnimationFrame(() => {
+      const activeTab = Array.from(document.querySelectorAll('[id^="tab"], .tab-content, main > div')).find(el => el.offsetParent !== null && el.id !== 'faceitSidebar');
+      if (activeTab) {
+        activeTab.classList.remove('fi-tab-anim');
+        void activeTab.offsetWidth;
+        activeTab.classList.add('fi-tab-anim');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   };
+
 
   const friendsBtn = document.createElement('button');
   friendsBtn.type = 'button';
