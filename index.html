@@ -2250,6 +2250,85 @@ document.getElementById('navProfile')?.addEventListener('click', () => {
 });
 
 
+if (window.Telegram?.WebApp) {
+  window.Telegram.WebApp.expand();
+  if (typeof window.Telegram.WebApp.requestFullscreen === 'function') {
+    try { window.Telegram.WebApp.requestFullscreen(); } catch (e) {}
+  }
+}
+window.showWelcomeReg = function() {
+  if (!currentPlayer || currentPlayer.so2_id) return;
+  if (document.getElementById('welcomeRegModal')) return;
+
+  const modal = document.createElement('div');
+  modal.id = 'welcomeRegModal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(7,8,12,0.92);backdrop-filter:blur(8px);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#11141c;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:20px;width:100%;max-width:380px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.7);';
+
+  let chosenTheme = '#ff5500';
+  let liteMode = false;
+
+  card.innerHTML =
+    '<div style="text-align:center;margin-bottom:14px;">' +
+      '<div style="display:inline-flex;padding:10px;border-radius:14px;background:rgba(255,85,0,0.12);border:1px solid rgba(255,85,0,0.3);margin-bottom:8px;">🎮</div>' +
+      '<div style="font-size:19px;font-weight:900;">Добро пожаловать!</div>' +
+      '<div style="font-size:11px;color:#9ca3af;margin-top:2px;">Заполни профиль, чтобы играть на SO2 HOUSE</div>' +
+    '</div>' +
+
+    '<div style="font-size:10px;color:#9ca3af;font-weight:700;margin-bottom:4px;">НИК В STANDOFF 2 *</div>' +
+    '<input id="regNickInp" type="text" placeholder="Твой ник" value="' + (currentPlayer.username || '').replace('@', '') + '" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px;margin-bottom:10px;">' +
+
+    '<div style="font-size:10px;color:#9ca3af;font-weight:700;margin-bottom:4px;">ID В STANDOFF 2 (7–9 ЦИФР) *</div>' +
+    '<input id="regIdInp" type="number" placeholder="12345678" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px;margin-bottom:4px;">' +
+    '<div style="font-size:10px;color:#6b7280;margin-bottom:12px;">Найди в Standoff 2 → Профиль → ID (цифры внизу экрана)</div>' +
+
+    '<div style="font-size:10px;color:#9ca3af;font-weight:700;margin-bottom:6px;">ВЫБЕРИ ТЕМУ</div>' +
+    '<div id="regThemes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">' +
+      '<button type="button" data-c="#ff5500" style="padding:8px;border-radius:10px;background:#0b0d12;border:1px solid #ff5500;color:#fff;font-size:11px;font-weight:700;cursor:pointer;"><span style="display:block;width:16px;height:16px;border-radius:50%;background:#ff5500;margin:0 auto 4px;"></span>Огонь</button>' +
+      '<button type="button" data-c="#10b981" style="padding:8px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.08);color:#fff;font-size:11px;font-weight:700;cursor:pointer;"><span style="display:block;width:16px;height:16px;border-radius:50%;background:#10b981;margin:0 auto 4px;"></span>Изумруд</button>' +
+      '<button type="button" data-c="#8b5cf6" style="padding:8px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.08);color:#fff;font-size:11px;font-weight:700;cursor:pointer;"><span style="display:block;width:16px;height:16px;border-radius:50%;background:#8b5cf6;margin:0 auto 4px;"></span>Аметист</button>' +
+    '</div>' +
+
+    '<div style="display:flex;align-items:center;justify-content:space-between;background:#0b0d12;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);margin-bottom:14px;">' +
+      '<div><div style="font-size:11px;font-weight:800;">⚡ Lite-режим</div><div style="font-size:9px;color:#6b7280;">Отключает лишние эффекты для слабых устройств</div></div>' +
+      '<input id="regLiteChk" type="checkbox" style="width:18px;height:18px;accent-color:#ff5500;cursor:pointer;">' +
+    '</div>' +
+
+    '<button id="regSubmitBtn" type="button" style="width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(90deg,#ff5500,#ff7722);color:#fff;font-weight:900;font-size:13px;cursor:pointer;">✅ НАЧАТЬ ИГРАТЬ</button>';
+
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+
+  card.querySelectorAll('#regThemes button').forEach(btn => {
+    btn.onclick = () => {
+      chosenTheme = btn.dataset.c;
+      card.querySelectorAll('#regThemes button').forEach(b => b.style.borderColor = 'rgba(255,255,255,0.08)');
+      btn.style.borderColor = chosenTheme;
+      document.getElementById('regSubmitBtn').style.background = chosenTheme;
+    };
+  });
+
+  document.getElementById('regSubmitBtn').onclick = async () => {
+    const nick = document.getElementById('regNickInp').value.trim();
+    const so2Id = document.getElementById('regIdInp').value.trim();
+    if (!nick) return alert('Введи свой ник в Standoff 2!');
+    if (!/^\d{7,10}$/.test(so2Id)) return alert('Введи корректный ID (от 7 до 10 цифр)!');
+
+    liteMode = document.getElementById('regLiteChk').checked;
+    localStorage.setItem('so2_theme', chosenTheme);
+    localStorage.setItem('so2_lite', liteMode ? '1' : '0');
+    document.documentElement.style.setProperty('--accent', chosenTheme);
+    if (liteMode) document.body.classList.add('lite-mode');
+
+    await db.from('players').update({ so2_id: so2Id, nickname: nick }).eq('tg_id', currentPlayer.tg_id);
+    currentPlayer.so2_id = so2Id;
+    modal.remove();
+  };
+};
+
+setTimeout(() => { if (typeof window.showWelcomeReg === 'function') window.showWelcomeReg(); }, 1200);
 
     init();
   </script>
