@@ -3348,6 +3348,70 @@ window.openClanModal = async function(tab = 'my') {
     } catch (e) {}
   }, 1300);
 })();
+(function initShopEsportsMakeover() {
+  if (document.getElementById('so2ShopMakeoverStyle')) return;
+
+  const st = document.createElement('style');
+  st.id = 'so2ShopMakeoverStyle';
+  st.textContent =
+    '#tabShop,#shopTab{max-width:680px!important;margin:0 auto!important}' +
+    '#tabShop .card,#shopTab .card,#tabShop [class*="item"],#shopTab [class*="item"],#tabShop [class*="case"],#shopTab [class*="case"]{' +
+      'position:relative!important;overflow:hidden!important;' +
+      'background:linear-gradient(160deg,#1c2232 0%,#111520 100%)!important;' +
+      'border:1px solid rgba(255,255,255,0.09)!important;' +
+      'border-bottom:3px solid #ff5500!important;' +
+      'border-radius:16px!important;' +
+      'padding:16px!important;' +
+      'box-shadow:0 12px 32px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.08)!important;' +
+      'transition:transform .22s cubic-bezier(0.22,1,0.36,1),border-color .22s ease,box-shadow .22s ease!important' +
+    '}' +
+    '#tabShop .card:hover,#shopTab .card:hover,#tabShop [class*="case"]:hover,#shopTab [class*="case"]:hover{' +
+      'transform:translateY(-3px)!important;' +
+      'border-color:rgba(255,85,0,0.55)!important;' +
+      'box-shadow:0 16px 38px rgba(255,85,0,0.18),inset 0 1px 0 rgba(255,255,255,0.14)!important' +
+    '}' +
+    '#tabShop .card:nth-child(2),#shopTab .card:nth-child(2){border-bottom-color:#a855f7!important}' +
+    '#tabShop .card:nth-child(3),#shopTab .card:nth-child(3){border-bottom-color:#ef4444!important}' +
+    '#tabShop .card:nth-child(4),#shopTab .card:nth-child(4){border-bottom-color:#f59e0b!important}' +
+    '#tabShop button,#shopTab button{' +
+      'background:linear-gradient(90deg,#ff5500 0%,#ff7722 100%)!important;' +
+      'color:#ffffff!important;border:none!important;border-radius:10px!important;' +
+      'font-weight:900!important;letter-spacing:0.5px!important;' +
+      'padding:10px 14px!important;' +
+      'box-shadow:0 6px 18px rgba(255,85,0,0.3)!important' +
+    '}' +
+    '#tabShop button:disabled,#shopTab button:disabled{' +
+      'background:#1f2430!important;color:#6b7280!important;box-shadow:none!important' +
+    '}' +
+    '#so2ShopHero{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,rgba(255,85,0,0.18) 0%,rgba(168,85,247,0.14) 50%,#121622 100%);border:1px solid rgba(255,85,0,0.35);border-radius:16px;padding:14px 16px;margin-bottom:14px}';
+  document.head.appendChild(st);
+
+  setTimeout(() => {
+    const shop = document.querySelector('#tabShop, #shopTab');
+    if (!shop || document.getElementById('so2ShopHero')) return;
+
+    const hero = document.createElement('div');
+    hero.id = 'so2ShopHero';
+
+    const left = document.createElement('div');
+    const t1 = document.createElement('div');
+    t1.style.cssText = 'font-size:10px;font-weight:900;color:#ff6b22;letter-spacing:0.9px;margin-bottom:3px;';
+    t1.innerText = 'SO2 HOUSE ARMORY • CASE & SKINS';
+    const t2 = document.createElement('div');
+    t2.style.cssText = 'font-size:14px;font-weight:900;color:#fff;';
+    t2.innerText = 'Открывай кейсы и забирай редкие награды';
+    left.appendChild(t1);
+    left.appendChild(t2);
+
+    const badge = document.createElement('div');
+    badge.style.cssText = 'padding:6px 10px;border-radius:10px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.4);color:#fbbf24;font-size:11px;font-weight:900;';
+    badge.innerText = 'ARCANE DROP';
+
+    hero.appendChild(left);
+    hero.appendChild(badge);
+    shop.insertBefore(hero, shop.firstChild);
+  }, 1000);
+})();
 
     init();
   </script>
