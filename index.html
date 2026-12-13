@@ -2866,7 +2866,7 @@ window.openClanModal = async function(tab = 'my') {
       left.appendChild(tagBox); left.appendChild(nameBox);
 
       left.onclick = async () => {
-        const { data: mems } = await db.from('players').select('tg_id,username,nickname,elo').eq('clan_id', c.id).order('elo', { ascending: false });
+        const { data: mems } = await db.from('players').select('*').eq('clan_id', c.id).order('elo', { ascending: false });
         const list = mems || [];
         card.innerHTML = '';
         const back = document.createElement('button');
