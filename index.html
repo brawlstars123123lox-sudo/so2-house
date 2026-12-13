@@ -2849,23 +2849,71 @@ window.openClanModal = async function(tab = 'my') {
       window.showToast('Клан [' + tag + '] создан!'); window.openClanModal('my');
     };
     card.appendChild(sub); card.appendChild(nIn); card.appendChild(tIn); card.appendChild(cBtn);
-  } else if (tab === 'all') {
+    } else if (tab === 'all') {
     const { data: all } = await db.from('clans').select('*').order('elo', { ascending: false }).limit(20);
     (all || []).forEach(c => {
       const r = document.createElement('div');
-      r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:9px 10px;background:#161a24;border-radius:9px;margin-bottom:5px;font-size:12px;';
-      const bT = document.createElement('b'); bT.innerText = '[' + c.tag + '] ' + c.name; r.appendChild(bT);
-      if (!currentPlayer.clan_id) {
-        const ap = document.createElement('button'); ap.innerText = '+ Заявка'; ap.style.cssText = 'padding:6px 10px;border:none;border-radius:7px;background:#22c55e;color:#052e16;font-weight:900;font-size:11px;cursor:pointer;';
-        ap.onclick = async () => {
-          await db.from('clan_requests').insert({ clan_id: c.id, player_id: currentPlayer.tg_id, player_name: currentPlayer.nickname || currentPlayer.username || String(currentPlayer.tg_id), player_elo: currentPlayer.elo || 1000, status: 'pending' });
-          window.showToast('Заявка отправлена в [' + c.tag + ']!');
-        };
-        r.appendChild(ap);
-      }
+      r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#161a24;border:1px solid rgba(255,255,255,0.05);border-radius:10px;margin-bottom:6px;font-size:12px;cursor:pointer;';
+      const left = document.createElement('div');
+      left.style.cssText = 'display:flex;align-items:center;gap:10px;flex:1;';
+      const tagBox = document.createElement('div');
+      tagBox.style.cssText = 'padding:5px 8px;border-radius:7px;background:#ff5500;color:#fff;font-weight:900;font-size:11px;';
+      tagBox.innerText = c.tag;
+      const nameBox = document.createElement('div');
+      const nEl = document.createElement('div'); nEl.style.fontWeight = '800'; nEl.innerText = c.name;
+      const sEl = document.createElement('div'); sEl.style.cssText = 'font-size:10px;color:#8b95a5;'; sEl.innerText = 'Нажми, чтобы посмотреть состав';
+      nameBox.appendChild(nEl); nameBox.appendChild(sEl);
+      left.appendChild(tagBox); left.appendChild(nameBox);
+
+      left.onclick = async () => {
+        const { data: mems } = await db.from('players').select('tg_id,username,nickname,elo').eq('clan_id', c.id).order('elo', { ascending: false });
+        const list = mems || [];
+        card.innerHTML = '';
+        const back = document.createElement('button');
+        back.innerText = '← Назад к списку кланов';
+        back.style.cssText = 'padding:7px 12px;border:none;border-radius:8px;background:#181c27;color:#fff;font-size:11px;font-weight:800;margin-bottom:10px;cursor:pointer;';
+        back.onclick = () => window.openClanModal('all');
+        card.appendChild(back);
+
+        const h = document.createElement('div');
+        h.style.cssText = 'background:#171b26;border:1px solid rgba(255,85,0,0.3);border-radius:12px;padding:12px;margin-bottom:10px;';
+        const avg = list.length ? Math.round(list.reduce((s, m) => s + Number(m.elo || 1000), 0) / list.length) : 1000;
+        const hTitle = document.createElement('div'); hTitle.style.cssText = 'font-size:16px;font-weight:900;'; hTitle.innerText = '[' + c.tag + '] ' + c.name;
+        const hSub = document.createElement('div'); hSub.style.cssText = 'font-size:11px;color:#9ca3af;margin-top:3px;'; hSub.innerText = 'Участников: ' + list.length + '/10 • Средний рейтинг: ' + avg + ' ELO';
+        h.appendChild(hTitle); h.appendChild(hSub);
+        card.appendChild(h);
+
+        list.forEach((m, idx) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;justify-content:space-between;padding:8px 10px;background:#161a24;border-radius:8px;margin-bottom:4px;font-size:12px;';
+          const sp = document.createElement('span'); sp.innerText = (idx + 1) + '. ' + (Number(m.tg_id) === Number(c.owner_id) ? '👑 ' : '') + '[' + c.tag + '] ' + (m.nickname || m.username || m.tg_id);
+          const bE = document.createElement('b'); bE.style.color = '#ff6b22'; bE.innerText = (m.elo || 1000) + ' ELO';
+          row.appendChild(sp); row.appendChild(bE);
+          card.appendChild(row);
+        });
+      };
+
+      r.appendChild(left);
+
+      const isMine = Number(currentPlayer.clan_id) === Number(c.id);
+      const ap = document.createElement('button');
+      ap.innerText = isMine ? 'Ваш клан' : '+ Вступить';
+      ap.disabled = isMine;
+      ap.style.cssText = 'padding:7px 12px;border:none;border-radius:7px;background:' + (isMine ? '#1f2430' : '#22c55e') + ';color:' + (isMine ? '#6b7280' : '#052e16') + ';font-weight:900;font-size:11px;cursor:' + (isMine ? 'default' : 'pointer') + ';';
+      ap.onclick = async (e) => {
+        e.stopPropagation();
+        if (currentPlayer.clan_id) return window.showToast('Сначала выйди из текущего клана!');
+        const { data: ex } = await db.from('clan_requests').select('id').eq('clan_id', c.id).eq('player_id', currentPlayer.tg_id).eq('status', 'pending').maybeSingle();
+        if (ex) return window.showToast('Заявка уже отправлена!');
+        await db.from('clan_requests').insert({ clan_id: c.id, player_id: currentPlayer.tg_id, player_name: currentPlayer.nickname || currentPlayer.username || String(currentPlayer.tg_id), player_elo: currentPlayer.elo || 1000, status: 'pending' });
+        if (typeof sendTgNotify === 'function' && c.owner_id) sendTgNotify(c.owner_id, '🛡️ Новая заявка в клан [' + c.tag + '] от ' + (currentPlayer.nickname || currentPlayer.username || currentPlayer.tg_id) + '! Открой «Клан -> Запросы».');
+        window.showToast('Заявка отправлена в [' + c.tag + ']!');
+      };
+      r.appendChild(ap);
       card.appendChild(r);
     });
   } else if (tab === 'req') {
+
     if (!reqs.length) {
       const noR = document.createElement('div'); noR.style.cssText = 'font-size:12px;color:#9ca3af;text-align:center;padding:16px;'; noR.innerText = 'Новых заявок нет';
       card.appendChild(noR);
