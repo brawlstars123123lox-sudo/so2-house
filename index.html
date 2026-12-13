@@ -2028,6 +2028,32 @@ updateOnlineCounters = refreshLiveOnline;
       }
     };
     submitMatchResult = window.submitResult;
+    const origOpenProfileHist = openPlayerProfile;
+    openPlayerProfile = async function(targetTgId) {
+      await origOpenProfileHist(targetTgId);
+      const box = document.getElementById('matchHistoryList') || document.getElementById('matchHistoryBox');
+      if (!box) return;
+      const tid = Number(targetTgId);
+      const { data: list } = await db.from('matches').select('*').eq('status', 'finished').order('created_at', { ascending: false }).limit(25);
+      const myMatches = (list || []).filter(m =>
+        Number(m.player1_id) === tid || Number(m.player2_id) === tid ||
+        (m.team1_ids || []).map(Number).includes(tid) || (m.team2_ids || []).map(Number).includes(tid)
+      );
+      if (!myMatches.length) {
+        box.innerHTML = '<div style="opacity:0.6;font-size:12px;text-align:center;padding:10px;">Сыгранных матчей пока нет</div>';
+        return;
+      }
+      box.innerHTML = myMatches.map(m => {
+        const isT1 = Number(m.player1_id) === tid || (m.team1_ids || []).map(Number).includes(tid);
+        const oppName = isT1 ? (m.player2_name || 'Соперник') : (m.player1_name || 'Соперник');
+        const won = (isT1 && m.p1_result === 'win') || (!isT1 && m.p2_result === 'win') || Number(m.winner_id) === tid;
+        const mapLabel = m.picked_map ? (m.picked_map + ' (' + (m.mode || '1v1') + ')') : (m.mode || '1v1');
+        return '<div class="leader-row" style="margin-bottom:6px;">' +
+          '<span><b>' + mapLabel + '</b> <span style="color:#a1a1aa;">vs ' + oppName + '</span></span>' +
+          '<b style="color:' + (won ? '#22c55e' : '#ef4444') + ';">' + (won ? '+25 ELO' : '-25 ELO') + '</b>' +
+        '</div>';
+      }).join('');
+    };
 
     init();
   </script>
