@@ -1,11 +1,11 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(200).send('Bot is active');
 
-  const BOT_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
-  const SUPABASE_URL = 'https://' + 'zordbemzkebskunqxzrr.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_0P2u4lX1cqqrwfVQWFZBPA_Pa6M2kvD';
-  const WEBAPP_URL = 'https://' + 'so2-house.vercel.app/';
-  const TG_API = 'https://api.telegram.' + 'org/bot' + BOT_TOKEN;
+  const BOT_TOKEN = '9184224992:AAHsFtebR7eEN0LzJx8NExqdWICFs1JUvso';
+  const SUPABASE_URL = 'https://supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_0P2u41XcqqrvVQfHZ6PA_Pa6M2kvD';
+  const WEBAPP_URL = 'https://vercel.app';
+  const TG_API = 'https://telegram.org' + BOT_TOKEN;
 
   async function buildStartMessage() {
     let topText = 'Пока нет игроков в рейтинге.';
@@ -14,7 +14,8 @@ export default async function handler(req, res) {
         headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
       });
       const players = await resp.json();
-           topText = players.map((p, i) => `${i + 1}. <b>${p.username}</b> · <code>${p.elo} ELO</code>`).join('\n');
+      if (Array.isArray(players) && players.length > 0) {
+        topText = players.map((p, i) => `${i + 1}. <b>${p.username}</b> · <code>${p.elo} ELO</code>`).join('\n');
       }
     } catch (e) {}
 
@@ -23,7 +24,7 @@ export default async function handler(req, res) {
       `Матчи 1v1, 2v2 и 5v5 с рейтингом ELO, баном карт, кейсами и кланами.\n\n` +
       `<blockquote><b>Топ-5 сезона</b>\n${topText}</blockquote>`
     );
-
+  }
 
   const mainKeyboard = {
     inline_keyboard: [
@@ -41,7 +42,6 @@ export default async function handler(req, res) {
       [{ text: '⬅️ Назад в меню', callback_data: 'back_start' }]
     ]
   };
-
   const cb = req.body?.callback_query;
   if (cb) {
     const chatId = cb.message.chat.id;
@@ -59,16 +59,16 @@ export default async function handler(req, res) {
 
     if (data === 'show_guide') {
       newText =
-        `📖 <b>Как играть в SO2 HOUSE:</b>\n\n` +
+        `<b>Как играть в SO2 HOUSE:</b>\n\n` +
         `1. Нажми <b>«⚔️ Открыть SO2 HOUSE»</b> и введи свой игровой ID из Standoff 2.\n` +
         `2. Выбери режим (<b>1v1</b>, <b>2v2</b> или <b>5v5</b>), при желании собери друзей в пати и нажми <b>«Найти матч»</b>.\n` +
         `3. Когда матч найдётся, капитаны по очереди вычеркивают карты, затем создают закрытое лобби в Standoff 2 по ID капитана соперников.\n` +
-        `4. После окончания матча впиши свои <b>убийства и смерти (K/D)</b>, прикрепи <b>скриншот финальной таблицы</b> и нажми «Победа» или «Поражение».\n` +
+        `4. После окончания матча впиши свои <b>убийства и смерти (K/D)</b>, прикрепи <b>скриншот финальной таблицы</b> и нажми <b>«Победа»</b> или <b>«Поражение»</b>.\n` +
         `5. За каждые <b>3 победы</b> открывай бесплатный кейс со скинами — продавай дроп и выводи голду от <b>50 G</b>!\n` +
         `6. Приглашай друзей по реферальной ссылке во вкладке «Друзья» и получай <b>+10 G</b> за каждого новичка.`;
     } else if (data === 'show_rules') {
       newText =
-        `⚖️ <b>Правила лиги SO2 HOUSE:</b>\n\n` +
+        `<b>Правила лиги SO2 HOUSE:</b>\n\n` +
         `• <b>Запрещены читы и стороннее ПО</b> — перманентный бан аккаунта и обнуление рейтинга.\n` +
         `• <b>Запрещены эмуляторы (ПК)</b> — игра проводится строго с мобильных устройств.\n` +
         `• <b>Запрещён перелив ELO и договорные матчи</b> — обнуление статистики и блокировка.\n` +
@@ -80,9 +80,7 @@ export default async function handler(req, res) {
       markup = mainKeyboard;
     }
 
-    if (newText) {
-      await fetch(`${TG_API}/editMessageText`, {
-         const hasPhoto = Boolean(cb.message.photo);
+    const hasPhoto = Boolean(cb.message.photo);
     const editMethod = hasPhoto ? 'editMessageCaption' : 'editMessageText';
     const editPayload = hasPhoto
       ? { chat_id: chatId, message_id: messageId, caption: newText, parse_mode: 'HTML', reply_markup: markup }
@@ -103,7 +101,7 @@ export default async function handler(req, res) {
   const chatId = msg.chat.id;
   const text = msg.text.trim();
 
-   if (text === '/start' || text === '/top') {
+  if (text === '/start' || text === '/top') {
     const welcomeMsg = await buildStartMessage();
     const photoUrl = `${WEBAPP_URL.replace(/\/$/, '')}/welcome.png`;
     const photoRes = await fetch(`${TG_API}/sendPhoto`, {
@@ -130,7 +128,6 @@ export default async function handler(req, res) {
       });
     }
   }
-
 
   res.status(200).send('ok');
 }
