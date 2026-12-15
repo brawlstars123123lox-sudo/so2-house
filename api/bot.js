@@ -1,11 +1,11 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(200).send('Bot is active');
 
-  const BOT_TOKEN = '9184224992:AAHsFtebR7eEN0LzJx8NExqdWICFs1JUvso';
-  const SUPABASE_URL = 'https://supabase.co';
+   const BOT_TOKEN = '9184224992:AAHsftebR7eEN0LzJx8NcxqdwICFs1JUvso';
+  const SUPABASE_URL = 'https://' + 'zordbewzkebskunqxirr.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_0P2u41XcqqrvVQfHZ6PA_Pa6M2kvD';
-  const WEBAPP_URL = 'https://vercel.app';
-  const TG_API = 'https://telegram.org' + BOT_TOKEN;
+  const WEBAPP_URL = 'https://' + 'so2-house.vercel.app/';
+  const TG_API = 'https://api.telegram.' + 'org/bot' + BOT_TOKEN;
 
   async function buildStartMessage() {
     let topText = 'Пока нет игроков в рейтинге.';
