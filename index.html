@@ -4062,7 +4062,9 @@ window.openClanModal = async function(tab = 'my') {
   }, 1250);
 })();
 (function initAuthGate() {
-  if (localStorage.getItem('so2_logged_out') !== '1') return;
+  const isLoggedOut = localStorage.getItem('so2_logged_out') === '1';
+  const isNewUser = localStorage.getItem('so2_onboarded') !== '1';
+  if (!isLoggedOut && !isNewUser) return;
 
   const gate = document.createElement('div');
   gate.id = 'so2AuthGate';
@@ -4073,64 +4075,115 @@ window.openClanModal = async function(tab = 'my') {
 
   const title = document.createElement('div');
   title.style.cssText = 'font-size:16px;font-weight:900;color:#ff6b22;margin-bottom:4px;';
-  title.innerText = 'SO2 HOUSE • ВХОД';
+  title.innerText = isLoggedOut ? 'SO2 HOUSE • ВХОД' : 'SO2 HOUSE • РЕГИСТРАЦИЯ';
 
   const sub = document.createElement('div');
   sub.style.cssText = 'font-size:11.5px;color:#9ca3af;margin-bottom:12px;';
-  sub.innerText = 'Вы вышли из аккаунта. Войдите снова — ELO, голда и клан сохранены в базе.';
+  sub.innerText = isLoggedOut
+    ? 'Вы вышли из аккаунта. Войдите снова — ELO, голда и клан сохранены в базе.'
+    : 'Укажи игровой ник и ID в Standoff 2, чтобы начать играть матчи 1v1, 2v2 и 5v5.';
 
-  const inp = document.createElement('input');
-  inp.placeholder = 'Введите ваш @username';
-  inp.style.cssText = 'width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0e14;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:12.5px;margin-bottom:8px;';
-
+  const inpStyle = 'width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0e14;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:12.5px;margin-bottom:8px;';
   const err = document.createElement('div');
   err.style.cssText = 'font-size:11px;color:#f87171;min-height:15px;margin-bottom:6px;';
 
-  const enterBtn = document.createElement('button');
-  enterBtn.type = 'button';
-  enterBtn.innerText = 'Войти в аккаунт';
-  enterBtn.style.cssText = 'width:100%;padding:11px;border:none;border-radius:10px;background:linear-gradient(90deg,#ff5500,#ff7722);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;margin-bottom:8px;';
-  enterBtn.onclick = async () => {
-    const raw = inp.value.trim().replace(/^@+/, '');
-    if (!raw) {
-      err.innerText = 'Укажите @username';
-      return;
-    }
-    err.innerText = 'Проверяем профиль...';
-    try {
-      const { data } = await db
-        .from('players')
-        .select('*')
-        .or('username.ilike.' + raw + ',username.ilike.@' + raw)
-        .maybeSingle();
-      if (!data) {
-        err.innerText = 'Аккаунт с таким @username не найден';
-        return;
-      }
-      localStorage.setItem('so2_relogin_user', data.username || ('@' + raw));
-      localStorage.removeItem('so2_logged_out');
-      location.reload();
-    } catch (e) {
-      err.innerText = 'Ошибка проверки, попробуйте ещё раз';
-    }
-  };
-
-  const tgBtn = document.createElement('button');
-  tgBtn.type = 'button';
-  tgBtn.innerText = 'Войти через текущий Telegram';
-  tgBtn.style.cssText = 'width:100%;padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;background:#171b26;color:#e5e7eb;font-size:12px;font-weight:800;cursor:pointer;';
-  tgBtn.onclick = () => {
-    localStorage.removeItem('so2_relogin_user');
-    localStorage.removeItem('so2_logged_out');
-    location.reload();
-  };
-
   box.appendChild(title);
   box.appendChild(sub);
-  box.appendChild(inp);
-  box.appendChild(err);
-  box.appendChild(enterBtn);
-  box.appendChild(tgBtn);
+
+  if (isLoggedOut) {
+    const inp = document.createElement('input');
+    inp.placeholder = 'Введите ваш @username';
+    inp.style.cssText = inpStyle;
+
+    const enterBtn = document.createElement('button');
+    enterBtn.type = 'button';
+    enterBtn.innerText = 'Войти в аккаунт';
+    enterBtn.style.cssText = 'width:100%;padding:11px;border:none;border-radius:10px;background:linear-gradient(90deg,#ff5500,#ff7722);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;margin-bottom:8px;';
+    enterBtn.onclick = async () => {
+      const raw = inp.value.trim().replace(/^@+/, '');
+      if (!raw) {
+        err.innerText = 'Укажите @username';
+        return;
+      }
+      err.innerText = 'Проверяем профиль...';
+      try {
+        const { data } = await db
+          .from('players')
+          .select('*')
+          .or('username.ilike.' + raw + ',username.ilike.@' + raw)
+          .maybeSingle();
+        if (!data) {
+          err.innerText = 'Аккаунт с таким @username не найден';
+          return;
+        }
+        localStorage.setItem('so2_relogin_user', data.username || ('@' + raw));
+        localStorage.setItem('so2_onboarded', '1');
+        localStorage.removeItem('so2_logged_out');
+        location.reload();
+      } catch (e) {
+        err.innerText = 'Ошибка проверки, попробуйте ещё раз';
+      }
+    };
+
+    const tgBtn = document.createElement('button');
+    tgBtn.type = 'button';
+    tgBtn.innerText = 'Войти через текущий Telegram';
+    tgBtn.style.cssText = 'width:100%;padding:10px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;background:#171b26;color:#e5e7eb;font-size:12px;font-weight:800;cursor:pointer;';
+    tgBtn.onclick = () => {
+      localStorage.removeItem('so2_relogin_user');
+      localStorage.setItem('so2_onboarded', '1');
+      localStorage.removeItem('so2_logged_out');
+      location.reload();
+    };
+
+    box.appendChild(inp);
+    box.appendChild(err);
+    box.appendChild(enterBtn);
+    box.appendChild(tgBtn);
+  } else {
+    const nickInp = document.createElement('input');
+    nickInp.placeholder = 'Игровой ник в Standoff 2';
+    nickInp.maxLength = 20;
+    nickInp.style.cssText = inpStyle;
+
+    const idInp = document.createElement('input');
+    idInp.placeholder = 'ID в Standoff 2 (только цифры)';
+    idInp.inputMode = 'numeric';
+    idInp.maxLength = 12;
+    idInp.style.cssText = inpStyle;
+
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
+    startBtn.innerText = 'Начать играть';
+    startBtn.style.cssText = 'width:100%;padding:11px;border:none;border-radius:10px;background:linear-gradient(90deg,#ff5500,#ff7722);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer;';
+    startBtn.onclick = async () => {
+      const nick = nickInp.value.trim();
+      const gameId = idInp.value.replace(/\D/g, '');
+      if (nick.length < 2) {
+        err.innerText = 'Введи ник (минимум 2 символа)';
+        return;
+      }
+      if (gameId.length < 5) {
+        err.innerText = 'Введи корректный ID Standoff 2';
+        return;
+      }
+      localStorage.setItem('so2_game_nick', nick);
+      localStorage.setItem('so2_game_id', gameId);
+      localStorage.setItem('so2_onboarded', '1');
+      try {
+        if (typeof currentPlayer !== 'undefined' && currentPlayer?.tg_id && typeof db !== 'undefined') {
+          await db.from('players').update({ game_id: gameId }).eq('tg_id', currentPlayer.tg_id);
+        }
+      } catch (e) {}
+      gate.remove();
+    };
+
+    box.appendChild(nickInp);
+    box.appendChild(idInp);
+    box.appendChild(err);
+    box.appendChild(startBtn);
+  }
+
   gate.appendChild(box);
   document.body.appendChild(gate);
 })();
