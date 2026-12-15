@@ -4220,23 +4220,29 @@ window.openClanModal = async function(tab = 'my') {
   document.head.appendChild(st);
 })();
 (function initSubtleGridBg() {
-  if (document.getElementById('so2GridBg')) return;
+  const oldSt = document.getElementById('so2GridStyle');
+  if (oldSt) oldSt.remove();
 
   const st = document.createElement('style');
   st.id = 'so2GridStyle';
   st.textContent =
-    '#so2GridBg{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:#0e1015;overflow:hidden}' +
-    '#so2GridBg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,0.032) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,0.032) 1px,transparent 1px);background-size:36px 36px;-webkit-mask-image:radial-gradient(ellipse 85% 75% at 50% 35%,#000 35%,transparent 100%);mask-image:radial-gradient(ellipse 85% 75% at 50% 35%,#000 35%,transparent 100%)}' +
-    '#so2GridBg::after{content:"";position:absolute;inset:-30%;background:linear-gradient(125deg,transparent 35%,rgba(255,85,0,0.065) 48%,rgba(255,255,255,0.03) 52%,transparent 65%);animation:so2GridSweep 14s ease-in-out infinite alternate;will-change:transform}' +
+    '#so2GridBg{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 50% 24%,#2b323d 0%,#151920 46%,#0b0d11 100%);overflow:hidden}' +
+    '#so2GridBg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,0.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,0.055) 1px,transparent 1px);background-size:54px 54px;-webkit-mask-image:radial-gradient(ellipse 95% 85% at 50% 30%,#000 45%,rgba(0,0,0,0.25) 100%);mask-image:radial-gradient(ellipse 95% 85% at 50% 30%,#000 45%,rgba(0,0,0,0.25) 100%)}' +
+    '#so2GridBg::after{content:"";position:absolute;inset:-35%;background:radial-gradient(circle at 50% 45%,rgba(220,232,250,0.14) 0%,rgba(148,163,184,0.05) 32%,transparent 62%);animation:so2SilverPulse 12s ease-in-out infinite alternate;will-change:transform,opacity}' +
     '@keyframes so2GridSweep{0%{transform:translate(-8%,-6%)}100%{transform:translate(8%,6%)}}' +
-    'html,body{background:#0e1015!important}' +
-    'body > *:not(#so2GridBg){position:relative;z-index:1}';
+    '@keyframes so2SilverPulse{0%{transform:translate(-6%,-4%) scale(0.95);opacity:0.75}100%{transform:translate(6%,5%) scale(1.12);opacity:1}}' +
+    'html,body{background:#0b0d11!important}' +
+    'body > *:not(#so2GridBg){position:relative;z-index:1}' +
+    '.fi-mr-box,#fiSeasonBanner,#fiDailyQuests,.so2-s-topcard,.so2-s-catrow{background:rgba(20,24,31,0.72)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border:1px solid rgba(255,255,255,0.1)!important}';
   document.head.appendChild(st);
 
-  const layer = document.createElement('div');
-  layer.id = 'so2GridBg';
-  document.body.insertBefore(layer, document.body.firstChild);
+  if (!document.getElementById('so2GridBg')) {
+    const layer = document.createElement('div');
+    layer.id = 'so2GridBg';
+    document.body.insertBefore(layer, document.body.firstChild);
+  }
 })();
+
 
     init();
   </script>
