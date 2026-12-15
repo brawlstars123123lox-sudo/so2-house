@@ -3827,6 +3827,222 @@ window.openClanModal = async function(tab = 'my') {
     }
   }, 1000);
 })();
+(function initSettingsCenter() {
+  if (window._so2SettingsReady) return;
+  window._so2SettingsReady = true;
+
+  const PRESETS = {
+    fire: {
+      name: 'FACEIT Огонь',
+      o1: 'radial-gradient(circle,#ff5500 0%,transparent 70%)',
+      o2: 'radial-gradient(circle,#7c3aed 0%,transparent 70%)',
+      o3: 'radial-gradient(circle,#1d4ed8 0%,transparent 70%)'
+    },
+    cyber: {
+      name: 'Кибер-неон',
+      o1: 'radial-gradient(circle,#06b6d4 0%,transparent 70%)',
+      o2: 'radial-gradient(circle,#ec4899 0%,transparent 70%)',
+      o3: 'radial-gradient(circle,#6366f1 0%,transparent 70%)'
+    },
+    emerald: {
+      name: 'Изумруд',
+      o1: 'radial-gradient(circle,#10b981 0%,transparent 70%)',
+      o2: 'radial-gradient(circle,#0ea5e9 0%,transparent 70%)',
+      o3: 'radial-gradient(circle,#14b8a6 0%,transparent 70%)'
+    },
+    dark: {
+      name: 'Чистый тёмный',
+      o1: 'none',
+      o2: 'none',
+      o3: 'none'
+    }
+  };
+
+  const SOUNDS = {
+    soft: { name: 'Мягкий', type: 'triangle', freq: 480, dur: 0.03 },
+    cyber: { name: 'Кибер-клик', type: 'sine', freq: 720, dur: 0.04 },
+    arcade: { name: 'Аркада', type: 'square', freq: 600, dur: 0.025 }
+  };
+
+  let sCtx = null;
+  const getCfg = () => ({
+    theme: localStorage.getItem('so2_bg_theme') || 'fire',
+    sound: localStorage.getItem('so2_sfx_pack') || 'soft',
+    muted: localStorage.getItem('so2_muted') === '1',
+    motion: localStorage.getItem('so2_motion') !== '0'
+  });
+
+  const applyTheme = () => {
+    const cfg = getCfg();
+    const p = PRESETS[cfg.theme] || PRESETS.fire;
+    const o1 = document.querySelector('.so2-orb-1');
+    const o2 = document.querySelector('.so2-orb-2');
+    const o3 = document.querySelector('.so2-orb-3');
+    if (o1) o1.style.background = p.o1;
+    if (o2) o2.style.background = p.o2;
+    if (o3) o3.style.background = p.o3;
+    [o1, o2, o3].forEach(el => {
+      if (el) el.style.animationPlayState = cfg.motion ? 'running' : 'paused';
+    });
+  };
+
+  const previewSound = (packKey) => {
+    const cfg = getCfg();
+    if (cfg.muted) return;
+    const s = SOUNDS[packKey || cfg.sound] || SOUNDS.soft;
+    try {
+      if (!sCtx) sCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (sCtx.state === 'suspended') sCtx.resume();
+      const osc = sCtx.createOscillator();
+      const gain = sCtx.createGain();
+      osc.type = s.type;
+      osc.frequency.setValueAtTime(s.freq, sCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(s.freq * 0.65, sCtx.currentTime + s.dur);
+      gain.gain.setValueAtTime(0.045, sCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, sCtx.currentTime + s.dur);
+      osc.connect(gain);
+      gain.connect(sCtx.destination);
+      osc.start();
+      osc.stop(sCtx.currentTime + s.dur);
+    } catch (e) {}
+  };
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('button, .fi-item')) previewSound();
+  }, true);
+
+  window.openSettingsModal = function() {
+    let modal = document.getElementById('so2SettingsModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'so2SettingsModal';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(7,9,14,0.88);backdrop-filter:blur(8px);z-index:1400;display:flex;align-items:center;justify-content:center;padding:14px;';
+      document.body.appendChild(modal);
+    }
+    const cfg = getCfg();
+    modal.innerHTML = '';
+    modal.style.display = 'flex';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#11141d;border:1px solid rgba(255,255,255,0.09);border-radius:16px;width:100%;max-width:400px;padding:16px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.8);';
+
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size:15px;font-weight:900;color:#ff6b22;';
+    title.innerText = '⚙️ НАСТРОЙКИ';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.innerText = '✕';
+    close.style.cssText = 'background:#181c27;border:none;color:#9ca3af;width:28px;height:28px;border-radius:8px;font-weight:800;cursor:pointer;';
+    close.onclick = () => { modal.style.display = 'none'; };
+    head.appendChild(title);
+    head.appendChild(close);
+    card.appendChild(head);
+
+    const addLabel = (txt) => {
+      const l = document.createElement('div');
+      l.style.cssText = 'font-size:10.5px;font-weight:800;color:#9ca3af;letter-spacing:0.6px;margin:10px 0 6px;text-transform:uppercase;';
+      l.innerText = txt;
+      card.appendChild(l);
+    };
+
+    addLabel('Фон приложения');
+    const bgGrid = document.createElement('div');
+    bgGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+    Object.keys(PRESETS).forEach(k => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerText = PRESETS[k].name;
+      b.style.cssText = 'padding:9px;border-radius:9px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid ' + (cfg.theme === k ? '#ff5500' : 'rgba(255,255,255,0.08)') + ';background:' + (cfg.theme === k ? 'rgba(255,85,0,0.18)' : '#171b26') + ';color:#fff;';
+      b.onclick = () => {
+        localStorage.setItem('so2_bg_theme', k);
+        applyTheme();
+        window.openSettingsModal();
+      };
+      bgGrid.appendChild(b);
+    });
+    card.appendChild(bgGrid);
+
+    addLabel('Звуковые эффекты');
+    const sfxRow = document.createElement('div');
+    sfxRow.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;';
+    Object.keys(SOUNDS).forEach(k => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerText = SOUNDS[k].name;
+      b.style.cssText = 'padding:8px 6px;border-radius:9px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid ' + (cfg.sound === k ? '#22c55e' : 'rgba(255,255,255,0.08)') + ';background:' + (cfg.sound === k ? 'rgba(34,197,94,0.16)' : '#171b26') + ';color:#fff;';
+      b.onclick = () => {
+        localStorage.setItem('so2_sfx_pack', k);
+        localStorage.setItem('so2_muted', '0');
+        previewSound(k);
+        window.openSettingsModal();
+      };
+      sfxRow.appendChild(b);
+    });
+    card.appendChild(sfxRow);
+
+    addLabel('Дополнительно');
+    const toggleBtn = (text, active, onClick) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:9px;background:#171b26;border:1px solid rgba(255,255,255,0.07);color:#fff;font-size:12px;font-weight:700;margin-bottom:6px;cursor:pointer;';
+      const sp1 = document.createElement('span');
+      sp1.innerText = text;
+      const sp2 = document.createElement('b');
+      sp2.style.color = active ? '#4ade80' : '#f87171';
+      sp2.innerText = active ? 'ВКЛ' : 'ВЫКЛ';
+      b.appendChild(sp1);
+      b.appendChild(sp2);
+      b.onclick = onClick;
+      card.appendChild(b);
+    };
+
+    toggleBtn('Звук нажатий', !cfg.muted, () => {
+      localStorage.setItem('so2_muted', cfg.muted ? '0' : '1');
+      window.openSettingsModal();
+    });
+    toggleBtn('Анимация переливания фона', cfg.motion, () => {
+      localStorage.setItem('so2_motion', cfg.motion ? '0' : '1');
+      applyTheme();
+      window.openSettingsModal();
+    });
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.innerText = 'Сбросить кэш и настройки';
+    resetBtn.style.cssText = 'width:100%;padding:9px;border:none;border-radius:9px;background:rgba(239,68,68,0.15);color:#f87171;font-size:11.5px;font-weight:800;margin-top:4px;cursor:pointer;';
+    resetBtn.onclick = () => {
+      ['so2_bg_theme', 'so2_sfx_pack', 'so2_muted', 'so2_motion'].forEach(k => localStorage.removeItem(k));
+      sessionStorage.clear();
+      applyTheme();
+      if (typeof window.showToast === 'function') window.showToast('Настройки сброшены');
+      window.openSettingsModal();
+    };
+    card.appendChild(resetBtn);
+    modal.appendChild(card);
+  };
+
+  setTimeout(() => {
+    applyTheme();
+    const sb = document.getElementById('faceitSidebar');
+    const footer = document.getElementById('fiUserFooter');
+    if (sb && footer && !document.getElementById('fiSettingsBtn')) {
+      const btn = document.createElement('button');
+      btn.id = 'fiSettingsBtn';
+      btn.type = 'button';
+      btn.className = 'fi-item';
+      btn.style.marginBottom = '6px';
+      btn.innerText = '⚙️ Настройки';
+      btn.onclick = () => {
+        sb.classList.remove('open');
+        document.getElementById('fiBackdrop')?.classList.remove('open');
+        window.openSettingsModal();
+      };
+      sb.insertBefore(btn, footer);
+    }
+  }, 1250);
+})();
 
     init();
   </script>
