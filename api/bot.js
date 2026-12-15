@@ -14,17 +14,16 @@ export default async function handler(req, res) {
         headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
       });
       const players = await resp.json();
-      if (Array.isArray(players) && players.length > 0) {
-        topText = players.map((p, i) => `${i + 1}. <b>${p.username}</b> — ${p.elo} ELO`).join('\n');
+           topText = players.map((p, i) => `${i + 1}. <b>${p.username}</b> · <code>${p.elo} ELO</code>`).join('\n');
       }
     } catch (e) {}
 
     return (
-      `🔥 <b>Добро пожаловать в SO2 HOUSE!</b>\n\n` +
-      `Соревновательная лига Standoff 2 с рейтингом ELO, пати 1v1 / 2v2 / 5v5, кейсами и призовым фондом сезона.\n\n` +
-      `🏆 <b>Топ-5 игроков прямо сейчас:</b>\n${topText}`
+      `<b>SO2 HOUSE</b> · Соревновательная лига Standoff 2\n\n` +
+      `Матчи 1v1, 2v2 и 5v5 с рейтингом ELO, баном карт, кейсами и кланами.\n\n` +
+      `<blockquote><b>Топ-5 сезона</b>\n${topText}</blockquote>`
     );
-  }
+
 
   const mainKeyboard = {
     inline_keyboard: [
@@ -83,17 +82,18 @@ export default async function handler(req, res) {
 
     if (newText) {
       await fetch(`${TG_API}/editMessageText`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatId,
-          message_id: messageId,
-          text: newText,
-          parse_mode: 'HTML',
-          reply_markup: markup
-        })
-      });
-    }
+         const hasPhoto = Boolean(cb.message.photo);
+    const editMethod = hasPhoto ? 'editMessageCaption' : 'editMessageText';
+    const editPayload = hasPhoto
+      ? { chat_id: chatId, message_id: messageId, caption: newText, parse_mode: 'HTML', reply_markup: markup }
+      : { chat_id: chatId, message_id: messageId, text: newText, parse_mode: 'HTML', reply_markup: markup };
+
+    await fetch(`${TG_API}/${editMethod}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(editPayload)
+    });
+
     return res.status(200).send('ok');
   }
 
@@ -103,19 +103,34 @@ export default async function handler(req, res) {
   const chatId = msg.chat.id;
   const text = msg.text.trim();
 
-  if (text === '/start' || text === '/top') {
+   if (text === '/start' || text === '/top') {
     const welcomeMsg = await buildStartMessage();
-    await fetch(`${TG_API}/sendMessage`, {
+    const photoUrl = `${WEBAPP_URL.replace(/\/$/, '')}/welcome.png`;
+    const photoRes = await fetch(`${TG_API}/sendPhoto`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        text: welcomeMsg,
+        photo: photoUrl,
+        caption: welcomeMsg,
         parse_mode: 'HTML',
         reply_markup: mainKeyboard
       })
     });
+    if (!photoRes.ok) {
+      await fetch(`${TG_API}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: welcomeMsg,
+          parse_mode: 'HTML',
+          reply_markup: mainKeyboard
+        })
+      });
+    }
   }
+
 
   res.status(200).send('ok');
 }
