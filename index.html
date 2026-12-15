@@ -4187,6 +4187,38 @@ window.openClanModal = async function(tab = 'my') {
   gate.appendChild(box);
   document.body.appendChild(gate);
 })();
+(function initCleanUiPass() {
+  if (document.getElementById('so2CleanUi')) return;
+
+  const st = document.createElement('style');
+  st.id = 'so2CleanUi';
+  st.textContent =
+    ':root{' +
+      '--bg:#0e1015;' +
+      '--surface:#151821;' +
+      '--surface-2:#1c202b;' +
+      '--line:rgba(255,255,255,0.08);' +
+      '--line-strong:rgba(255,255,255,0.14);' +
+      '--text:#eef0f4;' +
+      '--muted:#8b92a2;' +
+      '--accent:#ff5500' +
+    '}' +
+    '#so2AmbientBg,.so2-orb{display:none!important}' +
+    'html,body{background:var(--bg)!important;color:var(--text)!important;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;letter-spacing:0!important;-webkit-font-smoothing:antialiased}' +
+    '.fi-mr-box,#fiSeasonBanner,#fiDailyQuests,#so2ShopSearchInp{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important}' +
+    '.so2-s-topcard,.so2-s-catrow{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important;transform:none!important}' +
+    '.so2-s-catrow:hover{background:var(--surface-2)!important;border-color:var(--line-strong)!important;transform:none!important}' +
+    '.so2-fan-card{box-shadow:none!important;border-color:var(--line)!important}' +
+    '.fi-3col-side,.fi-3col-center{background:var(--surface-2)!important;border:1px solid var(--line)!important;border-radius:10px!important;box-shadow:none!important}' +
+    '.fi-3col-player{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:8px!important}' +
+    '.fi-3col-score,#miniElo,#profElo,#statElo{font-variant-numeric:tabular-nums!important}' +
+    '.fi-mr-box button[onclick]{border-radius:8px!important;border:1px solid var(--line-strong)!important;font-size:11.5px!important;letter-spacing:0.4px!important;text-shadow:0 1px 4px rgba(0,0,0,0.85)!important;box-shadow:none!important}' +
+    '.fi-mr-box button[onclick]:hover:not(:disabled){transform:none!important;border-color:var(--accent)!important;box-shadow:none!important}' +
+    'button{box-shadow:none!important;transition:background-color .15s ease,border-color .15s ease,opacity .15s ease!important}' +
+    'input,select,textarea{background:#0b0d12!important;border:1px solid var(--line)!important;border-radius:8px!important;color:var(--text)!important;box-shadow:none!important}' +
+    'input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box-shadow:none!important}';
+  document.head.appendChild(st);
+})();
 
     init();
   </script>
