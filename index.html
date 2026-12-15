@@ -2989,25 +2989,14 @@ window.openClanModal = async function(tab = 'my') {
   };
 
   setInterval(() => {
+    if (typeof currentPlayer !== 'undefined' && currentPlayer?.clan_tag) {
       ['profName', 'statName', 'profileName', 'miniName'].forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const m = (el.innerText || '').match(/@([a-zA-Z0-9_]+)/);
-      const key = m ? m[1].toLowerCase() : '';
-      const realTag = key
-        ? (tagMap[key] || tagMap['@' + key] || '')
-        : ((typeof currentPlayer !== 'undefined' && currentPlayer?.clan_tag) || '');
-      const old = el.querySelector('.fi-clan-badge');
-      if (!realTag) {
-        if (old) old.remove();
-        return;
-      }
-      if (!old) {
-        el.insertBefore(makeTagBadge(realTag), el.firstChild);
-      } else if (old.innerText !== '[' + realTag + ']') {
-        old.innerText = '[' + realTag + ']';
-      }
-    });
+        const el = document.getElementById(id);
+        if (el && !el.querySelector('.fi-clan-badge')) {
+          el.insertBefore(makeTagBadge(currentPlayer.clan_tag), el.firstChild);
+        }
+      });
+    }
 
     document.querySelectorAll('.leader-row, [class*="leader"], #ladderList > div, #topList > div').forEach(row => {
       if (row.querySelector('.fi-clan-badge')) return;
@@ -3039,10 +3028,11 @@ window.openClanModal = async function(tab = 'my') {
           map[p.username.replace('@', '').toLowerCase()] = p.clan_color;
         }
       });
-          const scope = b.closest('.leader-row, [class*="leader"], #ladderList > div, #topList > div') || b.parentElement;
-      const m = ((scope && scope.innerText) || '').match(/@([a-zA-Z0-9_]+)/);
-      const col = m ? (colorMap[m[1].toLowerCase()] || '#ff5500') : myCol;
-
+      colorMap = map;
+    } catch (e) {}
+  };
+  syncColors();
+  setInterval(syncColors, 12000);
 
   const colors = ['#ff5500', '#10b981', '#8b5cf6', '#ef4444', '#f59e0b', '#3b82f6'];
 
