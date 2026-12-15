@@ -81,7 +81,30 @@ export default async function handler(req, res) {
       markup = mainKeyboard;
     }
 
-    if (text === '/start' || text === '/top') {
+      if (newText) {
+      const hasPhoto = Boolean(cb.message.photo);
+      const editMethod = hasPhoto ? 'editMessageCaption' : 'editMessageText';
+      const editPayload = hasPhoto
+        ? { chat_id: chatId, message_id: messageId, caption: newText, parse_mode: 'HTML', reply_markup: markup }
+        : { chat_id: chatId, message_id: messageId, text: newText, parse_mode: 'HTML', reply_markup: markup };
+
+      await fetch(`${TG_API}/${editMethod}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editPayload)
+      });
+    }
+
+    return res.status(200).send('ok');
+  }
+
+  const msg = req.body?.message;
+  if (!msg || !msg.text) return res.status(200).send('ok');
+
+  const chatId = msg.chat.id;
+  const text = msg.text.trim();
+
+  if (text === '/start' || text === '/top') {
     const welcomeMsg = await buildStartMessage();
     const photoRes = await fetch(`${TG_API}/sendPhoto`, {
       method: 'POST',
@@ -108,28 +131,6 @@ export default async function handler(req, res) {
     }
   }
 
-    return res.status(200).send('ok');
-  }
-
-  const msg = req.body?.message;
-  if (!msg || !msg.text) return res.status(200).send('ok');
-
-  const chatId = msg.chat.id;
-  const text = msg.text.trim();
-
-  if (text === '/start' || text === '/top') {
-    const welcomeMsg = await buildStartMessage();
-    await fetch(`${TG_API}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: welcomeMsg,
-        parse_mode: 'HTML',
-        reply_markup: mainKeyboard
-      })
-    });
-  }
 
   res.status(200).send('ok');
 }
