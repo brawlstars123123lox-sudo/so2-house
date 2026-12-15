@@ -4306,6 +4306,118 @@ window.openClanModal = async function(tab = 'my') {
     'button:active{transform:scale(0.985)!important}';
   document.head.appendChild(st);
 })();
+(function initSidebarPolish() {
+  const old = document.getElementById('so2SidebarPolish');
+  if (old) old.remove();
+
+  const st = document.createElement('style');
+  st.id = 'so2SidebarPolish';
+  st.textContent =
+    '#faceitSidebar{' +
+      'padding:14px 12px!important;' +
+      'background:rgba(15,18,24,0.88)!important;' +
+      'border-right:1px solid rgba(255,255,255,0.09)!important;' +
+      'box-shadow:inset -1px 0 0 rgba(255,255,255,0.04),16px 0 40px rgba(0,0,0,0.45)!important' +
+    '}' +
+    '#faceitSidebar > div:first-child > div:first-child{' +
+      'background:linear-gradient(180deg,#f3f5f8 0%,#b8c0cc 100%)!important;' +
+      'color:#0e1116!important;' +
+      'border-radius:9px!important;' +
+      'box-shadow:inset 0 1px 0 #fff,0 2px 10px rgba(255,255,255,0.12)!important' +
+    '}' +
+    '#faceitSidebar .fi-item{' +
+      'display:flex!important;' +
+      'align-items:center!important;' +
+      'gap:10px!important;' +
+      'width:100%!important;' +
+      'padding:10px 12px!important;' +
+      'margin:2px 0!important;' +
+      'border-radius:10px!important;' +
+      'border:1px solid transparent!important;' +
+      'color:#9aa2b1!important;' +
+      'font-size:13px!important;' +
+      'font-weight:600!important;' +
+      'letter-spacing:0!important;' +
+      'text-align:left!important' +
+    '}' +
+    '#faceitSidebar .fi-item:hover{' +
+      'background:rgba(255,255,255,0.05)!important;' +
+      'color:#f1f3f7!important' +
+    '}' +
+    '#faceitSidebar .fi-item.active{' +
+      'background:rgba(255,255,255,0.08)!important;' +
+      'border-color:rgba(255,255,255,0.1)!important;' +
+      'color:#fff!important;' +
+      'box-shadow:inset 0 1px 0 rgba(255,255,255,0.12)!important' +
+    '}' +
+    '.so2-sb-ico{width:16px;height:16px;flex-shrink:0;opacity:0.75}' +
+    '#faceitSidebar .fi-item:hover .so2-sb-ico,#faceitSidebar .fi-item.active .so2-sb-ico{opacity:1}' +
+    '.so2-sb-sep{font-size:10px;font-weight:700;letter-spacing:0.08em;color:#5c6473;text-transform:uppercase;padding:12px 12px 4px}' +
+    '#fiMuteBtn{display:none!important}' +
+    '#fiUserFooter{' +
+      'margin-top:8px!important;' +
+      'padding:10px!important;' +
+      'border-radius:12px!important;' +
+      'background:rgba(255,255,255,0.045)!important;' +
+      'border:1px solid rgba(255,255,255,0.09)!important;' +
+      'box-shadow:inset 0 1px 0 rgba(255,255,255,0.1)!important' +
+    '}' +
+    '#fiUserFooter > div:first-child{' +
+      'width:34px!important;' +
+      'height:34px!important;' +
+      'border-radius:10px!important;' +
+      'border:1px solid rgba(255,255,255,0.16)!important;' +
+      'overflow:hidden!important' +
+    '}' +
+    '#fiUserFooter img{border-radius:9px!important}';
+  document.head.appendChild(st);
+
+  const ICONS = {
+    'Друзья': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+    'Статистика': '<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/>',
+    'Рейтинг': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+    'Клан': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    'Магазин': '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    'Настройки': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'
+  };
+
+  setInterval(() => {
+    const sb = document.getElementById('faceitSidebar');
+    if (!sb) return;
+
+    sb.querySelectorAll('.fi-item').forEach(btn => {
+      if (btn.dataset.icoDone) return;
+      const raw = (btn.innerText || '').replace(/^[+\s⚙🔊🔇]+/, '').trim();
+      const key = Object.keys(ICONS).find(k => raw === k);
+      if (!key) return;
+      btn.dataset.icoDone = '1';
+      btn.textContent = '';
+
+      const svg = document.createElementNS('http://w3.org', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.8');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('class', 'so2-sb-ico');
+      svg.innerHTML = ICONS[key];
+
+      const label = document.createElement('span');
+      label.textContent = key;
+
+      btn.appendChild(svg);
+      btn.appendChild(label);
+
+      if (key === 'Статистика' && !sb.querySelector('.so2-sb-sep')) {
+        const sep = document.createElement('div');
+        sep.className = 'so2-sb-sep';
+        sep.textContent = 'Навигация';
+        btn.parentElement.insertBefore(sep, btn);
+      }
+    });
+  }, 500);
+})();
 
     init();
   </script>
