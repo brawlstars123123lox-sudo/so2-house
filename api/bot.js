@@ -81,19 +81,33 @@ export default async function handler(req, res) {
       markup = mainKeyboard;
     }
 
-    if (newText) {
-      await fetch(`${TG_API}/editMessageText`, {
+    if (text === '/start' || text === '/top') {
+    const welcomeMsg = await buildStartMessage();
+    const photoRes = await fetch(`${TG_API}/sendPhoto`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        photo: WEBAPP_URL + 'welcome.png',
+        caption: welcomeMsg,
+        parse_mode: 'HTML',
+        reply_markup: mainKeyboard
+      })
+    });
+    if (!photoRes.ok) {
+      await fetch(`${TG_API}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: chatId,
-          message_id: messageId,
-          text: newText,
+          text: welcomeMsg,
           parse_mode: 'HTML',
-          reply_markup: markup
+          reply_markup: mainKeyboard
         })
       });
     }
+  }
+
     return res.status(200).send('ok');
   }
 
