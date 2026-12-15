@@ -4452,6 +4452,39 @@ window.openClanModal = async function(tab = 'my') {
     '}';
   document.head.appendChild(st);
 })();
+(function initBannerRestore() {
+  const old = document.getElementById('so2BannerRestore');
+  if (old) old.remove();
+
+  const st = document.createElement('style');
+  st.id = 'so2BannerRestore';
+  st.textContent =
+    '.card[style*="background"],[class*="card"][style*="background"],' +
+    '.card[style*="url("],[class*="card"][style*="url("]{' +
+      'background:revert-layer!important;' +
+      'background-size:cover!important;' +
+      'background-position:center!important;' +
+      'background-repeat:no-repeat!important' +
+    '}';
+  document.head.appendChild(st);
+
+  const restore = () => {
+    document.querySelectorAll('.card, [class*="card"]').forEach(el => {
+      const s = el.getAttribute('style') || '';
+      const hasBg = /background(-image)?\s*:/i.test(s) || /url\(/i.test(s) || el.dataset.banner || el.querySelector('img[class*="banner"], .banner-bg');
+      if (hasBg && el.style.backgroundImage) {
+        el.style.setProperty('background-image', el.style.backgroundImage, 'important');
+        el.style.setProperty('background-size', 'cover', 'important');
+        el.style.setProperty('background-position', 'center', 'important');
+      } else if (hasBg && el.style.background) {
+        el.style.setProperty('background', el.style.background, 'important');
+      }
+    });
+  };
+
+  restore();
+  setInterval(restore, 700);
+})();
 
     init();
   </script>
