@@ -4020,6 +4020,26 @@ window.openClanModal = async function(tab = 'my') {
       window.openSettingsModal();
     };
     card.appendChild(resetBtn);
+        const logoutBtn = document.createElement('button');
+    logoutBtn.type = 'button';
+    logoutBtn.innerText = '🚪 Выйти из аккаунта';
+    logoutBtn.style.cssText = 'width:100%;padding:10px;border:1px solid rgba(239,68,68,0.4);border-radius:9px;background:rgba(239,68,68,0.2);color:#fca5a5;font-size:12px;font-weight:900;margin-top:8px;cursor:pointer;';
+    logoutBtn.onclick = async () => {
+      try {
+        if (typeof currentPlayer !== 'undefined' && currentPlayer?.tg_id && typeof db !== 'undefined') {
+          await db.from('queue').delete().eq('tg_id', currentPlayer.tg_id);
+        }
+      } catch (e) {}
+      localStorage.clear();
+      sessionStorage.clear();
+      if (typeof currentPlayer !== 'undefined') currentPlayer = null;
+      if (window.Telegram?.WebApp?.initData) {
+        window.Telegram.WebApp.close();
+      } else {
+        location.reload();
+      }
+    };
+    card.appendChild(logoutBtn);
     modal.appendChild(card);
   };
 
