@@ -88,7 +88,7 @@ export default async function handler(req, res) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
-        photo: WEBAPP_URL + 'welcome.png',
+        photo: WEBAPP_URL + 'welcome.jpg',
         caption: welcomeMsg,
         parse_mode: 'HTML',
         reply_markup: mainKeyboard
