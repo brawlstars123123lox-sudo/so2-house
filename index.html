@@ -3792,6 +3792,41 @@ window.openClanModal = async function(tab = 'my') {
   }, 400);
 })();
 
+(function initLobbyCountdown() {
+  if (window._lobbyTimerStarted) return;
+  window._lobbyTimerStarted = true;
+
+  setInterval(() => {
+    const box = document.querySelector('.fi-mr-box');
+    if (!box) return;
+
+    const timerEl = Array.from(box.querySelectorAll('div, span')).find(
+      el => el.children.length === 0 && /^\d{1,2}:\d{2}$/.test((el.innerText || '').trim())
+    );
+    if (!timerEl) return;
+
+    const titleEl = Array.from(box.querySelectorAll('div, span, h3')).find(
+      el => el.children.length === 0 && /^ЛОББИ\s+/i.test((el.innerText || '').trim())
+    );
+    const key = 'so2_timer_end_' + ((titleEl && titleEl.innerText.trim()) || 'active');
+
+    let endTs = Number(sessionStorage.getItem(key) || 0);
+    if (!endTs) {
+      const parts = timerEl.innerText.trim().split(':').map(Number);
+      const totalSec = parts[0] * 60 + parts[1];
+      endTs = Date.now() + totalSec * 1000;
+      sessionStorage.setItem(key, String(endTs));
+    }
+
+    const leftSec = Math.max(0, Math.floor((endTs - Date.now()) / 1000));
+    const mm = String(Math.floor(leftSec / 60)).padStart(2, '0');
+    const ss = String(leftSec % 60).padStart(2, '0');
+    const nextTxt = mm + ':' + ss;
+    if (timerEl.innerText.trim() !== nextTxt) {
+      timerEl.innerText = nextTxt;
+    }
+  }, 1000);
+})();
 
     init();
   </script>
