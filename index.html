@@ -4502,50 +4502,62 @@ window.openClanModal = async function(tab = 'my') {
   setTimeout(goFull, 1000);
 })();
 (function initTournamentsHub() {
-  const ADMIN_USER = '@Pav3lLDurovv';
-  const isAdmin = () => ((typeof currentPlayer !== 'undefined' && currentPlayer?.username) || '').toLowerCase() === ADMIN_USER.toLowerCase();
+  const ADMIN_USERS = ['@Pav3lLDurovv', '@MoNesUUU'];
+  const TG_NOTIFY_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
+  const isAdmin = () => ADMIN_USERS.some(a => a.toLowerCase() === ((typeof currentPlayer !== 'undefined' && currentPlayer?.username) || '').toLowerCase());
+
+  const notifyTg = async (tgId, text) => {
+    if (!tgId || String(tgId).length < 5) return;
+    try {
+      await fetch('https://api.telegram.' + 'org/bot' + TG_NOTIFY_TOKEN + '/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: tgId, text, parse_mode: 'HTML' })
+      });
+    } catch (e) {}
+  };
 
   window.openTournamentsModal = async function(activeTabMap = {}) {
     let modal = document.getElementById('so2TourneyModal');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'so2TourneyModal';
-      modal.style.cssText = 'position:fixed;inset:0;background:rgba(8,10,15,0.92);backdrop-filter:blur(14px);z-index:1450;overflow-y:auto;padding:18px 14px;';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(7,9,13,0.94);backdrop-filter:blur(16px);z-index:1450;overflow-y:auto;padding:18px 14px;';
       document.body.appendChild(modal);
     }
     modal.style.display = 'block';
-    modal.innerHTML = '<div style="max-width:740px;margin:40px auto;color:#9ca3af;font-size:13px;text-align:center;">Загрузка турниров...</div>';
+    modal.innerHTML = '<div style="max-width:780px;margin:40px auto;color:#9ca3af;font-size:13px;text-align:center;">Загрузка турниров...</div>';
 
     const { data: list, error } = await db.from('tournaments').select('*').order('created_at', { ascending: false });
 
     const wrap = document.createElement('div');
-    wrap.style.cssText = 'max-width:740px;margin:0 auto;padding-bottom:40px;color:#f3f5f8;font-family:Inter,-apple-system,sans-serif;';
+    wrap.style.cssText = 'max-width:780px;margin:0 auto;padding-bottom:44px;color:#f3f5f8;font-family:Inter,-apple-system,sans-serif;';
 
     const head = document.createElement('div');
-    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08);';
-    head.innerHTML = '<div><div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#8b92a2;text-transform:uppercase;">SO2 HOUSE • COMPETITIVE</div><div style="font-size:20px;font-weight:800;color:#fff;margin-top:2px;">Турниры и кубки</div></div>';
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.08);';
+    head.innerHTML = '<div><div style="font-size:11px;font-weight:700;letter-spacing:0.1em;color:#8b92a2;text-transform:uppercase;">SO2 HOUSE • TOURNAMENTS</div><div style="font-size:21px;font-weight:800;color:#fff;margin-top:2px;">Турниры и кубки</div></div>';
     const close = document.createElement('button');
     close.type = 'button';
     close.innerText = '✕';
-    close.style.cssText = 'background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#d1d5db;width:34px;height:34px;border-radius:10px;font-weight:700;cursor:pointer;';
+    close.style.cssText = 'background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#d1d5db;width:36px;height:36px;border-radius:10px;font-weight:700;cursor:pointer;';
     close.onclick = () => { modal.style.display = 'none'; };
     head.appendChild(close);
     wrap.appendChild(head);
 
     if (isAdmin()) {
       const admBox = document.createElement('details');
-      admBox.style.cssText = 'background:rgba(22,26,34,0.85);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:12px 14px;margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12);';
+      admBox.style.cssText = 'background:rgba(22,26,34,0.88);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:12px 14px;margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12);';
       admBox.innerHTML =
         '<summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#e5e7eb;list-style:none;">+ Создать новый турнир (Панель организатора)</summary>' +
         '<div style="margin-top:12px;display:grid;gap:8px;">' +
-          '<input id="trTitle" placeholder="Название турнира (напр. SO2 HOUSE Weekend Cup #1)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px;">' +
+          '<input id="trTitle" placeholder="Название турнира (напр. Weekend CUP #1)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px;">' +
           '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">' +
             '<select id="trMode" style="padding:10px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;"><option value="5v5">5v5</option><option value="2v2">2v2</option><option value="1v1">1v1</option></select>' +
-            '<select id="trSlots" style="padding:10px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;"><option value="8">8 слотов</option><option value="16">16 слотов</option><option value="4">4 слота</option></select>' +
+            '<select id="trSlots" style="padding:10px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;"><option value="4">4 слота</option><option value="8">8 слотов</option><option value="16">16 слотов</option></select>' +
             '<input id="trPrize" placeholder="Приз (1000 G)" style="padding:10px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;">' +
             '<input id="trFee" type="number" placeholder="Взнос G (0)" style="padding:10px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;">' +
           '</div>' +
-          '<input id="trTime" placeholder="Дата и время старта (напр. Суббота, 20:00 МСК)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;">' +
+          '<input id="trTime" placeholder="Старт (напр. Суббота, 20:00 МСК)" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;">' +
           '<button id="trCreateBtn" type="button" style="padding:10px;border:none;border-radius:10px;background:linear-gradient(180deg,#f3f5f8 0%,#cfd5de 100%);color:#0f1217;font-size:13px;font-weight:800;cursor:pointer;">Опубликовать турнир</button>' +
         '</div>';
       wrap.appendChild(admBox);
@@ -4557,7 +4569,7 @@ window.openClanModal = async function(tab = 'my') {
           await db.from('tournaments').insert({
             title,
             mode: document.getElementById('trMode').value,
-            max_slots: Number(document.getElementById('trSlots').value) || 8,
+            max_slots: Number(document.getElementById('trSlots').value) || 4,
             prize: document.getElementById('trPrize').value.trim() || '500 G',
             entry_fee: Math.max(0, Number(document.getElementById('trFee').value) || 0),
             start_time: document.getElementById('trTime').value.trim() || 'Скоро'
@@ -4570,38 +4582,75 @@ window.openClanModal = async function(tab = 'my') {
       list.forEach(tr => {
         const parts = Array.isArray(tr.participants) ? tr.participants : [];
         const bracket = tr.bracket && Array.isArray(tr.bracket.rounds) ? tr.bracket : null;
-        const tab = activeTabMap[tr.id] || 'overview';
+        const tab = activeTabMap[tr.id] || (tr.status === 'live' ? 'bracket' : 'overview');
         const myId = typeof currentPlayer !== 'undefined' ? currentPlayer?.tg_id : null;
         const myEntry = myId ? parts.find(p => String(p.tg_id) === String(myId)) : null;
 
         const card = document.createElement('div');
-        card.style.cssText = 'background:rgba(20,24,31,0.86);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 14px 34px rgba(0,0,0,0.4);';
+        card.style.cssText = 'background:linear-gradient(180deg,rgba(24,29,38,0.92) 0%,rgba(16,19,26,0.94) 100%);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:18px;margin-bottom:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.15),0 18px 40px rgba(0,0,0,0.45);';
 
         const stColor = tr.status === 'open' ? '#4ade80' : '#facc15';
-        const stText = tr.status === 'open' ? 'Регистрация открыта' : 'Турнир идёт';
+        const stText = tr.status === 'open' ? 'Регистрация открыта' : 'Идёт турнир';
         card.innerHTML =
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#fff;">' + tr.mode + '</span>' +
+              '<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.14);color:#fff;">' + tr.mode + '</span>' +
               '<span style="font-size:12px;color:#8b92a2;">' + tr.start_time + '</span>' +
             '</div>' +
             '<span style="font-size:11.5px;font-weight:700;color:' + stColor + ';">● ' + stText + '</span>' +
           '</div>' +
-          '<div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:12px;">' + tr.title + '</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:rgba(10,12,17,0.75);border:1px solid rgba(255,255,255,0.07);padding:10px 12px;border-radius:12px;margin-bottom:14px;">' +
-            '<div><div style="font-size:10.5px;color:#6b7280;">Призовой фонд</div><div style="font-size:14px;font-weight:800;color:#facc15;margin-top:2px;">' + tr.prize + '</div></div>' +
-            '<div><div style="font-size:10.5px;color:#6b7280;">Взнос</div><div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px;">' + (tr.entry_fee > 0 ? tr.entry_fee + ' G' : 'Бесплатно') + '</div></div>' +
-            '<div><div style="font-size:10.5px;color:#6b7280;">Участники</div><div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px;">' + parts.length + ' / ' + tr.max_slots + '</div></div>' +
+          '<div style="font-size:19px;font-weight:800;color:#fff;margin-bottom:12px;">' + tr.title + '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:rgba(9,11,16,0.75);border:1px solid rgba(255,255,255,0.07);padding:11px 12px;border-radius:12px;margin-bottom:14px;">' +
+            '<div><div style="font-size:10.5px;color:#6b7280;">Призовой фонд</div><div style="font-size:14.5px;font-weight:800;color:#facc15;margin-top:2px;">' + tr.prize + '</div></div>' +
+            '<div><div style="font-size:10.5px;color:#6b7280;">Взнос</div><div style="font-size:14.5px;font-weight:800;color:#fff;margin-top:2px;">' + (tr.entry_fee > 0 ? tr.entry_fee + ' G' : 'Бесплатно') + '</div></div>' +
+            '<div><div style="font-size:10.5px;color:#6b7280;">Команды</div><div style="font-size:14.5px;font-weight:800;color:#fff;margin-top:2px;">' + parts.length + ' / ' + tr.max_slots + '</div></div>' +
           '</div>';
 
+        if (tr.status === 'live' && bracket && myEntry) {
+          let myMatch = null;
+          let myRound = '';
+          bracket.rounds.forEach(r => {
+            r.matches.forEach(m => {
+              if (!m.winner && (m.a === myEntry.name || m.b === myEntry.name)) {
+                myMatch = m;
+                myRound = r.name;
+              }
+            });
+          });
+          if (myMatch) {
+            const oppName = myMatch.a === myEntry.name ? myMatch.b : myMatch.a;
+            const oppObj = parts.find(p => p.name === oppName);
+            const matchBanner = document.createElement('div');
+            matchBanner.style.cssText = 'background:rgba(255,255,255,0.055);border:1px solid rgba(255,255,255,0.18);border-radius:13px;padding:12px 14px;margin-bottom:14px;';
+            matchBanner.innerHTML =
+              '<div style="font-size:10.5px;font-weight:800;letter-spacing:0.06em;color:#facc15;text-transform:uppercase;margin-bottom:4px;">ВАШ ТЕКУЩИЙ МАТЧ • ' + myRound + '</div>' +
+              '<div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:6px;">' + myEntry.name + ' <span style="color:#6b7280;">VS</span> ' + oppName + '</div>' +
+              (oppObj
+                ? '<div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">Капитан соперника: <b>' + oppObj.captain + '</b> · ID Standoff 2: <b style="color:#fff;">' + oppObj.so2_id + '</b></div>'
+                : '<div style="font-size:12px;color:#9ca3af;margin-bottom:8px;">Ожидание соперника из соседней пары...</div>');
+
+            if (oppObj) {
+              const copyBtn = document.createElement('button');
+              copyBtn.type = 'button';
+              copyBtn.innerText = 'Скопировать ID: ' + oppObj.so2_id;
+              copyBtn.style.cssText = 'padding:7px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;';
+              copyBtn.onclick = () => {
+                navigator.clipboard?.writeText(String(oppObj.so2_id));
+                if (typeof window.showToast === 'function') window.showToast('ID ' + oppObj.so2_id + ' скопирован!');
+              };
+              matchBanner.appendChild(copyBtn);
+            }
+            card.appendChild(matchBanner);
+          }
+        }
         const tabsRow = document.createElement('div');
         tabsRow.style.cssText = 'display:flex;gap:6px;margin-bottom:14px;';
-        [['overview', 'Регистрация и участники (' + parts.length + ')'], ['bracket', 'Турнирная сетка']].forEach(([k, lbl]) => {
+        [['overview', 'Участники и регистрация (' + parts.length + ')'], ['bracket', 'Турнирная сетка']].forEach(([k, lbl]) => {
           const tb = document.createElement('button');
           tb.type = 'button';
           tb.innerText = lbl;
           const act = tab === k;
-          tb.style.cssText = 'flex:1;padding:8px 10px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ' + (act ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.07)') + ';background:' + (act ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.03)') + ';color:' + (act ? '#fff' : '#8b92a2') + ';';
+          tb.style.cssText = 'flex:1;padding:9px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ' + (act ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.07)') + ';background:' + (act ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.025)') + ';color:' + (act ? '#fff' : '#8b92a2') + ';';
           tb.onclick = () => window.openTournamentsModal({ ...activeTabMap, [tr.id]: k });
           tabsRow.appendChild(tb);
         });
@@ -4613,11 +4662,11 @@ window.openClanModal = async function(tab = 'my') {
             rosterBox.style.cssText = 'display:grid;gap:6px;margin-bottom:12px;';
             parts.forEach((p, i) => {
               const row = document.createElement('div');
-              row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;background:rgba(12,15,21,0.8);border:1px solid rgba(255,255,255,0.07);';
+              row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(11,14,20,0.82);border:1px solid rgba(255,255,255,0.07);';
               row.innerHTML =
                 '<div><div style="font-size:13px;font-weight:700;color:#fff;">' + (i + 1) + '. ' + p.name + '</div>' +
                 (p.roster ? '<div style="font-size:11px;color:#8b92a2;margin-top:2px;">Состав: ' + p.roster + '</div>' : '') + '</div>' +
-                '<span style="font-size:11px;color:#6b7280;">Капитан: ' + (p.captain || '') + '</span>';
+                '<div style="text-align:right;font-size:11px;color:#8b92a2;"><div>' + (p.captain || '') + '</div><div>ID: ' + (p.so2_id || '—') + '</div></div>';
               rosterBox.appendChild(row);
             });
             card.appendChild(rosterBox);
@@ -4642,7 +4691,7 @@ window.openClanModal = async function(tab = 'my') {
             card.appendChild(doneBar);
           } else if (tr.status === 'open' && parts.length < tr.max_slots) {
             const form = document.createElement('div');
-            form.style.cssText = 'background:rgba(12,15,21,0.85);border:1px solid rgba(255,255,255,0.09);border-radius:12px;padding:12px;display:grid;gap:8px;';
+            form.style.cssText = 'background:rgba(11,14,20,0.85);border:1px solid rgba(255,255,255,0.09);border-radius:12px;padding:12px;display:grid;gap:8px;';
             const isTeam = tr.mode !== '1v1';
             const defName = isTeam
               ? ((typeof currentPlayer !== 'undefined' && currentPlayer?.clan_tag) ? currentPlayer.clan_tag + ' Team' : '')
@@ -4651,20 +4700,20 @@ window.openClanModal = async function(tab = 'my') {
             const nameInp = document.createElement('input');
             nameInp.placeholder = isTeam ? 'Название команды (напр. ZXC Squad)' : 'Ваш игровой ник';
             nameInp.value = defName;
-            nameInp.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#090b10;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;';
+            nameInp.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#080a0f;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;';
             form.appendChild(nameInp);
 
             const idInp = document.createElement('input');
             idInp.placeholder = 'ID капитана в Standoff 2';
             idInp.value = (typeof currentPlayer !== 'undefined' && currentPlayer?.so2_id) || '';
-            idInp.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#090b10;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;';
+            idInp.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#080a0f;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;';
             form.appendChild(idInp);
 
             let rosterInp = null;
             if (isTeam) {
               rosterInp = document.createElement('input');
               rosterInp.placeholder = 'Ники / @username игроков состава через запятую';
-              rosterInp.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#090b10;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;';
+              rosterInp.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 11px;border-radius:9px;background:#080a0f;border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:12.5px;';
               form.appendChild(rosterInp);
             }
 
@@ -4673,11 +4722,14 @@ window.openClanModal = async function(tab = 'my') {
             subBtn.innerText = tr.entry_fee > 0 ? ('Подать заявку (взнос ' + tr.entry_fee + ' G)') : 'Подать заявку на турнир';
             subBtn.style.cssText = 'width:100%;padding:10px;border:none;border-radius:9px;background:linear-gradient(180deg,#f3f5f8 0%,#cfd5de 100%);color:#0f1217;font-size:12.5px;font-weight:800;cursor:pointer;';
             subBtn.onclick = async () => {
-              const tName = nameInp.value.trim();
+              let tName = nameInp.value.trim();
               const capId = idInp.value.trim();
               if (!tName || !capId || typeof currentPlayer === 'undefined') {
                 if (typeof window.showToast === 'function') window.showToast('Заполни название и ID Standoff 2');
                 return;
+              }
+              if (parts.some(p => p.name.toLowerCase() === tName.toLowerCase())) {
+                tName = tName + ' (' + (currentPlayer.username || currentPlayer.tg_id) + ')';
               }
               if (tr.entry_fee > 0) {
                 const bal = Number(currentPlayer.gold || 0);
@@ -4704,39 +4756,42 @@ window.openClanModal = async function(tab = 'my') {
           }
         } else {
           const brBox = document.createElement('div');
-          brBox.style.cssText = 'background:rgba(10,12,17,0.78);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px;';
+          brBox.style.cssText = 'background:rgba(10,12,17,0.8);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:14px;';
           if (!bracket) {
             const msg = document.createElement('div');
-            msg.style.cssText = 'font-size:12.5px;color:#8b92a2;text-align:center;padding:10px;';
-            msg.innerText = 'Сетка появится после закрытия регистрации и жеребьёвки.';
+            msg.style.cssText = 'font-size:12.5px;color:#8b92a2;text-align:center;padding:12px;';
+            msg.innerText = 'Сетка появится после закрытия регистрации и старта турнира.';
             brBox.appendChild(msg);
           } else {
             const grid = document.createElement('div');
-            grid.style.cssText = 'display:grid;grid-template-columns:repeat(' + bracket.rounds.length + ',minmax(170px,1fr));gap:10px;overflow-x:auto;';
+            grid.style.cssText = 'display:grid;grid-template-columns:repeat(' + bracket.rounds.length + ',minmax(190px,1fr));gap:12px;overflow-x:auto;';
             bracket.rounds.forEach((rnd, rIdx) => {
               const col = document.createElement('div');
               const rTitle = document.createElement('div');
-              rTitle.style.cssText = 'font-size:11px;font-weight:700;color:#8b92a2;margin-bottom:6px;text-transform:uppercase;';
+              rTitle.style.cssText = 'font-size:10.5px;font-weight:800;letter-spacing:0.06em;color:#8b92a2;margin-bottom:8px;text-transform:uppercase;';
               rTitle.innerText = rnd.name;
               col.appendChild(rTitle);
 
               rnd.matches.forEach((m, mIdx) => {
                 const mc = document.createElement('div');
-                mc.style.cssText = 'background:#141821;border:1px solid rgba(255,255,255,0.09);border-radius:9px;padding:7px;margin-bottom:8px;font-size:12px;';
+                mc.style.cssText = 'background:#131720;border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:6px;margin-bottom:10px;font-size:12px;';
                 ['a', 'b'].forEach(side => {
-                  const team = m[side] || 'TBD';
-                  const win = m.winner && m.winner === team;
+                  const team = m[side] || 'Ожидание...';
+                  const isReal = team !== 'Ожидание...' && team !== 'Автопроход';
+                  const win = isReal && m.winner && m.winner === team;
                   const line = document.createElement('div');
-                  line.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border-radius:6px;' + (win ? 'background:rgba(74,222,128,0.14);color:#4ade80;font-weight:800;' : 'color:#e5e7eb;');
+                  line.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:5px 7px;border-radius:7px;' + (win ? 'background:rgba(74,222,128,0.14);color:#4ade80;font-weight:800;' : (isReal ? 'color:#e5e7eb;' : 'color:#525866;'));
                   const nm = document.createElement('span');
                   nm.innerText = team;
                   line.appendChild(nm);
 
-                  if (isAdmin() && m.a && m.b && m.a !== 'TBD' && m.b !== 'TBD') {
+                  const opp = side === 'a' ? m.b : m.a;
+                  const canWin = isAdmin() && isReal && opp && opp !== 'Ожидание...' && opp !== 'Автопроход';
+                  if (canWin) {
                     const wb = document.createElement('button');
                     wb.type = 'button';
-                    wb.innerText = 'W';
-                    wb.style.cssText = 'padding:1px 5px;border-radius:4px;border:none;background:rgba(255,255,255,0.12);color:#fff;font-size:10px;cursor:pointer;';
+                    wb.innerText = 'Победа';
+                    wb.style.cssText = 'padding:2px 6px;border-radius:5px;border:none;background:rgba(255,255,255,0.12);color:#fff;font-size:10px;font-weight:700;cursor:pointer;';
                     wb.onclick = async () => {
                       m.winner = team;
                       if (bracket.rounds[rIdx + 1]) {
@@ -4761,37 +4816,44 @@ window.openClanModal = async function(tab = 'my') {
 
         if (isAdmin()) {
           const admBar = document.createElement('div');
-          admBar.style.cssText = 'display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.07);';
+          admBar.style.cssText = 'display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);';
           const genBtn = document.createElement('button');
           genBtn.type = 'button';
-          genBtn.innerText = 'Сформировать сетку';
-          genBtn.style.cssText = 'flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.07);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;';
+          genBtn.innerText = tr.status === 'open' ? 'Запустить турнир и уведомить игроков' : 'Пересобрать сетку';
+          genBtn.style.cssText = 'flex:1;padding:9px;border-radius:9px;border:none;background:linear-gradient(180deg,#f3f5f8 0%,#cfd5de 100%);color:#0f1217;font-size:12px;font-weight:800;cursor:pointer;';
           genBtn.onclick = async () => {
-            const shuffled = [...parts].map(p => p.name).sort(() => Math.random() - 0.5);
-            const size = shuffled.length <= 4 ? 4 : 8;
-            while (shuffled.length < size) shuffled.push('BYE');
+            if (parts.length < 2) {
+              if (typeof window.showToast === 'function') window.showToast('Нужно минимум 2 участника для старта');
+              return;
+            }
+            const shuffled = [...parts].sort(() => Math.random() - 0.5);
+            const size = shuffled.length <= 2 ? 2 : (shuffled.length <= 4 ? 4 : 8);
+            while (shuffled.length < size) shuffled.push({ name: 'Автопроход' });
             const r1 = [];
             for (let i = 0; i < size; i += 2) {
-              r1.push({ a: shuffled[i], b: shuffled[i + 1], winner: shuffled[i + 1] === 'BYE' ? shuffled[i] : '' });
+              const p1 = shuffled[i];
+              const p2 = shuffled[i + 1];
+              const autoWin = p2.name === 'Автопроход' ? p1.name : (p1.name === 'Автопроход' ? p2.name : '');
+              r1.push({ a: p1.name, b: p2.name, winner: autoWin });
+              if (p1.tg_id && p2.tg_id) {
+                notifyTg(p1.tg_id, `<b>Турнир «${tr.title}» начался!</b>\n\nВаш соперник: <b>${p2.name}</b>\nКапитан: ${p2.captain}\nID Standoff 2: <code>${p2.so2_id}</code>\n\nСоздайте закрытое лобби в Standoff 2 и сыграйте матч.`);
+                notifyTg(p2.tg_id, `<b>Турнир «${tr.title}» начался!</b>\n\nВаш соперник: <b>${p1.name}</b>\nКапитан: ${p1.captain}\nID Standoff 2: <code>${p1.so2_id}</code>\n\nСоздайте закрытое лобби в Standoff 2 и сыграйте матч.`);
+              }
             }
-            const rounds = size === 8
-              ? [
-                  { name: '1/4 финала', matches: r1 },
-                  { name: 'Полуфинал', matches: [{ a: 'TBD', b: 'TBD', winner: '' }, { a: 'TBD', b: 'TBD', winner: '' }] },
-                  { name: 'Финал', matches: [{ a: 'TBD', b: 'TBD', winner: '' }] }
-                ]
-              : [
-                  { name: 'Полуфинал', matches: r1 },
-                  { name: 'Финал', matches: [{ a: 'TBD', b: 'TBD', winner: '' }] }
-                ];
+            const rounds = size === 2
+              ? [{ name: 'Финал', matches: r1 }]
+              : (size === 4
+                ? [{ name: 'Полуфинал', matches: r1 }, { name: 'Финал', matches: [{ a: 'Ожидание...', b: 'Ожидание...', winner: '' }] }]
+                : [{ name: '1/4 финала', matches: r1 }, { name: 'Полуфинал', matches: [{ a: 'Ожидание...', b: 'Ожидание...', winner: '' }, { a: 'Ожидание...', b: 'Ожидание...', winner: '' }] }, { name: 'Финал', matches: [{ a: 'Ожидание...', b: 'Ожидание...', winner: '' }] }]);
             await db.from('tournaments').update({ status: 'live', bracket: { rounds } }).eq('id', tr.id);
+            if (typeof window.showToast === 'function') window.showToast('Турнир запущен, уведомления отправлены!');
             window.openTournamentsModal({ ...activeTabMap, [tr.id]: 'bracket' });
           };
 
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.innerText = 'Удалить';
-          delBtn.style.cssText = 'padding:8px 12px;border-radius:8px;border:none;background:rgba(239,68,68,0.18);color:#fca5a5;font-size:11.5px;font-weight:700;cursor:pointer;';
+          delBtn.style.cssText = 'padding:9px 14px;border-radius:9px;border:none;background:rgba(239,68,68,0.18);color:#fca5a5;font-size:12px;font-weight:700;cursor:pointer;';
           delBtn.onclick = async () => {
             await db.from('tournaments').delete().eq('id', tr.id);
             window.openTournamentsModal(activeTabMap);
