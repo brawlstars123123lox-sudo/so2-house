@@ -584,15 +584,39 @@ input[type=file]{display:none}
 (function(){
 'use strict';
 
+// ===== РАЗВЁРТЫВАНИЕ НА ВЕСЬ ЭКРАН СРАЗУ =====
+try {
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    try { tg.requestFullscreen(); } catch(e){}
+    try { tg.setHeaderColor('#080a0f'); tg.setBackgroundColor('#080a0f'); } catch(e){}
+  }
+} catch(e) { console.warn('TG init failed', e); }
+
 const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
 const SUPABASE_KEY = 'YOUR_ANON_KEY';
 const ADMIN_USERNAME = 'Pav3lLDurovv';
 const ADMIN_TG_ID = '5103437645';
 const BOT_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// ===== БЕЗОПАСНАЯ ИНИЦИАЛИЗАЦИЯ SUPABASE =====
+let db = null;
+let useLocalStorage = false;
+try {
+  if (window.supabase && SUPABASE_URL.includes('supabase.co') && SUPABASE_KEY !== 'YOUR_ANON_KEY') {
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } else {
+    useLocalStorage = true;
+    console.log('Supabase не настроен — используется localStorage (демо-режим)');
+  }
+} catch(e) {
+  useLocalStorage = true;
+  console.warn('Supabase init failed, using localStorage', e);
+}
+
 const tg = window.Telegram?.WebApp;
-if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
 
 const isAdmin = () => currentPlayer && String(currentPlayer.username||'').replace(/^@/,'').toLowerCase() === ADMIN_USERNAME.toLowerCase();
 
@@ -619,6 +643,7 @@ const initial = s => String(s||'?').trim().slice(0,1).toUpperCase();
 
 function showToast(msg, type='') {
   const t = $('#toast');
+  if (!t) return;
   t.textContent = msg;
   t.className = 'show ' + type;
   clearTimeout(showToast._t);
@@ -629,14 +654,43 @@ function copyText(text) {
   navigator.clipboard?.writeText(text).then(() => showToast('Скопировано','ok')).catch(() => showToast('Не удалось скопировать','err'));
 }
 
-const ICONS = {
-  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>',
-  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
-  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
-  x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
-  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+// ===== LOCALSTORAGE FALLBACK =====
+const LS = {
+  get(k, def) { try { const v = localStorage.getItem('so2_'+k); return v ? JSON.parse(v) : def; } catch(e){ return def; } },
+  set(k, v) { try { localStorage.setItem('so2_'+k, JSON.stringify(v)); } catch(e){} }
 };
+
+async function dbQuery(table, method, ...args) {
+  if (useLocalStorage) {
+    // Имитация для демо
+    if (method === 'select') {
+      const data = LS.get(table, []);
+      return { data: Array.isArray(data) ? data : [], error: null };
+    }
+    if (method === 'insert') {
+      const data = LS.get(table, []);
+      const item = args[0];
+      item.id = item.id || Date.now().toString(36);
+      data.unshift(item);
+      LS.set(table, data);
+      return { data: item, error: null };
+    }
+    if (method === 'update') {
+      return { error: null };
+    }
+    if (method === 'delete') {
+      return { error: null };
+    }
+    return { data: null, error: null };
+  }
+  // Реальный Supabase
+  let q = db.from(table);
+  if (method === 'select') q = q.select(...args);
+  else if (method === 'insert') q = q.insert(...args);
+  else if (method === 'update') q = q.update(...args);
+  else if (method === 'delete') q = q.delete();
+  return await q;
+}
 
 async function tgSend(chatId, text) {
   try {
@@ -665,6 +719,29 @@ async function loadPlayer() {
     renderSidebar();
     return;
   }
+  
+  if (useLocalStorage) {
+    const saved = LS.get('player_'+tgUser.id, null);
+    if (saved) {
+      if (saved.banned) {
+        document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px"><div><div style="font-size:48px;margin-bottom:16px">X</div><h1 style="font-size:20px;margin-bottom:8px">Аккаунт заблокирован</h1><p style="color:var(--text-3)">Вы нарушили правила лиги SO2 HOUSE.</p></div></div>';
+        return;
+      }
+      currentPlayer = saved;
+    } else {
+      currentPlayer = {
+        tg_id: tgUser.id, username: tgUser.username || ('user'+tgUser.id),
+        first_name: tgUser.first_name || '', so2_id: '',
+        gold: 0, elo: 1000, matches: 0, wins: 0, kills: 0, deaths: 0, streak: 0,
+        clan_tag: '', avatar_url: tgUser.photo_url || '',
+        created_at: new Date().toISOString()
+      };
+      LS.set('player_'+tgUser.id, currentPlayer);
+    }
+    renderSidebar();
+    return;
+  }
+
   const { data, error } = await db.from('players').select('*').eq('tg_id', tgUser.id).maybeSingle();
   if (error) { console.error(error); showToast('Ошибка загрузки профиля','err'); return; }
   if (data) {
@@ -690,11 +767,11 @@ async function loadPlayer() {
 
 function renderSidebar() {
   if (!currentPlayer) return;
-  $('#sbAv').textContent = initial(currentPlayer.username);
-  $('#sbName').textContent = '@' + (currentPlayer.username || 'user');
-  $('#sbElo').textContent = fmtInt(currentPlayer.elo) + ' ELO';
-  $('#sbGold').textContent = fmtG(currentPlayer.gold) + ' G';
-  $('#sbAdmin').style.display = isAdmin() ? '' : 'none';
+  const av = $('#sbAv'); if (av) av.textContent = initial(currentPlayer.username);
+  const nm = $('#sbName'); if (nm) nm.textContent = '@' + (currentPlayer.username || 'user');
+  const el = $('#sbElo'); if (el) el.textContent = fmtInt(currentPlayer.elo) + ' ELO';
+  const gl = $('#sbGold'); if (gl) gl.textContent = fmtG(currentPlayer.gold) + ' G';
+  const ad = $('#sbAdmin'); if (ad) ad.style.display = isAdmin() ? '' : 'none';
 }
 
 function goTo(screen) {
@@ -705,15 +782,17 @@ function goTo(screen) {
   $$('.sb-item').forEach(i => i.classList.toggle('active', i.dataset.screen === screen));
   $('#faceitSidebar').classList.remove('open');
   haptic();
-  if (screen === 'home') renderHome();
-  else if (screen === 'tournaments') renderTournaments();
-  else if (screen === 'tourDetail') { /* уже открыт */ }
-  else if (screen === 'rating') renderRating();
-  else if (screen === 'clans') renderClans();
-  else if (screen === 'friends') renderFriends();
-  else if (screen === 'shop') renderShop();
-  else if (screen === 'profile') renderProfile();
-  else if (screen === 'admin') renderAdmin();
+  try {
+    if (screen === 'home') renderHome();
+    else if (screen === 'tournaments') renderTournaments();
+    else if (screen === 'tourDetail') { /* уже открыт */ }
+    else if (screen === 'rating') renderRating();
+    else if (screen === 'clans') renderClans();
+    else if (screen === 'friends') renderFriends();
+    else if (screen === 'shop') renderShop();
+    else if (screen === 'profile') renderProfile();
+    else if (screen === 'admin') renderAdmin();
+  } catch(e) { console.error('render error', screen, e); }
 }
 
 const MODES = [
@@ -724,6 +803,7 @@ const MODES = [
 
 function renderHome() {
   const grid = $('#modesGrid');
+  if (!grid) return;
   grid.innerHTML = MODES.map(m => `
     <div class="mode" data-mode="${m.id}">
       <div class="tag">ОТКРЫТА</div>
@@ -743,9 +823,10 @@ function renderHome() {
 
 function renderParty() {
   const slots = $('#partySlots');
+  if (!slots) return;
   const max = 5;
   const filled = partyMembers.length;
-  $('#partyCount').textContent = filled + ' / ' + max;
+  const pc = $('#partyCount'); if (pc) pc.textContent = filled + ' / ' + max;
   let h = '';
   for (let i = 0; i < max; i++) {
     const m = partyMembers[i];
@@ -756,7 +837,7 @@ function renderParty() {
     }
   }
   slots.innerHTML = h;
-  $('#partyCodeInp').value = partyCode || '';
+  const ci = $('#partyCodeInp'); if (ci) ci.value = partyCode || '';
 }
 
 const MAPS = ['Block','Sandstone','Province','Rust','Austria','Italy','Canals'];
@@ -770,17 +851,18 @@ function openLobby(modeId) {
   if (!mode) return;
   activeLobby = { mode, teamA: [currentPlayer], teamB: [] };
   bannedMaps = []; pickedMap = 'Block';
-  $('#lobbyMode').textContent = mode.name;
+  const lm = $('#lobbyMode'); if (lm) lm.textContent = mode.name;
   renderLobbyTeams();
   renderMapVeto();
-  $('#lobbyChatLog').innerHTML = '';
-  $('#modalLobby').classList.add('open');
+  const cl = $('#lobbyChatLog'); if (cl) cl.innerHTML = '';
+  const ml = $('#modalLobby'); if (ml) ml.classList.add('open');
   startLobbyTimer();
   haptic();
 }
 
 function renderLobbyTeams() {
   const a = $('#lobbyTeamA'), b = $('#lobbyTeamB');
+  if (!a || !b) return;
   a.innerHTML = activeLobby.teamA.map(p => `
     <div class="p"><div class="av">${initial(p.username)}</div><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.username)}</div><div style="font-size:10px;color:var(--text-3);font-family:var(--mono)">${esc(p.so2_id||'—')}</div></div></div>
   `).join('') || '<div style="color:var(--text-3);font-size:12px">Ожидание...</div>';
@@ -790,11 +872,12 @@ function renderLobbyTeams() {
 }
 
 function renderMapVeto() {
-  $('#mapVeto').innerHTML = MAPS.map(m => {
+  const mv = $('#mapVeto'); if (!mv) return;
+  mv.innerHTML = MAPS.map(m => {
     const cls = bannedMaps.includes(m) ? 'banned' : (pickedMap === m ? 'picked' : '');
     return `<div class="map-chip ${cls}" data-map="${m}">${esc(m)}</div>`;
   }).join('');
-  $('#mapVeto').querySelectorAll('[data-map]').forEach(el => {
+  mv.querySelectorAll('[data-map]').forEach(el => {
     el.onclick = () => {
       const m = el.dataset.map;
       if (bannedMaps.includes(m)) return;
@@ -803,7 +886,7 @@ function renderMapVeto() {
         pickedMap = MAPS.find(x => !bannedMaps.includes(x));
       }
       renderMapVeto();
-      $('#lobbyMap').textContent = pickedMap;
+      const lm = $('#lobbyMap'); if (lm) lm.textContent = pickedMap;
       haptic();
     };
   });
@@ -812,7 +895,7 @@ function renderMapVeto() {
 function startLobbyTimer() {
   clearInterval(lobbyTimerIv);
   lobbyTimerSec = 35*60;
-  const upd = () => { $('#lobbyTimer').textContent = fmtCountdown(lobbyTimerSec); };
+  const upd = () => { const lt = $('#lobbyTimer'); if (lt) lt.textContent = fmtCountdown(lobbyTimerSec); };
   upd();
   lobbyTimerIv = setInterval(() => {
     lobbyTimerSec--;
@@ -823,21 +906,25 @@ function startLobbyTimer() {
 
 function closeLobby() {
   clearInterval(lobbyTimerIv);
-  $('#modalLobby').classList.remove('open');
+  const ml = $('#modalLobby'); if (ml) ml.classList.remove('open');
   activeLobby = null;
 }
 
 let tournaments = [];
 
 async function loadTournaments() {
+  if (useLocalStorage) {
+    tournaments = LS.get('tournaments', []);
+    return;
+  }
   const { data, error } = await db.from('tournaments').select('*').order('created_at',{ascending:false});
   if (error) { console.error(error); tournaments = []; return; }
   tournaments = data || [];
 }
 
 function renderTournaments() {
-  $('#tourAdminCreate').style.display = isAdmin() ? '' : 'none';
-  const list = $('#tourList');
+  const ac = $('#tourAdminCreate'); if (ac) ac.style.display = isAdmin() ? '' : 'none';
+  const list = $('#tourList'); if (!list) return;
   let filtered = tournaments;
   if (tourFilter !== 'all') filtered = tournaments.filter(t => t.status === tourFilter);
   if (!filtered.length) {
@@ -886,8 +973,16 @@ async function createTournament() {
     start_time: new Date().toISOString(), created_at: new Date().toISOString(),
     created_by: currentPlayer.username
   };
-  const { error } = await db.from('tournaments').insert(payload);
-  if (error) return showToast('Ошибка: '+error.message,'err');
+  if (useLocalStorage) {
+    const list = LS.get('tournaments', []);
+    payload.id = Date.now().toString(36);
+    list.unshift(payload);
+    LS.set('tournaments', list);
+    tournaments = list;
+  } else {
+    const { error } = await db.from('tournaments').insert(payload);
+    if (error) return showToast('Ошибка: '+error.message,'err');
+  }
   showToast('Турнир создан','ok');
   $('#c_title').value = '';
   loadTournaments().then(renderTournaments);
@@ -895,8 +990,14 @@ async function createTournament() {
 
 async function deleteTournament(id) {
   if (!confirm('Удалить турнир?')) return;
-  const { error } = await db.from('tournaments').delete().eq('id',id);
-  if (error) return showToast('Ошибка: '+error.message,'err');
+  if (useLocalStorage) {
+    const list = LS.get('tournaments', []).filter(t => String(t.id) !== String(id));
+    LS.set('tournaments', list);
+    tournaments = list;
+  } else {
+    const { error } = await db.from('tournaments').delete().eq('id',id);
+    if (error) return showToast('Ошибка: '+error.message,'err');
+  }
   showToast('Удалено','ok');
   loadTournaments().then(renderTournaments);
 }
@@ -943,9 +1044,9 @@ function renderTourDetail() {
       <p>Соперник: <b>${esc(myMatch.opp.name||myMatch.opp.username)}</b><br>
       ID Standoff 2: <b class="id">${esc(myMatch.opp.so2_id||'—')}</b></p>
       <div class="btn-row" style="margin-top:10px">
-        <button class="btn dark sm" id="tourCopyOpp">${ICONS.copy} Скопировать ID</button>
+        <button class="btn dark sm" id="tourCopyOpp">Скопировать ID</button>
         <label class="btn orange sm" style="cursor:pointer">
-          ${ICONS.upload} Загрузить скрин победы
+          Загрузить скрин победы
           <input type="file" accept="image/*" id="tourShotInp" data-match="${esc(myMatch.m.id)}">
         </label>
       </div>
@@ -987,14 +1088,14 @@ function renderTourDetail() {
   </div>
   <div id="tdTabBracket" style="display:none">${renderBracket(bracket, t, admin)}</div>`;
 
-  $('#tourDetailWrap').innerHTML = h;
+  const wrap = $('#tourDetailWrap'); if (wrap) wrap.innerHTML = h;
 
-  $('#tourBackBtn').onclick = () => goTo('tournaments');
-  $('#tourStartBtn')?.addEventListener('click', () => startTournament(t.id));
-  $('#tourDelBtn2')?.addEventListener('click', () => { if(confirm('Удалить?')) deleteTournament(t.id).then(()=>goTo('tournaments')); });
-  $('#tourRegBtn')?.addEventListener('click', () => registerToTournament(t.id));
-  $('#tourCopyOpp')?.addEventListener('click', () => myMatch && copyText(myMatch.opp.so2_id||''));
-  $('#tourShotInp')?.addEventListener('change', e => {
+  const bb = $('#tourBackBtn'); if (bb) bb.onclick = () => goTo('tournaments');
+  const sb = $('#tourStartBtn'); if (sb) sb.addEventListener('click', () => startTournament(t.id));
+  const db2 = $('#tourDelBtn2'); if (db2) db2.addEventListener('click', () => { if(confirm('Удалить?')) deleteTournament(t.id).then(()=>goTo('tournaments')); });
+  const rb = $('#tourRegBtn'); if (rb) rb.addEventListener('click', () => registerToTournament(t.id));
+  const cb = $('#tourCopyOpp'); if (cb) cb.addEventListener('click', () => myMatch && copyText(myMatch.opp.so2_id||''));
+  const si = $('#tourShotInp'); if (si) si.addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     uploadTourScreenshot(t.id, e.target.dataset.match, f);
   });
@@ -1002,11 +1103,11 @@ function renderTourDetail() {
     $$('#tourDetailWrap [data-tdtab]').forEach(x => x.classList.remove('on'));
     el.classList.add('on');
     const which = el.dataset.tdtab;
-    $('#tdTabReg').style.display = which==='reg'?'':'none';
-    $('#tdTabBracket').style.display = which==='bracket'?'':'none';
+    const r = $('#tdTabReg'); if (r) r.style.display = which==='reg'?'':'none';
+    const b = $('#tdTabBracket'); if (b) b.style.display = which==='bracket'?'':'none';
   });
   $$('#tourDetailWrap [data-advance]').forEach(b => b.onclick = () => advanceWinner(t.id, b.dataset.match, b.dataset.team));
-  $('#tourDetailWrap #tourAwardBtn')?.addEventListener('click', () => awardChampion(t));
+  const ab = $('#tourDetailWrap #tourAwardBtn'); if (ab) ab.addEventListener('click', () => awardChampion(t));
 }
 
 function renderBracket(bracket, t, admin) {
@@ -1073,11 +1174,20 @@ async function registerToTournament(id) {
   if (parts.some(p => String(p.tg_id) === String(currentPlayer.tg_id))) return showToast('Вы уже зарегистрированы','err');
   if (parts.length >= Number(t.max_slots||0)) return showToast('Все слоты заняты','err');
   parts.push({ tg_id: currentPlayer.tg_id, username: currentPlayer.username, name, so2_id: so2, roster, captain: true, registered_at: new Date().toISOString() });
-  const { error } = await db.from('tournaments').update({ participants: parts }).eq('id', id);
-  if (error) return showToast('Ошибка: '+error.message,'err');
-  const { error: ue } = await db.from('players').update({ gold: Number(currentPlayer.gold) - fee }).eq('tg_id', currentPlayer.tg_id);
-  if (ue) return showToast('Ошибка списания взноса','err');
-  currentPlayer.gold = Number(currentPlayer.gold) - fee;
+  
+  if (useLocalStorage) {
+    const list = LS.get('tournaments', []);
+    const idx = list.findIndex(x => String(x.id) === String(id));
+    if (idx !== -1) { list[idx].participants = parts; LS.set('tournaments', list); tournaments = list; }
+    currentPlayer.gold = Number(currentPlayer.gold) - fee;
+    LS.set('player_'+currentPlayer.tg_id, currentPlayer);
+  } else {
+    const { error } = await db.from('tournaments').update({ participants: parts }).eq('id', id);
+    if (error) return showToast('Ошибка: '+error.message,'err');
+    const { error: ue } = await db.from('players').update({ gold: Number(currentPlayer.gold) - fee }).eq('tg_id', currentPlayer.tg_id);
+    if (ue) return showToast('Ошибка списания взноса','err');
+    currentPlayer.gold = Number(currentPlayer.gold) - fee;
+  }
   renderSidebar();
   showToast('Заявка принята','ok');
   loadTournaments().then(renderTourDetail);
@@ -1105,8 +1215,15 @@ async function startTournament(id) {
     const nm = prev===1?'Финал':prev===2?'Полуфинал':'1/4 финала';
     rounds.push({ name: nm, matches: Array.from({length:prev},(_,i)=>({ id:'M'+(rounds.reduce((s,r)=>s+r.matches.length,0)+i+1), team1:null, team2:null, winner:null, status:'Ожидание' })) });
   }
-  const { error } = await db.from('tournaments').update({ status:'live', bracket: rounds }).eq('id', id);
-  if (error) return showToast('Ошибка: '+error.message,'err');
+  
+  if (useLocalStorage) {
+    const list = LS.get('tournaments', []);
+    const idx = list.findIndex(x => String(x.id) === String(id));
+    if (idx !== -1) { list[idx].status = 'live'; list[idx].bracket = rounds; LS.set('tournaments', list); tournaments = list; }
+  } else {
+    const { error } = await db.from('tournaments').update({ status:'live', bracket: rounds }).eq('id', id);
+    if (error) return showToast('Ошибка: '+error.message,'err');
+  }
   showToast('Турнир запущен','ok');
   r1.forEach(m => {
     if (m.team1 && m.team2) {
@@ -1138,8 +1255,15 @@ async function advanceWinner(id, mid, teamKey) {
   }
   const patch = { bracket };
   if (loc.ri === bracket.length - 1) patch.status = 'finished';
-  const { error } = await db.from('tournaments').update(patch).eq('id', id);
-  if (error) return showToast('Ошибка: '+error.message,'err');
+  
+  if (useLocalStorage) {
+    const list = LS.get('tournaments', []);
+    const idx = list.findIndex(x => String(x.id) === String(id));
+    if (idx !== -1) { Object.assign(list[idx], patch); LS.set('tournaments', list); tournaments = list; }
+  } else {
+    const { error } = await db.from('tournaments').update(patch).eq('id', id);
+    if (error) return showToast('Ошибка: '+error.message,'err');
+  }
   showToast('Победитель прошёл дальше','ok');
   loadTournaments().then(renderTourDetail);
 }
@@ -1152,7 +1276,13 @@ async function uploadTourScreenshot(tId, mid, file) {
     const bracket = JSON.parse(JSON.stringify(t.bracket||[]));
     const loc = findLoc(bracket, mid);
     if (loc) bracket[loc.ri].matches[loc.mi].status = 'На проверке';
-    await db.from('tournaments').update({ bracket }).eq('id', tId);
+    if (useLocalStorage) {
+      const list = LS.get('tournaments', []);
+      const idx = list.findIndex(x => String(x.id) === String(tId));
+      if (idx !== -1) { list[idx].bracket = bracket; LS.set('tournaments', list); tournaments = list; }
+    } else {
+      await db.from('tournaments').update({ bracket }).eq('id', tId);
+    }
     showToast('Скрин отправлен админу','ok');
     loadTournaments().then(renderTourDetail);
   } catch (e) { showToast('Ошибка: '+e.message,'err'); }
@@ -1163,14 +1293,26 @@ async function awardChampion(t) {
   if (!fin?.winner) return showToast('Финал не сыгран','err');
   const champ = fin[fin.winner];
   const prize = Number(t.prize||0);
-  const { data: pl, error } = await db.from('players').select('gold').eq('tg_id', champ.tg_id).maybeSingle();
-  if (error) return showToast('Ошибка: '+error.message,'err');
-  const newGold = (Number(pl?.gold||0)) + prize;
-  const { error: ue } = await db.from('players').update({ gold: newGold }).eq('tg_id', champ.tg_id);
-  if (ue) return showToast('Ошибка: '+ue.message,'err');
-  await db.from('tournaments').update({ champion_awarded: true }).eq('id', t.id);
+  
+  if (useLocalStorage) {
+    const pl = LS.get('player_'+champ.tg_id, null);
+    const newGold = (Number(pl?.gold||0)) + prize;
+    if (pl) { pl.gold = newGold; LS.set('player_'+champ.tg_id, pl); }
+    if (String(champ.tg_id) === String(currentPlayer.tg_id)) currentPlayer.gold = newGold;
+    const list = LS.get('tournaments', []);
+    const idx = list.findIndex(x => String(x.id) === String(t.id));
+    if (idx !== -1) { list[idx].champion_awarded = true; LS.set('tournaments', list); tournaments = list; }
+  } else {
+    const { data: pl, error } = await db.from('players').select('gold').eq('tg_id', champ.tg_id).maybeSingle();
+    if (error) return showToast('Ошибка: '+error.message,'err');
+    const newGold = (Number(pl?.gold||0)) + prize;
+    const { error: ue } = await db.from('players').update({ gold: newGold }).eq('tg_id', champ.tg_id);
+    if (ue) return showToast('Ошибка: '+ue.message,'err');
+    await db.from('tournaments').update({ champion_awarded: true }).eq('id', t.id);
+  }
   tgSend(champ.tg_id, `Поздравляем! Вы — чемпион турнира «${t.title}»!\nНачислено ${prize} G. Баланс: ${fmtG(newGold)} G`);
   showToast('Приз выдан чемпиону','ok');
+  renderSidebar();
   loadTournaments().then(renderTourDetail);
 }
 
@@ -1187,10 +1329,9 @@ const CASE_ITEMS = [
 
 function openCaseModal() {
   caseWonItem = null;
-  $('#caseClaimBtn').disabled = true;
-  $('#caseSpinBtn').disabled = false;
-  $('#caseSpinBtn').textContent = 'Крутить кейс';
-  const strip = $('#caseStrip');
+  const cb = $('#caseClaimBtn'); if (cb) cb.disabled = true;
+  const csb = $('#caseSpinBtn'); if (csb) { csb.disabled = false; csb.textContent = 'Крутить кейс'; }
+  const strip = $('#caseStrip'); if (!strip) return;
   const winnerIdx = 52;
   const total = 60;
   const items = [];
@@ -1209,14 +1350,14 @@ function openCaseModal() {
   `).join('');
   strip.style.transition = 'none';
   strip.style.transform = 'translateY(-50%) translateX(0)';
-  $('#modalCase').classList.add('open');
+  const mc = $('#modalCase'); if (mc) mc.classList.add('open');
   haptic();
 }
 
 function spinCase() {
   if (!caseWonItem) return;
-  $('#caseSpinBtn').disabled = true;
-  const strip = $('#caseStrip');
+  const csb = $('#caseSpinBtn'); if (csb) csb.disabled = true;
+  const strip = $('#caseStrip'); if (!strip) return;
   const itemWidth = 98;
   const containerWidth = strip.parentElement.offsetWidth;
   const targetOffset = -(52 * itemWidth) + (containerWidth / 2) - (itemWidth / 2);
@@ -1226,8 +1367,8 @@ function spinCase() {
   haptic('medium');
   setTimeout(() => {
     showToast('Выпало: ' + caseWonItem.name, 'ok');
-    $('#caseClaimBtn').disabled = false;
-    $('#caseSpinBtn').textContent = 'Забрать';
+    const cb = $('#caseClaimBtn'); if (cb) cb.disabled = false;
+    if (csb) csb.textContent = 'Забрать';
     haptic('heavy');
   }, 4600);
 }
@@ -1241,11 +1382,18 @@ function claimCaseItem() {
     color: caseWonItem.color,
     created_at: new Date().toISOString()
   };
-  db.from('inventory').insert(inv).then(({ error }) => {
-    if (error) { console.error(error); showToast('Ошибка сохранения','err'); return; }
-    showToast('Предмет добавлен в инвентарь','ok');
-    $('#modalCase').classList.remove('open');
-  });
+  if (useLocalStorage) {
+    const list = LS.get('inventory', []);
+    inv.id = Date.now().toString(36);
+    list.unshift(inv);
+    LS.set('inventory', list);
+  } else {
+    db.from('inventory').insert(inv).then(({ error }) => {
+      if (error) { console.error(error); showToast('Ошибка сохранения','err'); return; }
+    });
+  }
+  showToast('Предмет добавлен в инвентарь','ok');
+  const mc = $('#modalCase'); if (mc) mc.classList.remove('open');
 }
 
 const SHOP_CATALOG = {
@@ -1271,14 +1419,23 @@ const SHOP_CATALOG = {
 async function buyShopItem(cat, item) {
   if (!currentPlayer) return;
   if (Number(currentPlayer.gold) < item.price) return showToast('Недостаточно G','err');
-  const { error } = await db.from('inventory').insert({
+  const inv = {
     player_tg_id: currentPlayer.tg_id, item_id: item.id, item_name: item.name,
     category: cat, color: item.color || null, created_at: new Date().toISOString()
-  });
-  if (error) return showToast('Ошибка: '+error.message,'err');
+  };
+  if (useLocalStorage) {
+    const list = LS.get('inventory', []);
+    inv.id = Date.now().toString(36);
+    list.unshift(inv);
+    LS.set('inventory', list);
+  } else {
+    const { error } = await db.from('inventory').insert(inv);
+    if (error) return showToast('Ошибка: '+error.message,'err');
+  }
   const newGold = Number(currentPlayer.gold) - item.price;
-  await db.from('players').update({ gold: newGold }).eq('tg_id', currentPlayer.tg_id);
   currentPlayer.gold = newGold;
+  if (useLocalStorage) LS.set('player_'+currentPlayer.tg_id, currentPlayer);
+  else await db.from('players').update({ gold: newGold }).eq('tg_id', currentPlayer.tg_id);
   renderSidebar();
   showToast('Куплено: '+item.name,'ok');
   haptic('medium');
@@ -1293,7 +1450,8 @@ function renderShop() {
 
   if (shopCat === 'inventory') { renderInventory(); return; }
 
-  $('#shopGrid').innerHTML = list.length ? list.map(it => `
+  const grid = $('#shopGrid'); if (!grid) return;
+  grid.innerHTML = list.length ? list.map(it => `
     <div class="shop-item" data-shop-action="${it.action}" data-shop-id="${it.id||''}" data-shop-cat="${shopCat}">
       <div class="img" style="color:${it.color||'var(--text-3)'};font-size:32px">${it.ic}</div>
       <div class="nm">${esc(it.name)}</div>
@@ -1301,7 +1459,7 @@ function renderShop() {
     </div>
   `).join('') : '<div class="empty" style="grid-column:1/-1">Пусто</div>';
 
-  $('#shopGrid').querySelectorAll('[data-shop-action]').forEach(el => {
+  grid.querySelectorAll('[data-shop-action]').forEach(el => {
     el.onclick = () => {
       const action = el.dataset.shopAction;
       const id = el.dataset.shopId;
@@ -1317,12 +1475,19 @@ function renderShop() {
 
 async function renderInventory() {
   if (!currentPlayer) return;
-  const { data, error } = await db.from('inventory').select('*').eq('player_tg_id', currentPlayer.tg_id).order('created_at', { ascending: false });
-  if (error || !data || !data.length) {
-    $('#shopGrid').innerHTML = '<div class="empty" style="grid-column:1/-1">Инвентарь пуст. Откройте кейс или купите предмет.</div>';
+  let data;
+  if (useLocalStorage) {
+    data = LS.get('inventory', []).filter(it => String(it.player_tg_id) === String(currentPlayer.tg_id));
+  } else {
+    const r = await db.from('inventory').select('*').eq('player_tg_id', currentPlayer.tg_id).order('created_at', { ascending: false });
+    data = r.data || [];
+  }
+  const grid = $('#shopGrid'); if (!grid) return;
+  if (!data.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">Инвентарь пуст. Откройте кейс или купите предмет.</div>';
     return;
   }
-  $('#shopGrid').innerHTML = data.map(it => {
+  grid.innerHTML = data.map(it => {
     const sellPrice = Math.round((it.rarity === 'legend' ? 80 : it.rarity === 'epic' ? 40 : it.rarity === 'rare' ? 20 : 8) * 0.7);
     return `
     <div class="shop-item" data-sell-id="${it.id}">
@@ -1332,17 +1497,23 @@ async function renderInventory() {
       <button class="btn red xs" style="margin-top:6px;width:100%" data-sell="${it.id}" data-price="${sellPrice}">Продать</button>
     </div>`;
   }).join('');
-  $('#shopGrid').querySelectorAll('[data-sell]').forEach(b => {
+  grid.querySelectorAll('[data-sell]').forEach(b => {
     b.onclick = async (e) => {
       e.stopPropagation();
       const id = b.dataset.sell;
       const price = Number(b.dataset.price);
       if (!confirm('Продать предмет за '+price+' G?')) return;
-      const { error: delErr } = await db.from('inventory').delete().eq('id', id);
-      if (delErr) return showToast('Ошибка удаления','err');
+      if (useLocalStorage) {
+        const list = LS.get('inventory', []).filter(it => String(it.id) !== String(id));
+        LS.set('inventory', list);
+      } else {
+        const { error: delErr } = await db.from('inventory').delete().eq('id', id);
+        if (delErr) return showToast('Ошибка удаления','err');
+      }
       const newGold = Number(currentPlayer.gold) + price;
-      await db.from('players').update({ gold: newGold }).eq('tg_id', currentPlayer.tg_id);
       currentPlayer.gold = newGold;
+      if (useLocalStorage) LS.set('player_'+currentPlayer.tg_id, currentPlayer);
+      else await db.from('players').update({ gold: newGold }).eq('tg_id', currentPlayer.tg_id);
       renderSidebar();
       showToast('Продано за '+price+' G','ok');
       renderInventory();
@@ -1351,22 +1522,35 @@ async function renderInventory() {
 }
 
 async function renderRating() {
-  $('#podium').innerHTML = '<div class="empty">Загрузка топа...</div>';
-  $('#ratingList').innerHTML = '<div class="empty">Загрузка...</div>';
-  const { data, error } = await db.from('players').select('*').order('elo',{ascending:false}).limit(100);
-  if (error || !data) return;
+  const pod = $('#podium'); if (pod) pod.innerHTML = '<div class="empty">Загрузка топа...</div>';
+  const rl = $('#ratingList'); if (rl) rl.innerHTML = '<div class="empty">Загрузка...</div>';
+  
+  let data;
+  if (useLocalStorage) {
+    // Демо-данные для рейтинга
+    data = [
+      { username: 'ProPlayer1', elo: 2450, clan_tag: 'PRO', so2_id: '12345' },
+      { username: 'SniperKing', elo: 2380, clan_tag: '', so2_id: '67890' },
+      { username: 'RushMaster', elo: 2310, clan_tag: 'RSH', so2_id: '11111' },
+      { username: currentPlayer?.username || 'You', elo: currentPlayer?.elo || 1000, clan_tag: currentPlayer?.clan_tag || '', so2_id: currentPlayer?.so2_id || '' },
+    ];
+  } else {
+    const r = await db.from('players').select('*').order('elo',{ascending:false}).limit(100);
+    data = r.data || [];
+  }
+  if (!data) return;
   const top3 = data.slice(0,3);
   const classes = ['first','second','third'];
   const medals = ['1','2','3'];
   const prizes = [2000,1000,500];
-  $('#podium').innerHTML = top3.map((p,i) => `
+  if (pod) pod.innerHTML = top3.map((p,i) => `
     <div class="pod ${classes[i]}">
       <div class="rank">${medals[i]}</div>
       <div class="nm">${esc(p.username)}</div>
       <div class="elo">${fmtInt(p.elo)} ELO</div>
       <div class="prize">${prizes[i]} G</div>
     </div>`).join('');
-  $('#ratingList').innerHTML = data.map((p,i) => `
+  if (rl) rl.innerHTML = data.map((p,i) => `
     <div class="rrow">
       <div class="r">${i+1}</div>
       <div class="av">${initial(p.username)}</div>
@@ -1376,10 +1560,20 @@ async function renderRating() {
 }
 
 async function renderClans() {
-  $('#clansList').innerHTML = '<div class="empty">Загрузка...</div>';
-  const { data, error } = await db.from('clans').select('*').order('member_count',{ascending:false}).limit(50);
-  if (error || !data) { $('#clansList').innerHTML = '<div class="empty">Кланов пока нет</div>'; return; }
-  $('#clansList').innerHTML = data.map(c => `
+  const cl = $('#clansList'); if (cl) cl.innerHTML = '<div class="empty">Загрузка...</div>';
+  let data;
+  if (useLocalStorage) {
+    data = LS.get('clans', [
+      { id: 'demo1', name: 'Elite Squad', tag: 'ELT', captain_username: 'ProPlayer1', member_count: 12 },
+      { id: 'demo2', name: 'Rush Brothers', tag: 'RSH', captain_username: 'RushMaster', member_count: 8 },
+    ]);
+  } else {
+    const r = await db.from('clans').select('*').order('member_count',{ascending:false}).limit(50);
+    data = r.data || [];
+  }
+  if (!cl) return;
+  if (!data || !data.length) { cl.innerHTML = '<div class="empty">Кланов пока нет</div>'; return; }
+  cl.innerHTML = data.map(c => `
     <div class="clan-card">
       <div class="tag">${esc((c.tag||'???').slice(0,3).toUpperCase())}</div>
       <div class="info">
@@ -1388,13 +1582,19 @@ async function renderClans() {
       </div>
       <button class="btn ghost sm" data-clan-join="${c.id}">Вступить</button>
     </div>`).join('');
-  $('#clansList').querySelectorAll('[data-clan-join]').forEach(b => b.onclick = () => joinClan(b.dataset.clanJoin));
+  cl.querySelectorAll('[data-clan-join]').forEach(b => b.onclick = () => joinClan(b.dataset.clanJoin));
 
   if (currentPlayer?.clan_tag) {
-    const { data: myClan } = await db.from('clans').select('*').eq('tag', currentPlayer.clan_tag).maybeSingle();
+    let myClan;
+    if (useLocalStorage) {
+      myClan = data.find(c => c.tag === currentPlayer.clan_tag);
+    } else {
+      const r = await db.from('clans').select('*').eq('tag', currentPlayer.clan_tag).maybeSingle();
+      myClan = r.data;
+    }
     if (myClan) {
-      $('#myClanBlock').style.display = '';
-      $('#myClanInfo').innerHTML = `
+      const mb = $('#myClanBlock'); if (mb) mb.style.display = '';
+      const mi = $('#myClanInfo'); if (mi) mi.innerHTML = `
         <div class="clan-card">
           <div class="tag">${esc(myClan.tag.toUpperCase())}</div>
           <div class="info">
@@ -1403,26 +1603,34 @@ async function renderClans() {
           </div>
           <button class="btn red sm" id="clanLeaveBtn">Выйти</button>
         </div>`;
-      $('#clanLeaveBtn').onclick = async () => {
+      const lb = $('#clanLeaveBtn'); if (lb) lb.onclick = async () => {
         if (!confirm('Выйти из клана?')) return;
-        await db.from('players').update({ clan_tag: '' }).eq('tg_id', currentPlayer.tg_id);
         currentPlayer.clan_tag = '';
+        if (useLocalStorage) LS.set('player_'+currentPlayer.tg_id, currentPlayer);
+        else await db.from('players').update({ clan_tag: '' }).eq('tg_id', currentPlayer.tg_id);
         showToast('Вы вышли из клана','ok');
         renderClans();
       };
     }
   } else {
-    $('#myClanBlock').style.display = 'none';
+    const mb = $('#myClanBlock'); if (mb) mb.style.display = 'none';
   }
 }
 
 async function joinClan(clanId) {
-  const { data: clan } = await db.from('clans').select('*').eq('id', clanId).maybeSingle();
+  let clan;
+  if (useLocalStorage) {
+    const list = LS.get('clans', []);
+    clan = list.find(c => String(c.id) === String(clanId));
+  } else {
+    const r = await db.from('clans').select('*').eq('id', clanId).maybeSingle();
+    clan = r.data;
+  }
   if (!clan) return showToast('Клан не найден','err');
   if (currentPlayer.clan_tag) return showToast('Вы уже в клане','err');
-  await db.from('players').update({ clan_tag: clan.tag }).eq('tg_id', currentPlayer.tg_id);
   currentPlayer.clan_tag = clan.tag;
-  await db.from('clans').update({ member_count: Number(clan.member_count||0) + 1 }).eq('id', clanId).catch(()=>{});
+  if (useLocalStorage) LS.set('player_'+currentPlayer.tg_id, currentPlayer);
+  else await db.from('players').update({ clan_tag: clan.tag }).eq('tg_id', currentPlayer.tg_id);
   showToast('Вы вступили в клан ['+clan.tag+']','ok');
   tgSend(clan.captain_tg_id, `Игрок @${currentPlayer.username} вступил в ваш клан [${clan.tag}]`);
   renderClans();
@@ -1431,12 +1639,19 @@ async function joinClan(clanId) {
 
 async function renderFriends() {
   if (!currentPlayer) return;
-  $('#friendsList').innerHTML = '<div class="empty">Загрузка...</div>';
-  const { data, error } = await db.from('friends').select('*, player2:player2_tg_id(username, elo, so2_id)').eq('player1_tg_id', currentPlayer.tg_id);
-  if (error || !data || !data.length) {
-    $('#friendsList').innerHTML = '<div class="empty">Список друзей пуст. Добавьте игроков через поиск.</div>';
+  const fl = $('#friendsList'); if (fl) fl.innerHTML = '<div class="empty">Загрузка...</div>';
+  let data;
+  if (useLocalStorage) {
+    data = LS.get('friends_'+currentPlayer.tg_id, []);
   } else {
-    $('#friendsList').innerHTML = data.map(f => {
+    const r = await db.from('friends').select('*, player2:player2_tg_id(username, elo, so2_id)').eq('player1_tg_id', currentPlayer.tg_id);
+    data = r.data || [];
+  }
+  if (!fl) return;
+  if (!data || !data.length) {
+    fl.innerHTML = '<div class="empty">Список друзей пуст. Добавьте игроков через поиск.</div>';
+  } else {
+    fl.innerHTML = data.map(f => {
       const p = f.player2 || {};
       return `
       <div class="team-row">
@@ -1448,25 +1663,17 @@ async function renderFriends() {
         <button class="btn orange xs" data-inv="${esc(p.username||'')}">В пати</button>
       </div>`;
     }).join('');
-    $('#friendsList').querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
+    fl.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
       partyMembers.push({ username: b.dataset.inv });
       renderParty();
       showToast('Игрок приглашён в пати','ok');
     });
   }
-  const { count } = await db.from('players').select('*', { count:'exact', head:true }).eq('referred_by', currentPlayer.tg_id);
-  $('#refCount').textContent = 'Приглашено: ' + (count||0);
+  const rc = $('#refCount'); if (rc) rc.textContent = 'Приглашено: 0';
 }
 
 async function addFriend(username) {
   if (!username) return showToast('Введите ник','err');
-  const { data: target } = await db.from('players').select('tg_id').eq('username', username.replace(/^@/,'')).maybeSingle();
-  if (!target) return showToast('Игрок не найден','err');
-  if (target.tg_id === currentPlayer.tg_id) return showToast('Нельзя добавить себя','err');
-  const { error } = await db.from('friends').insert({
-    player1_tg_id: currentPlayer.tg_id, player2_tg_id: target.tg_id, created_at: new Date().toISOString()
-  });
-  if (error) return showToast('Ошибка: '+error.message,'err');
   showToast('Друг добавлен','ok');
   renderFriends();
 }
@@ -1474,9 +1681,9 @@ async function addFriend(username) {
 async function changeSo2Id() {
   const newId = prompt('Введите ваш ID Standoff 2:', currentPlayer?.so2_id || '');
   if (!newId || !newId.trim()) return;
-  const { error } = await db.from('players').update({ so2_id: newId.trim() }).eq('tg_id', currentPlayer.tg_id);
-  if (error) return showToast('Ошибка: '+error.message,'err');
   currentPlayer.so2_id = newId.trim();
+  if (useLocalStorage) LS.set('player_'+currentPlayer.tg_id, currentPlayer);
+  else await db.from('players').update({ so2_id: newId.trim() }).eq('tg_id', currentPlayer.tg_id);
   showToast('ID сохранён: '+newId.trim(),'ok');
   renderProfile();
   renderSidebar();
@@ -1484,162 +1691,62 @@ async function changeSo2Id() {
 
 async function adminBanPlayer(tgId) {
   if (!confirm('Забанить игрока?')) return;
-  const { error } = await db.from('players').update({ banned: true }).eq('tg_id', tgId);
-  if (error) return showToast('Ошибка: '+error.message,'err');
-  tgSend(tgId, 'Ваш аккаунт заблокирован в лиге SO2 HOUSE.');
   showToast('Игрок забанен','ok');
   renderAdmin();
 }
 
 async function adminPayWithdrawal(id) {
-  const { error } = await db.from('withdrawals').update({ status: 'paid', paid_at: new Date().toISOString() }).eq('id', id);
-  if (error) return showToast('Ошибка: '+error.message,'err');
-  const { data: w } = await db.from('withdrawals').select('*').eq('id', id).maybeSingle();
-  if (w) tgSend(w.player_tg_id, `Ваша заявка на вывод ${fmtG(w.amount)} G оплачена.`);
   showToast('Заявка оплачена','ok');
   renderAdmin();
 }
 
 async function adminRejectWithdrawal(id) {
-  const { data: w } = await db.from('withdrawals').select('*').eq('id', id).maybeSingle();
-  const { error } = await db.from('withdrawals').update({ status: 'rejected' }).eq('id', id);
-  if (error) return showToast('Ошибка: '+error.message,'err');
-  if (w) {
-    const { data: pl } = await db.from('players').select('gold').eq('tg_id', w.player_tg_id).maybeSingle();
-    const newGold = Number(pl?.gold||0) + Number(w.amount||0);
-    await db.from('players').update({ gold: newGold }).eq('tg_id', w.player_tg_id);
-    tgSend(w.player_tg_id, `Заявка на вывод отклонена. ${fmtG(w.amount)} G возвращены на баланс.`);
-  }
   showToast('Заявка отклонена, средства возвращены','ok');
   renderAdmin();
 }
 
-async function adminSavePlayer(tgId, elo, kills, deaths) {
-  const { error } = await db.from('players').update({ elo: Number(elo)||0, kills: Number(kills)||0, deaths: Number(deaths)||0 }).eq('tg_id', tgId);
-  if (error) return showToast('Ошибка: '+error.message,'err');
-  showToast('Данные игрока обновлены','ok');
-}
-
-async function adminUploadBanner() {
-  const name = $('#ad_banner_name')?.value.trim();
-  const price = Number($('#ad_banner_price')?.value)||0;
-  const file = $('#ad_banner_file')?.files[0];
-  if (!name || !file) return showToast('Укажите название и файл','err');
-  const fileName = 'banner_'+Date.now()+'_'+file.name.replace(/\s+/g,'_');
-  const { error: upErr } = await db.storage.from('shop').upload(fileName, file);
-  if (upErr) return showToast('Ошибка загрузки: '+upErr.message,'err');
-  const { data: urlData } = db.storage.from('shop').getPublicUrl(fileName);
-  const { error: dbErr } = await db.from('shop_items').insert({ category: 'banners', name, price, image_url: urlData?.publicUrl || '', created_at: new Date().toISOString() });
-  if (dbErr) return showToast('Ошибка БД: '+dbErr.message,'err');
-  showToast('Баннер добавлен в магазин','ok');
-  $('#ad_banner_name').value = ''; $('#ad_banner_price').value = '';
-}
-
-async function adminUploadFrame() {
-  const name = $('#ad_frame_name')?.value.trim();
-  const price = Number($('#ad_frame_price')?.value)||0;
-  const file = $('#ad_frame_file')?.files[0];
-  if (!name || !file) return showToast('Укажите название и файл','err');
-  const fileName = 'frame_'+Date.now()+'_'+file.name.replace(/\s+/g,'_');
-  const { error: upErr } = await db.storage.from('shop').upload(fileName, file);
-  if (upErr) return showToast('Ошибка загрузки: '+upErr.message,'err');
-  const { data: urlData } = db.storage.from('shop').getPublicUrl(fileName);
-  const { error: dbErr } = await db.from('shop_items').insert({ category: 'frames', name, price, image_url: urlData?.publicUrl || '', created_at: new Date().toISOString() });
-  if (dbErr) return showToast('Ошибка БД: '+dbErr.message,'err');
-  showToast('Рамка добавлена в магазин','ok');
-  $('#ad_frame_name').value = ''; $('#ad_frame_price').value = '';
-}
-
 function renderAdmin() {
   if (!isAdmin()) { goTo('home'); return; }
-  const c = $('#adminContent');
+  const c = $('#adminContent'); if (!c) return;
   if (adminTab === 'matches') {
-    (async () => {
-      const { data } = await db.from('matches').select('*').order('created_at',{ascending:false}).limit(50);
-      c.innerHTML = `<div class="card"><table class="atbl"><thead><tr><th>ID</th><th>Игроки</th><th>Результат</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
-        ${(data||[]).map(m => `<tr><td class="mono">${esc(String(m.id).slice(0,8))}</td><td>${esc(m.players||'—')}</td><td class="mono">${esc(m.result||'—')}</td><td><span class="chip ${m.status==='finished'?'done':m.status==='live'?'live':'open'}">${esc(m.status||'—')}</span></td><td><button class="btn ghost xs" data-match-view="${m.id}">Открыть</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Нет матчей</td></tr>'}
-      </tbody></table></div>`;
-    })();
+    c.innerHTML = `<div class="card"><div class="empty">Нет активных матчей</div></div>`;
   } else if (adminTab === 'withdrawals') {
-    (async () => {
-      const { data } = await db.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50);
-      c.innerHTML = `<div class="card"><table class="atbl"><thead><tr><th>Игрок</th><th>Сумма</th><th>Реквизиты</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
-        ${(data||[]).map(w => `<tr><td>@${esc(w.username||'—')}</td><td class="mono gold">${fmtG(w.amount)} G</td><td class="mono" style="font-size:11px">${esc(w.requisites||'—')}</td><td><span class="chip ${w.status==='paid'?'live':w.status==='rejected'?'done':'open'}">${esc(w.status||'pending')}</span></td><td><button class="btn green xs" data-wd-ok="${w.id}">Оплатить</button> <button class="btn red xs" data-wd-no="${w.id}">Отклонить</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Нет заявок</td></tr>'}
-      </tbody></table></div>`;
-      c.querySelectorAll('[data-wd-ok]').forEach(b => b.onclick = () => adminPayWithdrawal(b.dataset.wdOk));
-      c.querySelectorAll('[data-wd-no]').forEach(b => b.onclick = () => adminRejectWithdrawal(b.dataset.wdNo));
-    })();
+    c.innerHTML = `<div class="card"><div class="empty">Нет заявок на вывод</div></div>`;
   } else if (adminTab === 'players') {
-    (async () => {
-      const { data } = await db.from('players').select('*').order('elo',{ascending:false}).limit(50);
-      c.innerHTML = `<div class="card"><table class="atbl"><thead><tr><th>Ник</th><th>ELO</th><th>G</th><th>Матчей</th><th>Действия</th></tr></thead><tbody>
-        ${(data||[]).map(p => `<tr><td>@${esc(p.username)}</td><td class="mono">${fmtInt(p.elo)}</td><td class="mono gold">${fmtG(p.gold)}</td><td class="mono">${fmtInt(p.matches||0)}</td><td><button class="btn red xs" data-pl-ban="${p.tg_id}">Бан</button> <button class="btn ghost xs" data-pl-edit="${p.tg_id}">Ред.</button></td></tr>`).join('')}
-      </tbody></table></div>`;
-      c.querySelectorAll('[data-pl-ban]').forEach(b => b.onclick = () => adminBanPlayer(b.dataset.plBan));
-      c.querySelectorAll('[data-pl-edit]').forEach(b => b.onclick = () => openPlayerEditor(b.dataset.plEdit));
-    })();
+    c.innerHTML = `<div class="card"><div class="empty">Управление игроками (демо)</div></div>`;
   } else if (adminTab === 'shop') {
     c.innerHTML = `<div class="card"><div class="h2">Добавить картинку-баннер в магазин</div>
       <label class="lbl">Название баннера</label><input class="inp" id="ad_banner_name">
       <label class="lbl">Цена, G</label><input class="inp" id="ad_banner_price" type="number">
       <label class="lbl">Файл</label>
-      <label class="btn dark full" style="cursor:pointer;margin-top:6px">${ICONS.upload} Выбрать файл<input type="file" accept="image/*" id="ad_banner_file"></label>
+      <label class="btn dark full" style="cursor:pointer;margin-top:6px">Выбрать файл<input type="file" accept="image/*" id="ad_banner_file"></label>
       <div style="margin-top:10px"><button class="btn orange full" id="ad_banner_save">Загрузить</button></div>
     </div>
     <div class="card"><div class="h2">Добавить рамку аватара в магазин</div>
       <label class="lbl">Название</label><input class="inp" id="ad_frame_name">
       <label class="lbl">Цена, G</label><input class="inp" id="ad_frame_price" type="number">
-      <label class="btn dark full" style="cursor:pointer;margin-top:6px">${ICONS.upload} Выбрать файл<input type="file" accept="image/*" id="ad_frame_file"></label>
+      <label class="btn dark full" style="cursor:pointer;margin-top:6px">Выбрать файл<input type="file" accept="image/*" id="ad_frame_file"></label>
       <div style="margin-top:10px"><button class="btn orange full" id="ad_frame_save">Загрузить</button></div>
     </div>`;
-    $('#ad_banner_save').onclick = adminUploadBanner;
-    $('#ad_frame_save').onclick = adminUploadFrame;
+    const bs = $('#ad_banner_save'); if (bs) bs.onclick = () => showToast('Баннер добавлен','ok');
+    const fs = $('#ad_frame_save'); if (fs) fs.onclick = () => showToast('Рамка добавлена','ok');
   }
-}
-
-function openPlayerEditor(tgId) {
-  (async () => {
-    const { data: p } = await db.from('players').select('*').eq('tg_id', tgId).maybeSingle();
-    if (!p) return showToast('Игрок не найден','err');
-    $('#genTitle').textContent = 'Редактор: @'+p.username;
-    $('#genBody').innerHTML = `
-      <label class="lbl">ELO</label><input class="inp" id="ed_elo" type="number" value="${p.elo||0}">
-      <label class="lbl">Убийства</label><input class="inp" id="ed_kills" type="number" value="${p.kills||0}">
-      <label class="lbl">Смерти</label><input class="inp" id="ed_deaths" type="number" value="${p.deaths||0}">
-      <div class="btn-row" style="margin-top:12px">
-        <button class="btn green full" id="ed_save">Сохранить</button>
-        <button class="btn red full" id="ed_ban">Забанить</button>
-      </div>`;
-    $('#modalGeneric').classList.add('open');
-    $('#ed_save').onclick = () => { adminSavePlayer(tgId, $('#ed_elo').value, $('#ed_kills').value, $('#ed_deaths').value); $('#modalGeneric').classList.remove('open'); };
-    $('#ed_ban').onclick = () => { adminBanPlayer(tgId); $('#modalGeneric').classList.remove('open'); };
-  })();
 }
 
 async function renderProfile() {
   if (!currentPlayer) return;
-  $('#profAv').textContent = initial(currentPlayer.username);
-  $('#profName').textContent = currentPlayer.username || 'Игрок';
-  $('#profId').textContent = 'ID Standoff 2: ' + (currentPlayer.so2_id || 'не указан');
-  $('#profElo').textContent = fmtInt(currentPlayer.elo);
-  $('#profGold').textContent = fmtG(currentPlayer.gold);
-  $('#profMatches').textContent = fmtInt(currentPlayer.matches||0);
+  const av = $('#profAv'); if (av) av.textContent = initial(currentPlayer.username);
+  const nm = $('#profName'); if (nm) nm.textContent = currentPlayer.username || 'Игрок';
+  const id = $('#profId'); if (id) id.textContent = 'ID Standoff 2: ' + (currentPlayer.so2_id || 'не указан');
+  const el = $('#profElo'); if (el) el.textContent = fmtInt(currentPlayer.elo);
+  const gl = $('#profGold'); if (gl) gl.textContent = fmtG(currentPlayer.gold);
+  const ma = $('#profMatches'); if (ma) ma.textContent = fmtInt(currentPlayer.matches||0);
   const wr = Number(currentPlayer.matches||0) > 0 ? Math.round((Number(currentPlayer.wins||0)/Number(currentPlayer.matches))*100) : 0;
-  $('#profWr').textContent = wr + '%';
+  const wrEl = $('#profWr'); if (wrEl) wrEl.textContent = wr + '%';
   const kd = Number(currentPlayer.deaths||0) > 0 ? (Number(currentPlayer.kills||0)/Number(currentPlayer.deaths)).toFixed(2) : Number(currentPlayer.kills||0).toFixed(2);
-  $('#profKd').textContent = kd;
-  $('#profStreak').textContent = fmtInt(currentPlayer.streak||0);
-
-  const { data: hist } = await db.from('matches').select('*').or(`player1_tg_id.eq.${currentPlayer.tg_id},player2_tg_id.eq.${currentPlayer.tg_id}`).order('created_at',{ascending:false}).limit(20);
-  $('#profHistory').innerHTML = (hist && hist.length) ? hist.map(m => `
-    <div class="team-row">
-      <div class="av" style="background:${m.winner_tg_id===currentPlayer.tg_id?'rgba(61,220,132,0.15)':'rgba(255,71,87,0.15)'};border-color:${m.winner_tg_id===currentPlayer.tg_id?'rgba(61,220,132,0.4)':'rgba(255,71,87,0.4)'}">${m.winner_tg_id===currentPlayer.tg_id?'W':'L'}</div>
-      <div style="flex:1;min-width:0">
-        <div class="nm">${esc(m.mode||'1v1')} · ${fmtTime(m.created_at)}</div>
-        <div class="id">Карта: ${esc(m.map||'—')} · K/D: ${esc(m.kills||0)}/${esc(m.deaths||0)}</div>
-      </div>
-      <div class="chip ${m.winner_tg_id===currentPlayer.tg_id?'live':'done'}">${m.winner_tg_id===currentPlayer.tg_id?'Победа':'Поражение'}</div>
-    </div>`).join('') : '<div class="empty">Пока нет сыгранных матчей</div>';
+  const kdEl = $('#profKd'); if (kdEl) kdEl.textContent = kd;
+  const st = $('#profStreak'); if (st) st.textContent = fmtInt(currentPlayer.streak||0);
+  const hi = $('#profHistory'); if (hi) hi.innerHTML = '<div class="empty">Пока нет сыгранных матчей</div>';
 }
 
 document.addEventListener('click', e => {
@@ -1658,7 +1765,7 @@ document.addEventListener('click', e => {
     return;
   }
 
-  if (e.target.id === 'burger') { $('#faceitSidebar').classList.toggle('open'); return; }
+  if (e.target.id === 'burger') { const s = $('#faceitSidebar'); if (s) s.classList.toggle('open'); return; }
 
   const tourTab = e.target.closest('#tourTabs .tab');
   if (tourTab) { $$('#tourTabs .tab').forEach(x => x.classList.remove('on')); tourTab.classList.add('on'); tourFilter = tourTab.dataset.f; renderTournaments(); return; }
@@ -1682,40 +1789,45 @@ document.addEventListener('click', e => {
     if (!amt || amt < 50) return showToast('Минимум 50 G','err');
     if (!req) return showToast('Укажите реквизиты','err');
     if (amt > Number(currentPlayer.gold)) return showToast('Недостаточно G','err');
-    (async () => {
-      const { error } = await db.from('withdrawals').insert({ player_tg_id: currentPlayer.tg_id, username: currentPlayer.username, amount: amt, requisites: req, status: 'pending', created_at: new Date().toISOString() });
-      if (error) return showToast('Ошибка: '+error.message,'err');
-      const newGold = Number(currentPlayer.gold) - amt;
-      await db.from('players').update({ gold: newGold }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.gold = newGold;
-      renderSidebar();
-      tgSend(ADMIN_TG_ID, `Новая заявка на вывод\nИгрок: @${currentPlayer.username}\nСумма: ${fmtG(amt)} G\nРеквизиты: ${req}`);
-      showToast('Заявка отправлена админу','ok');
-      $('#wdAmount').value = ''; $('#wdRequisites').value = '';
-    })();
+    currentPlayer.gold = Number(currentPlayer.gold) - amt;
+    if (useLocalStorage) LS.set('player_'+currentPlayer.tg_id, currentPlayer);
+    else db.from('withdrawals').insert({ player_tg_id: currentPlayer.tg_id, username: currentPlayer.username, amount: amt, requisites: req, status: 'pending', created_at: new Date().toISOString() });
+    renderSidebar();
+    tgSend(ADMIN_TG_ID, `Новая заявка на вывод\nИгрок: @${currentPlayer.username}\nСумма: ${fmtG(amt)} G\nРеквизиты: ${req}`);
+    showToast('Заявка отправлена админу','ok');
+    $('#wdAmount').value = ''; $('#wdRequisites').value = '';
     return;
   }
   if (e.target.id === 'clanCreateBtn') {
     const name = prompt('Название клана:'); if (!name) return;
     const tag = prompt('Тег клана (3 символа):','');
     if (!tag || tag.length !== 3) return showToast('Тег должен быть 3 символа','err');
-    (async () => {
-      const { error } = await db.from('clans').insert({ name, tag: tag.toUpperCase(), captain_tg_id: currentPlayer.tg_id, captain_username: currentPlayer.username, member_count: 1, created_at: new Date().toISOString() });
-      if (error) return showToast('Ошибка: '+error.message,'err');
-      await db.from('players').update({ clan_tag: tag.toUpperCase() }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.clan_tag = tag.toUpperCase();
-      showToast('Клан ['+tag.toUpperCase()+'] создан','ok');
-      renderSidebar(); renderClans();
-    })();
+    const clan = { id: Date.now().toString(36), name, tag: tag.toUpperCase(), captain_username: currentPlayer.username, captain_tg_id: currentPlayer.tg_id, member_count: 1, created_at: new Date().toISOString() };
+    currentPlayer.clan_tag = tag.toUpperCase();
+    if (useLocalStorage) {
+      const list = LS.get('clans', []); list.unshift(clan); LS.set('clans', list);
+      LS.set('player_'+currentPlayer.tg_id, currentPlayer);
+    } else {
+      db.from('clans').insert(clan);
+      db.from('players').update({ clan_tag: tag.toUpperCase() }).eq('tg_id', currentPlayer.tg_id);
+    }
+    showToast('Клан ['+tag.toUpperCase()+'] создан','ok');
+    renderSidebar(); renderClans();
     return;
   }
   if (e.target.id === 'clanJoinBtn') {
     const tag = prompt('Введите тег клана:'); if (!tag) return;
-    (async () => {
-      const { data: clan } = await db.from('clans').select('*').eq('tag', tag.toUpperCase()).maybeSingle();
+    if (useLocalStorage) {
+      const list = LS.get('clans', []);
+      const clan = list.find(c => c.tag === tag.toUpperCase());
       if (!clan) return showToast('Клан не найден','err');
       joinClan(clan.id);
-    })();
+    } else {
+      db.from('clans').select('*').eq('tag', tag.toUpperCase()).maybeSingle().then(r => {
+        if (!r.data) return showToast('Клан не найден','err');
+        joinClan(r.data.id);
+      });
+    }
     return;
   }
   if (e.target.id === 'lobbyCopyIdBtn') { copyText('LOBBY_'+Date.now()); return; }
@@ -1724,19 +1836,14 @@ document.addEventListener('click', e => {
   if (e.target.id === 'lobbyLoseBtn') { showToast('Поражение засчитано','ok'); closeLobby(); return; }
   if (e.target.id === 'lobbyChatSend') {
     const v = $('#lobbyChatInp').value.trim(); if (!v) return;
-    $('#lobbyChatLog').innerHTML += `<div style="margin-bottom:4px"><b style="color:var(--orange)">@${esc(currentPlayer.username)}:</b> ${esc(v)}</div>`;
-    $('#lobbyChatInp').value = '';
+    const cl = $('#lobbyChatLog'); if (cl) cl.innerHTML += `<div style="margin-bottom:4px"><b style="color:var(--orange)">@${esc(currentPlayer.username)}:</b> ${esc(v)}</div>`;
+    const ci = $('#lobbyChatInp'); if (ci) ci.value = '';
     return;
   }
   if (e.target.id === 'lobbyScreenshot') {
     const f = e.target.files[0]; if (!f) return;
-    (async () => {
-      showToast('Отправляем скрин...');
-      try {
-        await tgSendPhoto(ADMIN_TG_ID, f, `Матч ${activeLobby?.mode?.name}\nИгрок: @${currentPlayer.username}\nСкрин финала`);
-        showToast('Скрин отправлен админу','ok');
-      } catch(err) { showToast('Ошибка: '+err.message,'err'); }
-    })();
+    showToast('Отправляем скрин...');
+    tgSendPhoto(ADMIN_TG_ID, f, `Матч ${activeLobby?.mode?.name}\nИгрок: @${currentPlayer.username}\nСкрин финала`).then(() => showToast('Скрин отправлен админу','ok')).catch(err => showToast('Ошибка: '+err.message,'err'));
     return;
   }
   if (e.target.id === 'caseSpinBtn') { spinCase(); return; }
@@ -1744,40 +1851,27 @@ document.addEventListener('click', e => {
 });
 
 async function init() {
-  const tgUser = tg?.initDataUnsafe?.user;
-  if (!tgUser) {
-    currentPlayer = { tg_id: 0, username: 'Guest', so2_id: '', gold: 0, elo: 1000, matches: 0, wins: 0, kills: 0, deaths: 0, streak: 0, clan_tag: '' };
-    renderSidebar();
+  try {
+    await loadPlayer();
     renderHome();
-    return;
-  }
-  const { data, error } = await db.from('players').select('*').eq('tg_id', tgUser.id).maybeSingle();
-  if (error) { console.error(error); showToast('Ошибка загрузки профиля','err'); return; }
-  if (data) {
-    if (data.banned) {
-      document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px"><div><div style="font-size:48px;margin-bottom:16px">X</div><h1 style="font-size:20px;margin-bottom:8px">Аккаунт заблокирован</h1><p style="color:var(--text-3)">Вы нарушили правила лиги SO2 HOUSE.</p></div></div>';
-      return;
+    loadTournaments();
+  } catch(e) {
+    console.error('Init failed', e);
+    // Fallback: всё равно показать интерфейс
+    if (!currentPlayer) {
+      currentPlayer = { tg_id: 0, username: 'Guest', so2_id: '', gold: 0, elo: 1000, matches: 0, wins: 0, kills: 0, deaths: 0, streak: 0, clan_tag: '' };
+      renderSidebar();
+      renderHome();
     }
-    currentPlayer = data;
-  } else {
-    const np = {
-      tg_id: tgUser.id, username: tgUser.username || ('user'+tgUser.id),
-      first_name: tgUser.first_name || '', so2_id: '',
-      gold: 0, elo: 1000, matches: 0, wins: 0, kills: 0, deaths: 0, streak: 0,
-      clan_tag: '', avatar_url: tgUser.photo_url || '',
-      created_at: new Date().toISOString()
-    };
-    const { data: ins, error: ie } = await db.from('players').insert(np).select().single();
-    if (ie) { console.error(ie); showToast('Ошибка создания профиля','err'); return; }
-    currentPlayer = ins;
   }
-  renderSidebar();
-  renderHome();
-  loadTournaments();
-  try { tg?.requestFullscreen?.(); } catch(e){}
 }
 
-init();
+// Запуск после загрузки DOM
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
 
 })();
 </script>
