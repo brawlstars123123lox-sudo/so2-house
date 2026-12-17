@@ -8,16 +8,25 @@ export default async function handler(req, res) {
   const TG_API = 'https://api.telegram.' + 'org/bot' + BOT_TOKEN;
 
   async function buildStartMessage() {
-    let topText = 'Пока нет игроков в рейтинге.';
+     let topText = 'Пока нет игроков в рейтинге.';
     try {
       const resp = await fetch(`${SUPABASE_URL}/rest/v1/players?select=username,elo&order=elo.desc&limit=5`, {
-       headers: { apikey: SUPABASE_KEY }
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, Accept: 'application/json' }
       });
-      const players = await resp.json();
+      const raw = await resp.text();
+      let players = null;
+      try { players = JSON.parse(raw); } catch (_) {}
       if (Array.isArray(players) && players.length > 0) {
         topText = players.map((p, i) => `${i + 1}. <b>${p.username}</b> — ${p.elo} ELO`).join('\n');
+      } else if (!resp.ok) {
+        topText = `Ошибка БД (${resp.status}): ${raw.slice(0, 120)}`;
+      } else {
+        topText = `Пустой ответ (${resp.status}): ${raw.slice(0, 120)}`;
       }
-    } catch (e) {}
+    } catch (e) {
+      topText = `Ошибка запроса: ${e.message}`;
+    }
+
 
     return (
       `🔥 <b>Добро пожаловать в SO2 HOUSE!</b>\n\n` +
