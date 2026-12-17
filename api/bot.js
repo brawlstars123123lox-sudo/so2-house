@@ -3,7 +3,7 @@ export default async function handler(req, res) {
 
    const BOT_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
   const SUPABASE_URL = 'https://' + 'zordbewzkebskunqxirr.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_0P2u41XcqqrvVQfHZ6PA_Pa6M2kvD';
+ const SUPABASE_KEY = 'sb_publishable_0P2u41XcqqrvVQfHZ6PA_Pa6M2kvD';
   const WEBAPP_URL = 'https://' + 'so2-house.vercel.app/';
   const TG_API = 'https://api.telegram.' + 'org/bot' + BOT_TOKEN;
 
