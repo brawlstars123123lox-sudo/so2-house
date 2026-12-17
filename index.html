@@ -4502,601 +4502,737 @@ window.openClanModal = async function(tab = 'my') {
   setTimeout(goFull, 1000);
 })();
 (function initTournamentsHub() {
-  const ADMIN_USERNAME = 'Pav3lLDurovv';
+  const ADMIN_USERNAME = '@Pav3lLDurovv';
   const ADMIN_TG_ID = '5103437645';
-  const BOT_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
-  const isAdmin = () => currentPlayer && String(currentPlayer.username || '').replace(/^@/, '') === ADMIN_USERNAME;
+  const TG_NOTIFY_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
 
-  const STYLE = `
-  #tournamentsHub{font-family:inherit;color:#e6e8ee;padding:14px;}
-  #tournamentsHub *{box-sizing:border-box;}
-  .th-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
-  .th-title{font-size:20px;font-weight:700;letter-spacing:.3px;background:linear-gradient(180deg,#fff,#a9b0bd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-  .th-sub{font-size:12px;color:#8a93a6;margin-top:2px;}
-  .th-btn{background:linear-gradient(180deg,#1b2030,#121622);border:1px solid rgba(255,255,255,.1);color:#e6e8ee;padding:9px 14px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.14);transition:.15s;}
-  .th-btn:hover{border-color:rgba(255,255,255,.22);}
-  .th-btn.primary{background:linear-gradient(180deg,#2a6df4,#1b4ec2);border-color:rgba(120,170,255,.35);}
-  .th-btn.gold{background:linear-gradient(180deg,#e0b24a,#a97d1d);border-color:rgba(255,215,120,.4);color:#1a1200;}
-  .th-btn.danger{background:linear-gradient(180deg,#b53232,#7a1c1c);border-color:rgba(255,120,120,.35);}
-  .th-btn:disabled{opacity:.5;cursor:not-allowed;}
-  .th-card{background:rgba(22,26,34,.92);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 18px rgba(0,0,0,.35);margin-bottom:12px;}
-  .th-card h3{margin:0 0 6px;font-size:16px;}
-  .th-meta{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#a9b0bd;margin-bottom:10px;}
-  .th-chip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);padding:4px 8px;border-radius:999px;}
-  .th-chip.live{background:rgba(40,180,90,.15);border-color:rgba(80,220,130,.35);color:#7ef0a9;}
-  .th-chip.open{background:rgba(60,120,255,.15);border-color:rgba(120,170,255,.35);color:#9ec3ff;}
-  .th-chip.done{background:rgba(200,200,200,.1);color:#cfd3dc;}
-  .th-row{display:flex;gap:8px;flex-wrap:wrap;}
-  .th-input,.th-select{flex:1;min-width:120px;background:#0f131c;border:1px solid rgba(255,255,255,.1);color:#e6e8ee;padding:9px 11px;border-radius:10px;font-size:13px;outline:none;}
-  .th-input:focus,.th-select:focus{border-color:rgba(120,170,255,.5);}
-  .th-label{font-size:11px;color:#8a93a6;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;}
-  .th-field{margin-bottom:10px;}
-  .th-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
-  .th-tab{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#cfd3dc;padding:7px 12px;border-radius:10px;cursor:pointer;font-size:12px;}
-  .th-tab.active{background:linear-gradient(180deg,#2a6df4,#1b4ec2);color:#fff;border-color:rgba(120,170,255,.4);}
-  .th-team{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px;margin-bottom:8px;}
-  .th-team b{color:#fff;}
-  .th-team small{color:#8a93a6;display:block;margin-top:2px;}
-  .th-bracket{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
-  .th-round{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px;}
-  .th-round h4{margin:0 0 10px;font-size:13px;color:#9ec3ff;text-transform:uppercase;letter-spacing:.8px;}
-  .th-match{background:#0f131c;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px;margin-bottom:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);}
-  .th-match .side{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:8px;margin-bottom:4px;font-size:13px;}
-  .th-match .side.winner{background:rgba(80,220,130,.12);border:1px solid rgba(80,220,130,.3);color:#9ef5bd;}
-  .th-match .side.losing{opacity:.55;}
-  .th-match .side small{color:#8a93a6;font-size:11px;}
-  .th-match .vs{text-align:center;color:#5a6274;font-size:11px;margin:2px 0;}
-  .th-match .status{font-size:11px;color:#9ec3ff;margin-top:6px;text-align:center;}
-  .th-match .status.check{color:#f0c66b;}
-  .th-hero{background:linear-gradient(135deg,rgba(224,178,74,.18),rgba(224,178,74,.04));border:1px solid rgba(255,215,120,.35);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:inset 0 1px 0 rgba(255,230,150,.2);}
-  .th-hero h2{margin:0 0 4px;color:#ffe18a;font-size:18px;}
-  .th-hero p{margin:0;color:#d9c38a;font-size:13px;}
-  .th-empty{text-align:center;color:#6a7285;padding:30px 10px;font-size:13px;}
-  .th-back{background:transparent;border:none;color:#9ec3ff;cursor:pointer;font-size:12px;margin-bottom:10px;padding:4px 0;}
-  .th-copy{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#cfd3dc;padding:4px 8px;border-radius:8px;font-size:11px;cursor:pointer;margin-left:6px;}
-  `;
-
-  let styleEl = document.getElementById('th-style');
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = 'th-style';
-    styleEl.textContent = STYLE;
-    document.head.appendChild(styleEl);
-  }
-
-  // Кнопка в сайдбаре
-  const addSidebarButton = () => {
-    const sb = document.getElementById('faceitSidebar');
-    if (!sb || document.getElementById('thSidebarBtn')) return;
-    const shopBtn = Array.from(sb.querySelectorAll('button, .sb-item, a, div'))
-      .find(el => /магазин|shop/i.test(el.textContent || ''));
-    const btn = document.createElement('button');
-    btn.id = 'thSidebarBtn';
-    btn.className = 'th-btn';
-    btn.innerHTML = '🏆 Турниры';
-    btn.style.cssText = 'width:100%;margin-top:6px;background:linear-gradient(180deg,#1b2030,#121622);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 12px rgba(120,170,255,.12);';
-    btn.onclick = () => openHub();
-    if (shopBtn && shopBtn.parentNode) shopBtn.parentNode.insertBefore(btn, shopBtn.nextSibling);
-    else sb.appendChild(btn);
+  const isAdmin = () => {
+    const uname = (typeof currentPlayer !== 'undefined' && currentPlayer?.username) ? currentPlayer.username : '';
+    return uname.trim().toLowerCase() === ADMIN_USERNAME.toLowerCase();
   };
 
-  // Контейнер
-  let hubEl = null;
-  const ensureHub = () => {
-    if (hubEl) return hubEl;
-    hubEl = document.createElement('div');
-    hubEl.id = 'tournamentsHub';
-    hubEl.style.display = 'none';
-    const main = document.querySelector('main') || document.body;
-    main.appendChild(hubEl);
-    return hubEl;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  const toast = (msg) => {
+    if (typeof window.showToast === 'function') window.showToast(msg);
+    else alert(msg);
   };
 
-  const openHub = () => {
-    const hub = ensureHub();
-    document.querySelectorAll('#faceitSidebar button, .sb-item').forEach(b => b.style.opacity = '');
-    // Скрыть прочие экраны
-    document.querySelectorAll('main > div, main > section').forEach(el => {
-      if (el !== hub) el.style.display = 'none';
-    });
-    hub.style.display = 'block';
-    renderList();
-  };
-
-  let tournaments = [];
-  let currentTournamentId = null;
-
-  const loadTournaments = async () => {
-    const { data, error } = await db.from('tournaments').select('*').order('created_at', { ascending: false });
-    if (error) { console.error(error); tournaments = []; return; }
-    tournaments = data || [];
-  };
-
-  const fmtTime = t => {
-    if (!t) return '—';
-    const d = new Date(t);
-    return d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  };
-
-  const statusChip = s => {
-    if (s === 'live') return '<span class="th-chip live">LIVE</span>';
-    if (s === 'finished') return '<span class="th-chip done">Завершён</span>';
-    return '<span class="th-chip open">Регистрация</span>';
-  };
-
-  const renderList = async () => {
-    await loadTournaments();
-    const hub = ensureHub();
-    const admin = isAdmin();
-    let html = `<div class="th-header">
-      <div>
-        <div class="th-title">🏆 Турниры SO2 HOUSE</div>
-        <div class="th-sub">Еженедельные кубки · призовой фонд в G</div>
-      </div>
-      ${admin ? `<button class="th-btn primary" id="thCreateBtn">+ Создать турнир</button>` : ''}
-    </div>`;
-
-    if (admin) {
-      html += `<div class="th-card" id="thCreateCard" style="display:none;">
-        <h3>Новый турнир</h3>
-        <div class="th-field"><div class="th-label">Название</div><input class="th-input" id="f_title" placeholder="Winter Cup #1"></div>
-        <div class="th-row">
-          <div class="th-field" style="flex:1;"><div class="th-label">Режим</div>
-            <select class="th-select" id="f_mode"><option value="1v1">1v1</option><option value="2v2">2v2</option><option value="5v5">5v5</option></select>
-          </div>
-          <div class="th-field" style="flex:1;"><div class="th-label">Приз (G)</div><input class="th-input" id="f_prize" type="number" value="500"></div>
-          <div class="th-field" style="flex:1;"><div class="th-label">Взнос (G)</div><input class="th-input" id="f_fee" type="number" value="25"></div>
-          <div class="th-field" style="flex:1;"><div class="th-label">Макс. слотов</div><input class="th-input" id="f_slots" type="number" value="8"></div>
-        </div>
-        <div class="th-row">
-          <button class="th-btn primary" id="thSaveBtn">Создать</button>
-          <button class="th-btn" id="thCancelBtn">Отмена</button>
-        </div>
-      </div>`;
-    }
-
-    if (!tournaments.length) {
-      html += `<div class="th-empty">Пока нет турниров. ${admin ? 'Создайте первый!' : 'Следите за анонсами.'}</div>`;
+  const copyIdText = (val) => {
+    const str = String(val || '');
+    if (!str) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(str).catch(() => {});
     } else {
-      tournaments.forEach(t => {
-        const parts = Array.isArray(t.participants) ? t.participants.length : 0;
-        html += `<div class="th-card" data-id="${t.id}">
-          <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
-            <div>
-              <h3>${escapeHtml(t.title || 'Без названия')}</h3>
-              <div class="th-meta">
-                ${statusChip(t.status)}
-                <span class="th-chip">${escapeHtml(t.mode || '1v1')}</span>
-                <span class="th-chip">🏅 ${Number(t.prize||0)} G</span>
-                <span class="th-chip">👥 ${parts}/${Number(t.max_slots||0)}</span>
-                <span class="th-chip">🕒 ${fmtTime(t.start_time)}</span>
-              </div>
-            </div>
-          </div>
-          <div class="th-row">
-            <button class="th-btn primary th-open" data-id="${t.id}">Открыть</button>
-            ${admin && t.status !== 'finished' ? `<button class="th-btn danger th-del" data-id="${t.id}">Удалить</button>` : ''}
-          </div>
-        </div>`;
-      });
+      const ta = document.createElement('textarea');
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
     }
-
-    hub.innerHTML = html;
-
-    hub.querySelector('#thCreateBtn')?.addEventListener('click', () => {
-      const card = hub.querySelector('#thCreateCard');
-      if (card) card.style.display = card.style.display === 'none' ? 'block' : 'none';
-    });
-    hub.querySelector('#thCancelBtn')?.addEventListener('click', () => {
-      const card = hub.querySelector('#thCreateCard');
-      if (card) card.style.display = 'none';
-    });
-    hub.querySelector('#thSaveBtn')?.addEventListener('click', createTournament);
-
-    hub.querySelectorAll('.th-open').forEach(b => b.addEventListener('click', () => {
-      currentTournamentId = b.dataset.id;
-      renderDetail();
-    }));
-    hub.querySelectorAll('.th-del').forEach(b => b.addEventListener('click', () => deleteTournament(b.dataset.id)));
+    toast('ID ' + str + ' скопирован!');
   };
 
-  const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-  const createTournament = async () => {
-    const hub = ensureHub();
-    const title = hub.querySelector('#f_title').value.trim();
-    const mode = hub.querySelector('#f_mode').value;
-    const prize = Number(hub.querySelector('#f_prize').value) || 0;
-    const entry_fee = Number(hub.querySelector('#f_fee').value) || 0;
-    const max_slots = Number(hub.querySelector('#f_slots').value) || 8;
-    if (!title) { showToast('Укажите название'); return; }
-    const payload = {
-      title, mode, prize, entry_fee, max_slots,
-      status: 'open',
-      participants: [],
-      bracket: [],
-      start_time: new Date().toISOString(),
-      created_at: new Date().toISOString(),
-      created_by: currentPlayer?.username || 'unknown'
-    };
-    const { error } = await db.from('tournaments').insert(payload);
-    if (error) { showToast('Ошибка: ' + error.message); return; }
-    showToast('Турнир создан');
-    renderList();
-  };
-
-  const deleteTournament = async (id) => {
-    if (!confirm('Удалить турнир?')) return;
-    const { error } = await db.from('tournaments').delete().eq('id', id);
-    if (error) { showToast('Ошибка: ' + error.message); return; }
-    showToast('Удалено');
-    renderList();
-  };
-
-  const renderDetail = async () => {
-    await loadTournaments();
-    const t = tournaments.find(x => String(x.id) === String(currentTournamentId));
-    if (!t) { renderList(); return; }
-    const hub = ensureHub();
-    const admin = isAdmin();
-    const parts = Array.isArray(t.participants) ? t.participants : [];
-    const bracket = Array.isArray(t.bracket) ? t.bracket : [];
-    const me = parts.find(p => String(p.tg_id) === String(currentPlayer?.tg_id));
-    const myMatch = findMyMatch(parts, bracket, currentPlayer?.tg_id);
-
-    let html = `<button class="th-back" id="thBack">← К списку турниров</button>`;
-    html += `<div class="th-card">
-      <div class="th-header" style="margin:0;">
-        <div>
-          <div class="th-title">${escapeHtml(t.title)}</div>
-          <div class="th-meta" style="margin-top:6px;">
-            ${statusChip(t.status)}
-            <span class="th-chip">${escapeHtml(t.mode||'1v1')}</span>
-            <span class="th-chip">🏅 ${Number(t.prize||0)} G</span>
-            <span class="th-chip">💰 взнос ${Number(t.entry_fee||0)} G</span>
-            <span class="th-chip">👥 ${parts.length}/${Number(t.max_slots||0)}</span>
-          </div>
-        </div>
-        <div class="th-row">
-          ${admin && t.status === 'open' ? `<button class="th-btn primary" id="thStartBtn">▶ Запустить турнир</button>` : ''}
-        </div>
-      </div>
-    </div>`;
-
-    // Текущий матч игрока
-    if (t.status === 'live' && me && myMatch) {
-      const opp = myMatch.opponent;
-      html += `<div class="th-hero">
-        <h2>⚔️ Ваш текущий матч</h2>
-        <p>Против: <b>${escapeHtml(opp.name)}</b> · ID: <code>${escapeHtml(opp.so2_id||'—')}</code>
-          <button class="th-copy" data-copy="${escapeHtml(opp.so2_id||'')}">Скопировать ID</button>
-        </p>
-        <p style="margin-top:8px;">Статус пары: <b>${escapeHtml(myMatch.match.status || 'Ожидание')}</b></p>
-        <div class="th-row" style="margin-top:10px;">
-          <label class="th-btn primary" style="cursor:pointer;">
-            📸 Загрузить скрин победы
-            <input type="file" accept="image/*" id="thScreenshot" style="display:none;" data-match="${myMatch.match.id}">
-          </label>
-        </div>
-      </div>`;
-    }
-
-    // Вкладки
-    html += `<div class="th-tabs">
-      <div class="th-tab active" data-tab="reg">Участники и регистрация</div>
-      <div class="th-tab" data-tab="bracket">Турнирная сетка</div>
-    </div>`;
-
-    // Вкладка регистрации
-    html += `<div id="thTabReg">
-      <div class="th-card">
-        <h3>Список команд (${parts.length})</h3>
-        ${parts.length ? parts.map(p => `
-          <div class="th-team">
-            <b>${escapeHtml(p.name || p.username || 'Игрок')}</b> ${p.captain ? '· капитан' : ''}
-            <small>ID Standoff 2: <code>${escapeHtml(p.so2_id || '—')}</code></small>
-            ${p.roster && p.roster.length ? `<small>Состав: ${p.roster.map(r => escapeHtml(r)).join(', ')}</small>` : ''}
-          </div>`).join('') : '<div class="th-empty">Пока никто не зарегистрировался.</div>'}
-      </div>
-      ${t.status === 'open' ? `
-      <div class="th-card">
-        <h3>${me ? 'Ваша заявка' : 'Подать заявку'}</h3>
-        ${me ? `<div class="th-team"><b>${escapeHtml(me.name||'—')}</b><small>ID: ${escapeHtml(me.so2_id||'—')}</small></div>` : `
-          <div class="th-field"><div class="th-label">Название команды / ник</div><input class="th-input" id="r_name" value="${escapeHtml(currentPlayer?.username||'')}"></div>
-          <div class="th-field"><div class="th-label">ID Standoff 2</div><input class="th-input" id="r_so2" value="${escapeHtml(currentPlayer?.so2_id||'')}"></div>
-          <div class="th-field"><div class="th-label">Состав (через запятую)</div><input class="th-input" id="r_roster" placeholder="ник1, ник2, ..."></div>
-          <button class="th-btn primary" id="thRegisterBtn">Зарегистрироваться</button>
-        `}
-      </div>` : ''}
-    </div>`;
-
-    // Вкладка сетки
-    html += `<div id="thTabBracket" style="display:none;">${renderBracket(bracket, t, admin)}</div>`;
-
-    hub.innerHTML = html;
-
-    hub.querySelector('#thBack').onclick = renderList;
-    hub.querySelectorAll('.th-tab').forEach(tab => tab.onclick = () => {
-      hub.querySelectorAll('.th-tab').forEach(x => x.classList.remove('active'));
-      tab.classList.add('active');
-      const which = tab.dataset.tab;
-      hub.querySelector('#thTabReg').style.display = which === 'reg' ? '' : 'none';
-      hub.querySelector('#thTabBracket').style.display = which === 'bracket' ? '' : 'none';
-    });
-
-    hub.querySelector('#thStartBtn')?.addEventListener('click', () => startTournament(t.id));
-    hub.querySelector('#thRegisterBtn')?.addEventListener('click', () => registerToTournament(t.id));
-
-    hub.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
-      navigator.clipboard.writeText(b.dataset.copy || '').then(() => showToast('ID скопирован'));
-    });
-
-    hub.querySelector('#thScreenshot')?.addEventListener('change', e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      uploadScreenshot(t.id, e.target.dataset.match, file);
-    });
-
-    hub.querySelectorAll('[data-advance]').forEach(b => b.onclick = () => advanceWinner(t.id, b.dataset.match, b.dataset.team));
-    hub.querySelector('#thAwardBtn')?.addEventListener('click', () => awardChampion(t));
-  };
-
-  const findMyMatch = (parts, bracket, tgId) => {
-    for (const round of bracket) {
-      for (const m of round.matches || []) {
-        if (m.status && /проверк|ожидание|live/i.test(m.status)) {
-          if (m.team1 && String(m.team1.tg_id) === String(tgId)) return { match: m, opponent: m.team2 || {} };
-          if (m.team2 && String(m.team2.tg_id) === String(tgId)) return { match: m, opponent: m.team1 || {} };
-        }
-      }
-    }
-    return null;
-  };
-
-  const renderBracket = (bracket, t, admin) => {
-    if (!bracket.length) return `<div class="th-card"><div class="th-empty">Сетка ещё не сформирована. ${admin ? 'Запустите турнир.' : 'Ожидайте старта.'}</div></div>`;
-    const roundNames = ['1/4 финала','Четвертьфинал','Полуфинал','Финал','Гранд-финал'];
-    let html = `<div class="th-bracket">`;
-    bracket.forEach((round, ri) => {
-      const name = round.name || (round.matches?.length === 1 ? 'Финал' : roundNames[ri] || `Раунд ${ri+1}`);
-      html += `<div class="th-round"><h4>${escapeHtml(name)}</h4>`;
-      (round.matches || []).forEach(m => {
-        const isFinal = bracket.length > 0 && ri === bracket.length - 1 && round.matches.length === 1;
-        html += `<div class="th-match">
-          <div style="font-size:11px;color:#6a7285;margin-bottom:4px;">Матч #${m.id || '—'}</div>
-          ${renderSide(m.team1, m.winner === 'team1', m.winner)}
-          <div class="vs">VS</div>
-          ${renderSide(m.team2, m.winner === 'team2', m.winner)}
-          ${m.status ? `<div class="th-match-status status ${/проверк/i.test(m.status)?'check':''}">${escapeHtml(m.status)}</div>` : ''}
-          ${admin && !m.winner && m.team1 && m.team2 ? `
-            <div class="th-row" style="margin-top:8px;">
-              <button class="th-btn" data-advance="${m.id}" data-team="team1" style="flex:1;">Засчитать W · ${escapeHtml((m.team1.name||'').slice(0,10))}</button>
-              <button class="th-btn" data-advance="${m.id}" data-team="team2" style="flex:1;">Засчитать W · ${escapeHtml((m.team2.name||'').slice(0,10))}</button>
-            </div>` : ''}
-        </div>`;
-      });
-      html += `</div>`;
-    });
-    html += `</div>`;
-
-    // Чемпион
-    const lastRound = bracket[bracket.length - 1];
-    const finalMatch = lastRound?.matches?.[0];
-    if (finalMatch?.winner) {
-      const champ = finalMatch[finalMatch.winner];
-      html += `<div class="th-hero" style="margin-top:14px;text-align:center;">
-        <h2>👑 Чемпион турнира</h2>
-        <p><b>${escapeHtml(champ?.name || '—')}</b> · ID: <code>${escapeHtml(champ?.so2_id||'—')}</code></p>
-        ${admin && !t.champion_awarded ? `<button class="th-btn gold" id="thAwardBtn" style="margin-top:10px;">💰 Выдать приз чемпиону (${Number(t.prize||0)} G)</button>` : ''}
-        ${t.champion_awarded ? `<p style="margin-top:8px;color:#9ef5bd;">✅ Приз выдан</p>` : ''}
-      </div>`;
-    }
-    return html;
-  };
-
-  const renderSide = (team, isWinner, winnerKey) => {
-    if (!team) return `<div class="side"><span>— ожидание —</span></div>`;
-    const cls = winnerKey ? (isWinner ? 'winner' : 'losing') : '';
-    return `<div class="side ${cls}">
-      <span><b>${escapeHtml(team.name||'—')}</b> ${isWinner?'🏆':''}</span>
-      <small>ID: ${escapeHtml(team.so2_id||'—')}</small>
-    </div>`;
-  };
-
-  const registerToTournament = async (id) => {
-    const hub = ensureHub();
-    const name = hub.querySelector('#r_name').value.trim();
-    const so2_id = hub.querySelector('#r_so2').value.trim();
-    const roster = hub.querySelector('#r_roster').value.split(',').map(s=>s.trim()).filter(Boolean);
-    if (!name || !so2_id) { showToast('Укажите название и ID Standoff 2'); return; }
-    const t = tournaments.find(x => String(x.id) === String(id));
-    if (!t) return;
-    const parts = Array.isArray(t.participants) ? [...t.participants] : [];
-    if (parts.length >= Number(t.max_slots||0)) { showToast('Слотов больше нет'); return; }
-    if (parts.some(p => String(p.tg_id) === String(currentPlayer.tg_id))) { showToast('Вы уже зарегистрированы'); return; }
-    parts.push({
-      tg_id: currentPlayer.tg_id,
-      username: currentPlayer.username,
-      name, so2_id, roster,
-      captain: true,
-      registered_at: new Date().toISOString()
-    });
-    const { error } = await db.from('tournaments').update({ participants: parts }).eq('id', id);
-    if (error) { showToast('Ошибка: ' + error.message); return; }
-    showToast('Заявка принята');
-    renderDetail();
-  };
-
-  const startTournament = async (id) => {
-    const t = tournaments.find(x => String(x.id) === String(id));
-    if (!t) return;
-    const parts = Array.isArray(t.participants) ? [...t.participants] : [];
-    if (parts.length < 2) { showToast('Нужно минимум 2 участника'); return; }
-    // Перемешать
-    const shuffled = parts.slice().sort(() => Math.random() - 0.5);
-    // Построить сетку: раунды log2(n)
-    const n = shuffled.length;
-    const roundsCount = Math.ceil(Math.log2(Math.max(n,2))) + 1; // грубо, но для 8 -> 3 раунда
-    // Простая схема: 1-й раунд — пары, далее по победителям
-    const firstRoundMatches = [];
-    for (let i = 0; i < shuffled.length; i += 2) {
-      const t1 = shuffled[i];
-      const t2 = shuffled[i+1] || { name: 'BYE', so2_id: '—', tg_id: 'bye_'+i, bye:true };
-      firstRoundMatches.push({
-        id: 'M1_' + (i/2|0),
-        team1: { name: t1.name, so2_id: t1.so2_id, tg_id: t1.tg_id },
-        team2: { name: t2.name, so2_id: t2.so2_id, tg_id: t2.tg_id },
-        winner: t2.bye ? 'team1' : (t1.bye ? 'team2' : null),
-        status: t2.bye || t1.bye ? 'Завершён (BYE)' : 'Ожидание'
-      });
-    }
-    const bracket = [{ name: '1/4 финала', matches: firstRoundMatches }];
-    // Заготовки для следующих раундов
-    let prevCount = firstRoundMatches.length;
-    let ri = 1;
-    while (prevCount > 1) {
-      const nextCount = Math.ceil(prevCount / 2);
-      const matches = [];
-      for (let i = 0; i < nextCount; i++) {
-        matches.push({
-          id: 'R' + (ri+1) + '_' + i,
-          team1: null, team2: null, winner: null, status: 'Ожидание'
-        });
-      }
-      const name = nextCount === 1 ? 'Финал' : (nextCount === 2 ? 'Полуфинал' : `Раунд ${ri+1}`);
-      bracket.push({ name, matches });
-      prevCount = nextCount;
-      ri++;
-    }
-
-    const { error } = await db.from('tournaments').update({ status: 'live', bracket }).eq('id', id);
-    if (error) { showToast('Ошибка: ' + error.message); return; }
-    showToast('Турнир запущен');
-
-    // Уведомления в Telegram
-    for (const m of firstRoundMatches) {
-      if (m.team1?.tg_id && !String(m.team1.tg_id).startsWith('bye')) {
-        sendTgMessage(m.team1.tg_id,
-          `🏆 Турнир «${t.title}» стартовал!\nВаш соперник: ${m.team2.name} (ID: ${m.team2.so2_id})\nУдачи!`);
-      }
-      if (m.team2?.tg_id && !String(m.team2.tg_id).startsWith('bye')) {
-        sendTgMessage(m.team2.tg_id,
-          `🏆 Турнир «${t.title}» стартовал!\nВаш соперник: ${m.team1.name} (ID: ${m.team1.so2_id})\nУдачи!`);
-      }
-    }
-    renderDetail();
-  };
-
-  const findMatchInBracket = (bracket, matchId) => {
-    for (let ri = 0; ri < bracket.length; ri++) {
-      for (let mi = 0; mi < bracket[ri].matches.length; mi++) {
-        if (String(bracket[ri].matches[mi].id) === String(matchId)) {
-          return { ri, mi, match: bracket[ri].matches[mi] };
-        }
-      }
-    }
-    return null;
-  };
-
-  const advanceWinner = async (id, matchId, teamKey) => {
-    const t = tournaments.find(x => String(x.id) === String(id));
-    if (!t) return;
-    const bracket = JSON.parse(JSON.stringify(t.bracket || []));
-    const loc = findMatchInBracket(bracket, matchId);
-    if (!loc) return;
-    const winner = loc.match[teamKey];
-    const loserKey = teamKey === 'team1' ? 'team2' : 'team1';
-    loc.match.winner = teamKey;
-    loc.match.status = 'Завершён';
-
-    // Продвижение в следующий раунд
-    if (loc.ri < bracket.length - 1) {
-      const nextMatch = bracket[loc.ri + 1].matches[Math.floor(loc.mi / 2)];
-      const slot = loc.mi % 2 === 0 ? 'team1' : 'team2';
-      nextMatch[slot] = winner ? { name: winner.name, so2_id: winner.so2_id, tg_id: winner.tg_id } : null;
-      if (nextMatch.team1 && nextMatch.team2) nextMatch.status = 'Ожидание';
-    }
-
-    const update = { bracket };
-    // Если финал завершён — помечаем статус турнира finished (но приз ещё можно выдать)
-    if (loc.ri === bracket.length - 1) {
-      update.status = 'finished';
-    }
-    const { error } = await db.from('tournaments').update(update).eq('id', id);
-    if (error) { showToast('Ошибка: ' + error.message); return; }
-    showToast('Победитель продвинут');
-    renderDetail();
-  };
-
-  const awardChampion = async (t) => {
-    const bracket = t.bracket || [];
-    const finalMatch = bracket[bracket.length - 1]?.matches?.[0];
-    if (!finalMatch || !finalMatch.winner) { showToast('Финал не сыгран'); return; }
-    const champ = finalMatch[finalMatch.winner];
-    const prize = Number(t.prize || 0);
-    // Начисляем gold в players
-    const { data: playerRow, error: pErr } = await db.from('players')
-      .select('gold').eq('tg_id', champ.tg_id).maybeSingle();
-    if (pErr) { showToast('Ошибка: ' + pErr.message); return; }
-    const newGold = (Number(playerRow?.gold || 0)) + prize;
-    const { error: uErr } = await db.from('players').update({ gold: newGold }).eq('tg_id', champ.tg_id);
-    if (uErr) { showToast('Ошибка: ' + uErr.message); return; }
-    await db.from('tournaments').update({ champion_awarded: true }).eq('id', t.id);
-    sendTgMessage(champ.tg_id,
-      `👑 Поздравляем! Вы стали чемпионом турнира «${t.title}»!\nНа ваш счёт зачислено ${prize} G.\nВсего на балансе: ${newGold} G`);
-    showToast('Приз выдан чемпиону');
-    renderDetail();
-  };
-
-  const uploadScreenshot = async (tId, matchId, file) => {
-    const t = tournaments.find(x => String(x.id) === String(tId));
-    if (!t) return;
-    showToast('Загрузка скрина...');
+  const notifyTg = async (tgId, text) => {
+    if (!tgId || String(tgId).length < 5) return;
     try {
-      const formData = new FormData();
-      formData.append('chat_id', ADMIN_TG_ID);
-      formData.append('caption', `🏆 Турнир «${t.title}»\nМатч: ${matchId}\nИгрок: @${currentPlayer.username} (tg_id: ${currentPlayer.tg_id})\nСкрин финальной таблицы`);
-      formData.append('photo', file, file.name || 'screenshot.jpg');
-      const resp = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
-        method: 'POST', body: formData
-      });
-      const data = await resp.json();
-      if (!data.ok) throw new Error(data.description || 'sendPhoto failed');
-
-      // Обновляем статус матча
-      const bracket = JSON.parse(JSON.stringify(t.bracket || []));
-      const loc = findMatchInBracket(bracket, matchId);
-      if (loc) {
-        loc.match.status = 'Скрин на проверке';
-        await db.from('tournaments').update({ bracket }).eq('id', tId);
-      }
-      showToast('Скрин отправлен админу ✅');
-      renderDetail();
-    } catch (e) {
-      console.error(e);
-      showToast('Ошибка отправки: ' + e.message);
-    }
-  };
-
-  const sendTgMessage = async (chatId, text) => {
-    try {
-      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      await fetch('https://api.telegram.' + 'org/bot' + TG_NOTIFY_TOKEN + '/sendMessage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
+        body: JSON.stringify({ chat_id: String(tgId), text, parse_mode: 'HTML' })
       });
-    } catch (e) { console.warn('TG notify failed', e); }
+    } catch (e) {}
   };
 
-  // Инициализация
-  const boot = () => {
-    addSidebarButton();
-    ensureHub();
+  const sendProofPhotoToAdmin = async (file, caption) => {
+    const fd = new FormData();
+    fd.append('chat_id', ADMIN_TG_ID);
+    fd.append('photo', file);
+    fd.append('caption', caption);
+    fd.append('parse_mode', 'HTML');
+    const resp = await fetch('https://api.telegram.' + 'org/bot' + TG_NOTIFY_TOKEN + '/sendPhoto', {
+      method: 'POST',
+      body: fd
+    });
+    const res = await resp.json();
+    if (!resp.ok || !res.ok) {
+      throw new Error(res.description || 'Ошибка Telegram Bot API');
+    }
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+
+  const buildBracketData = (participants) => {
+    const shuffled = [...participants].sort(() => Math.random() - 0.5);
+    const count = shuffled.length;
+    const size = count <= 2 ? 2 : (count <= 4 ? 4 : (count <= 8 ? 8 : 16));
+    const byesCount = size - count;
+
+    const r1 = [];
+    let idx = 0;
+    for (let i = 0; i < byesCount; i++) {
+      const p1 = shuffled[idx++];
+      r1.push({ a: p1.name, b: 'Автопроход', winner: p1.name, screen_pending: false, proof_by: '' });
+    }
+    while (idx < count) {
+      const p1 = shuffled[idx++];
+      const p2 = shuffled[idx++] || { name: 'Автопроход' };
+      const autoWin = p2.name === 'Автопроход' ? p1.name : '';
+      r1.push({ a: p1.name, b: p2.name, winner: autoWin, screen_pending: false, proof_by: '' });
+    }
+
+    const roundNamesMap = {
+      2: ['Финал'],
+      4: ['Полуфинал', 'Финал'],
+      8: ['1/4 финала', 'Полуфинал', 'Финал'],
+      16: ['1/8 финала', '1/4 финала', 'Полуфинал', 'Финал']
+    };
+    const names = roundNamesMap[size] || ['Финал'];
+    const rounds = [{ name: names[0], matches: r1 }];
+
+    for (let r = 1; r < names.length; r++) {
+      const prevMatches = rounds[r - 1].matches;
+      const curMatches = [];
+      for (let m = 0; m < prevMatches.length; m += 2) {
+        const leftW = prevMatches[m]?.winner || 'Ожидание...';
+        const rightW = prevMatches[m + 1]?.winner || 'Ожидание...';
+        curMatches.push({ a: leftW, b: rightW, winner: '', screen_pending: false, proof_by: '' });
+      }
+      rounds.push({ name: names[r], matches: curMatches });
+    }
+
+    return { rounds, prize_paid: false };
+  };
+
+  window.openTournamentsModal = async function(activeTabMap = {}) {
+    let modal = document.getElementById('so2TourneyModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'so2TourneyModal';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(11,13,18,0.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:1450;overflow-y:auto;padding:18px 14px;';
+      document.body.appendChild(modal);
+    }
+    modal.style.display = 'block';
+    modal.innerHTML = '<div style="max-width:820px;margin:40px auto;color:#94a3b8;font-size:13px;text-align:center;">Загрузка турниров...</div>';
+
+    const { data: list, error } = await db.from('tournaments').select('*').order('created_at', { ascending: false });
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'max-width:820px;margin:0 auto;padding-bottom:44px;color:#eef2f7;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;';
+
+    const cardSurface = 'background:#141822;border:1px solid rgba(255,255,255,0.1);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 14px 32px rgba(0,0,0,0.45);';
+    const subSurface = 'background:#0b0d12;border:1px solid rgba(255,255,255,0.1);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08);';
+    const inpCss = 'width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#0b0d12;border:1px solid rgba(255,255,255,0.1);color:#eef2f7;font-size:12.5px;outline:none;';
+    const steelBtnCss = 'padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.22);background:linear-gradient(180deg,#e5e9f0 0%,#bac2cf 100%);color:#0b0d12;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.85);';
+    const matteBtnCss = 'padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:#1b202d;color:#eef2f7;font-size:12px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);';
+
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.1);';
+    head.innerHTML =
+      '<div>' +
+        '<div style="font-size:10.5px;font-weight:800;letter-spacing:0.1em;color:#8b95a5;text-transform:uppercase;">SO2 HOUSE • TOURNAMENTS</div>' +
+        '<div style="font-size:21px;font-weight:800;color:#fff;margin-top:2px;">🏆 Турниры и кубки</div>' +
+      '</div>';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '✕';
+    closeBtn.style.cssText = matteBtnCss + 'width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;font-size:14px;';
+    closeBtn.onclick = () => { modal.style.display = 'none'; };
+    head.appendChild(closeBtn);
+    wrap.appendChild(head);
+
+    if (isAdmin()) {
+      const admBox = document.createElement('details');
+      admBox.style.cssText = cardSurface + 'border-radius:16px;padding:14px;margin-bottom:16px;';
+      admBox.innerHTML =
+        '<summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#eef2f7;list-style:none;">+ Создать новый турнир (Админ-панель)</summary>' +
+        '<div style="margin-top:12px;display:grid;gap:8px;">' +
+          '<input id="trTitle" placeholder="Название турнира (напр. Weekend CUP #1)" style="' + inpCss + '">' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">' +
+            '<select id="trMode" style="' + inpCss + '"><option value="5v5">5v5</option><option value="2v2">2v2</option><option value="1v1">1v1</option></select>' +
+            '<select id="trSlots" style="' + inpCss + '"><option value="4">4 слота</option><option value="8">8 слотов</option><option value="16">16 слотов</option></select>' +
+            '<input id="trPrize" placeholder="Приз (напр. 1000 G)" style="' + inpCss + '">' +
+            '<input id="trFee" type="number" min="0" placeholder="Взнос G (0)" style="' + inpCss + '">' +
+          '</div>' +
+          '<input id="trTime" placeholder="Старт (напр. Суббота, 20:00 МСК)" style="' + inpCss + '">' +
+          '<button id="trCreateBtn" type="button" style="' + steelBtnCss + 'width:100%;">Опубликовать турнир</button>' +
+        '</div>';
+      wrap.appendChild(admBox);
+
+      setTimeout(() => {
+        const createBtn = document.getElementById('trCreateBtn');
+        if (createBtn) {
+          createBtn.onclick = async () => {
+            const title = document.getElementById('trTitle').value.trim();
+            if (!title) return toast('Введите название турнира');
+            createBtn.disabled = true;
+            await db.from('tournaments').insert({
+              title,
+              mode: document.getElementById('trMode').value,
+              max_slots: Number(document.getElementById('trSlots').value) || 4,
+              prize: document.getElementById('trPrize').value.trim() || '500 G',
+              entry_fee: Math.max(0, Number(document.getElementById('trFee').value) || 0),
+              start_time: document.getElementById('trTime').value.trim() || 'Скоро',
+              status: 'open',
+              participants: []
+            });
+            toast('Турнир опубликован!');
+            window.openTournamentsModal(activeTabMap);
+          };
+        }
+      }, 30);
+    }
+
+    if (!error && Array.isArray(list) && list.length > 0) {
+      list.forEach((tr) => {
+        const parts = Array.isArray(tr.participants) ? tr.participants : [];
+        const bracket = tr.bracket && Array.isArray(tr.bracket.rounds) ? tr.bracket : null;
+        const lastRound = bracket ? bracket.rounds[bracket.rounds.length - 1] : null;
+        const champion = lastRound?.matches?.[0]?.winner || '';
+        const defaultTab = (tr.status === 'live' || tr.status === 'finished' || champion) ? 'bracket' : 'overview';
+        const tab = activeTabMap[tr.id] || defaultTab;
+
+        const myId = typeof currentPlayer !== 'undefined' ? currentPlayer?.tg_id : null;
+        const myEntry = myId ? parts.find((p) => String(p.tg_id) === String(myId)) : null;
+
+        const card = document.createElement('div');
+        card.style.cssText = cardSurface + 'border-radius:18px;padding:18px;margin-bottom:18px;';
+
+        const stColor = tr.status === 'open' ? '#4ade80' : (champion || tr.status === 'finished' ? '#94a3b8' : '#facc15');
+        const stText = tr.status === 'open' ? 'Регистрация открыта' : (champion || tr.status === 'finished' ? 'Турнир завершён' : 'Идёт турнир');
+
+        card.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;background:#0b0d12;border:1px solid rgba(255,255,255,0.12);color:#eef2f7;">' + esc(tr.mode) + '</span>' +
+              '<span style="font-size:12px;color:#8b95a5;">' + esc(tr.start_time) + '</span>' +
+            '</div>' +
+            '<span style="font-size:11.5px;font-weight:700;color:' + stColor + ';">● ' + stText + '</span>' +
+          '</div>' +
+          '<div style="font-size:19px;font-weight:800;color:#fff;margin-bottom:12px;">' + esc(tr.title) + '</div>' +
+          '<div style="' + subSurface + 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:11px 12px;border-radius:12px;margin-bottom:14px;">' +
+            '<div><div style="font-size:10.5px;color:#747d8c;">Призовой фонд</div><div style="font-size:14.5px;font-weight:800;color:#facc15;margin-top:2px;">' + esc(tr.prize) + '</div></div>' +
+            '<div><div style="font-size:10.5px;color:#747d8c;">Взнос</div><div style="font-size:14.5px;font-weight:800;color:#fff;margin-top:2px;">' + (tr.entry_fee > 0 ? esc(tr.entry_fee) + ' G' : 'Бесплатно') + '</div></div>' +
+            '<div><div style="font-size:10.5px;color:#747d8c;">Участники</div><div style="font-size:14.5px;font-weight:800;color:#fff;margin-top:2px;">' + parts.length + ' / ' + esc(tr.max_slots) + '</div></div>' +
+          '</div>';
+
+        // Карточка активного матча для участника при status === 'live'
+        if (tr.status === 'live' && bracket && myEntry) {
+          let myMatch = null;
+          let myRound = '';
+          bracket.rounds.forEach((r) => {
+            r.matches.forEach((m) => {
+              if (!m.winner && (m.a === myEntry.name || m.b === myEntry.name)) {
+                myMatch = m;
+                myRound = r.name;
+              }
+            });
+          });
+
+          if (myMatch) {
+            const oppName = myMatch.a === myEntry.name ? myMatch.b : myMatch.a;
+            const oppObj = parts.find((p) => p.name === oppName);
+            const matchBanner = document.createElement('div');
+            matchBanner.style.cssText = subSurface + 'border-radius:14px;padding:13px 14px;margin-bottom:14px;';
+
+            const statusBadgeHtml = myMatch.screen_pending
+              ? '<span style="display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(250,204,21,0.16);border:1px solid rgba(250,204,21,0.35);color:#facc15;font-size:10.5px;font-weight:800;">⏳ Скрин на проверке</span>'
+              : '<span style="display:inline-block;padding:3px 8px;border-radius:6px;background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.3);color:#4ade80;font-size:10.5px;font-weight:800;">● Матч активен</span>';
+
+            matchBanner.innerHTML =
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+                '<div style="font-size:10.5px;font-weight:800;letter-spacing:0.06em;color:#facc15;text-transform:uppercase;">ВАШ ТЕКУЩИЙ МАТЧ • ' + esc(myRound) + '</div>' +
+                statusBadgeHtml +
+              '</div>' +
+              '<div style="font-size:15px;font-weight:800;color:#fff;margin-bottom:6px;">' + esc(myEntry.name) + ' <span style="color:#6b7280;">VS</span> ' + esc(oppName) + '</div>' +
+              (oppObj
+                ? '<div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">Капитан соперника: <b>' + esc(oppObj.captain || '—') + '</b> · ID Standoff 2: <b style="color:#fff;">' + esc(oppObj.so2_id) + '</b></div>'
+                : '<div style="font-size:12px;color:#8b95a5;margin-bottom:10px;">Ожидание соперника из соседней пары сетки...</div>');
+
+            const actionsRow = document.createElement('div');
+            actionsRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;';
+
+            if (oppObj && oppObj.so2_id) {
+              const copyBtn = document.createElement('button');
+              copyBtn.type = 'button';
+              copyBtn.textContent = 'Скопировать ID: ' + oppObj.so2_id;
+              copyBtn.style.cssText = matteBtnCss;
+              copyBtn.onclick = () => copyIdText(oppObj.so2_id);
+              actionsRow.appendChild(copyBtn);
+            }
+
+            if (oppObj) {
+              const fileInput = document.createElement('input');
+              fileInput.type = 'file';
+              fileInput.accept = 'image/*';
+              fileInput.style.display = 'none';
+
+              const uploadBtn = document.createElement('button');
+              uploadBtn.type = 'button';
+              uploadBtn.textContent = myMatch.screen_pending ? '📸 Загрузить другой скрин' : '📸 Загрузить скрин победы';
+              uploadBtn.style.cssText = steelBtnCss + 'padding:9px 12px;font-size:12px;';
+              uploadBtn.onclick = () => fileInput.click();
+
+              fileInput.onchange = async () => {
+                const file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+                uploadBtn.disabled = true;
+                uploadBtn.textContent = 'Отправка админу...';
+                try {
+                  const caption =
+                    '<b>Скрин победы в турнире</b>\n\n' +
+                    'Турнир: <b>' + esc(tr.title) + '</b> (' + esc(tr.mode) + ')\n' +
+                    'Раунд: ' + esc(myRound) + '\n' +
+                    'Пара: <b>' + esc(myEntry.name) + '</b> vs <b>' + esc(oppName) + '</b>\n' +
+                    'Отправил: ' + esc(currentPlayer.username || currentPlayer.tg_id) + ' (ID: <code>' + esc(myEntry.so2_id || '—') + '</code>)\n\n' +
+                    'Откройте «Турниры» и нажмите «Засчитать W» в сетке.';
+                  await sendProofPhotoToAdmin(file, caption);
+
+                  myMatch.screen_pending = true;
+                  myMatch.proof_by = myEntry.name;
+                  await db.from('tournaments').update({ bracket }).eq('id', tr.id);
+
+                  toast('Скриншот отправлен! Статус: Скрин на проверке');
+                  window.openTournamentsModal({ ...activeTabMap, [tr.id]: 'bracket' });
+                } catch (err) {
+                  toast('Ошибка отправки скрина: ' + (err.message || 'повторите попытку'));
+                  uploadBtn.disabled = false;
+                  uploadBtn.textContent = myMatch.screen_pending ? '📸 Загрузить другой скрин' : '📸 Загрузить скрин победы';
+                }
+              };
+
+              actionsRow.appendChild(fileInput);
+              actionsRow.appendChild(uploadBtn);
+            }
+
+            matchBanner.appendChild(actionsRow);
+            card.appendChild(matchBanner);
+          }
+        }
+
+        // Вкладки карточки турнира
+        const tabsRow = document.createElement('div');
+        tabsRow.style.cssText = 'display:flex;gap:6px;margin-bottom:14px;';
+        [
+          ['overview', 'Участники и регистрация (' + parts.length + ')'],
+          ['bracket', 'Турнирная сетка']
+        ].forEach(([k, lbl]) => {
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          tb.textContent = lbl;
+          const act = tab === k;
+          tb.style.cssText =
+            'flex:1;padding:9px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;' +
+            'border:1px solid ' + (act ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)') + ';' +
+            'background:' + (act ? '#1f2533' : '#0b0d12') + ';' +
+            'color:' + (act ? '#fff' : '#8b95a5') + ';' +
+            'box-shadow:' + (act ? 'inset 0 1px 0 rgba(255,255,255,0.14)' : 'none') + ';';
+          tb.onclick = () => window.openTournamentsModal({ ...activeTabMap, [tr.id]: k });
+          tabsRow.appendChild(tb);
+        });
+        card.appendChild(tabsRow);
+
+        if (tab === 'overview') {
+          if (parts.length > 0) {
+            const rosterBox = document.createElement('div');
+            rosterBox.style.cssText = 'display:grid;gap:6px;margin-bottom:12px;';
+            parts.forEach((p, i) => {
+              const row = document.createElement('div');
+              row.style.cssText = subSurface + 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;';
+              row.innerHTML =
+                '<div style="min-width:0;">' +
+                  '<div style="font-size:13px;font-weight:700;color:#fff;">' + (i + 1) + '. ' + esc(p.name) + '</div>' +
+                  (p.roster ? '<div style="font-size:11px;color:#8b95a5;margin-top:2px;">Состав: ' + esc(p.roster) + '</div>' : '') +
+                '</div>' +
+                '<div style="text-align:right;font-size:11px;color:#8b95a5;flex-shrink:0;">' +
+                  '<div style="color:#d1d5db;font-weight:600;">' + esc(p.captain || '—') + '</div>' +
+                  '<div>ID: ' + esc(p.so2_id || '—') + '</div>' +
+                '</div>';
+              rosterBox.appendChild(row);
+            });
+            card.appendChild(rosterBox);
+          } else {
+            const emptyParts = document.createElement('div');
+            emptyParts.style.cssText = subSurface + 'padding:14px;border-radius:10px;text-align:center;font-size:12px;color:#8b95a5;margin-bottom:12px;';
+            emptyParts.textContent = 'Пока нет зарегистрированных участников.';
+            card.appendChild(emptyParts);
+          }
+
+          if (myEntry) {
+            const doneBar = document.createElement('div');
+            doneBar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);';
+            doneBar.innerHTML = '<span style="font-size:12.5px;font-weight:700;color:#4ade80;">✓ Заявка подтверждена: ' + esc(myEntry.name) + '</span>';
+            if (tr.status === 'open') {
+              const cancelBtn = document.createElement('button');
+              cancelBtn.type = 'button';
+              cancelBtn.textContent = 'Сняться';
+              cancelBtn.style.cssText = 'padding:5px 10px;border-radius:7px;border:none;background:rgba(239,68,68,0.2);color:#fca5a5;font-size:11px;font-weight:700;cursor:pointer;';
+              cancelBtn.onclick = async () => {
+                const next = parts.filter((p) => String(p.tg_id) !== String(myId));
+                await db.from('tournaments').update({ participants: next }).eq('id', tr.id);
+                toast('Вы снялись с турнира');
+                window.openTournamentsModal(activeTabMap);
+              };
+              doneBar.appendChild(cancelBtn);
+            }
+            card.appendChild(doneBar);
+          } else if (tr.status === 'open' && parts.length < tr.max_slots) {
+            const form = document.createElement('div');
+            form.style.cssText = subSurface + 'border-radius:12px;padding:12px;display:grid;gap:8px;';
+
+            const isTeam = tr.mode !== '1v1';
+            const defName = isTeam
+              ? ((typeof currentPlayer !== 'undefined' && currentPlayer?.clan_tag) ? currentPlayer.clan_tag + ' Team' : '')
+              : ((typeof currentPlayer !== 'undefined' && currentPlayer?.username) || '');
+
+            const nameInp = document.createElement('input');
+            nameInp.placeholder = isTeam ? 'Название команды (напр. ZXC Squad)' : 'Название команды или ваш игровой ник';
+            nameInp.value = defName;
+            nameInp.style.cssText = inpCss;
+            form.appendChild(nameInp);
+
+            const idInp = document.createElement('input');
+            idInp.placeholder = 'ID капитана в Standoff 2';
+            idInp.value = (typeof currentPlayer !== 'undefined' && currentPlayer?.so2_id) || '';
+            idInp.style.cssText = inpCss;
+            form.appendChild(idInp);
+
+            const rosterInp = document.createElement('input');
+            rosterInp.placeholder = isTeam ? 'Состав игроков (ники / @username через запятую)' : 'Состав игроков (необязательно для 1v1)';
+            rosterInp.style.cssText = inpCss;
+            form.appendChild(rosterInp);
+
+            const subBtn = document.createElement('button');
+            subBtn.type = 'button';
+            subBtn.textContent = tr.entry_fee > 0 ? ('Подать заявку (взнос ' + tr.entry_fee + ' G)') : 'Подать заявку на турнир';
+            subBtn.style.cssText = steelBtnCss + 'width:100%;';
+            subBtn.onclick = async () => {
+              let tName = nameInp.value.trim();
+              const capId = idInp.value.trim();
+              const rosterStr = rosterInp.value.trim();
+              if (!tName || !capId || typeof currentPlayer === 'undefined' || !currentPlayer) {
+                return toast('Заполни название и ID Standoff 2');
+              }
+              if (isTeam && !rosterStr) {
+                return toast('Укажи состав игроков команды');
+              }
+              if (parts.some((p) => p.name.toLowerCase() === tName.toLowerCase())) {
+                tName = tName + ' (' + (currentPlayer.username || currentPlayer.tg_id) + ')';
+              }
+
+              subBtn.disabled = true;
+              try {
+                if (tr.entry_fee > 0) {
+                  const { data: freshPl } = await db.from('players').select('*').eq('tg_id', currentPlayer.tg_id).maybeSingle();
+                  const goldCol = freshPl && ('gold' in freshPl) ? 'gold' : 'gold_balance';
+                  const bal = Number(freshPl?.[goldCol] ?? 0);
+                  if (bal < tr.entry_fee) {
+                    subBtn.disabled = false;
+                    return toast('Недостаточно голды (нужно ' + tr.entry_fee + ' G)');
+                  }
+                  const nextBal = Number((bal - tr.entry_fee).toFixed(2));
+                  await db.from('players').update({ [goldCol]: nextBal }).eq('tg_id', currentPlayer.tg_id);
+                  currentPlayer[goldCol] = nextBal;
+                  if (typeof applyPlayerCosmetics === 'function') applyPlayerCosmetics(currentPlayer);
+                }
+
+                const entry = {
+                  tg_id: currentPlayer.tg_id,
+                  name: tName,
+                  captain: currentPlayer.username || String(currentPlayer.tg_id),
+                  so2_id: capId,
+                  roster: rosterStr
+                };
+                await db.from('tournaments').update({ participants: [...parts, entry] }).eq('id', tr.id);
+                toast('Заявка принята!');
+                window.openTournamentsModal(activeTabMap);
+              } catch (e) {
+                subBtn.disabled = false;
+                toast('Ошибка регистрации');
+              }
+            };
+            form.appendChild(subBtn);
+            card.appendChild(form);
+          } else if (tr.status === 'open') {
+            const fullMsg = document.createElement('div');
+            fullMsg.style.cssText = subSurface + 'padding:10px 12px;border-radius:10px;text-align:center;font-size:12px;color:#8b95a5;';
+            fullMsg.textContent = 'Все слоты заняты.';
+            card.appendChild(fullMsg);
+          }
+        } else {
+          // Вкладка «Турнирная сетка»
+          const brBox = document.createElement('div');
+          brBox.style.cssText = subSurface + 'border-radius:14px;padding:14px;';
+
+          if (!bracket) {
+            const msg = document.createElement('div');
+            msg.style.cssText = 'font-size:12.5px;color:#8b95a5;text-align:center;padding:16px;';
+            msg.textContent = 'Сетка появится после запуска турнира администратором.';
+            brBox.appendChild(msg);
+          } else {
+            if (champion) {
+              const champCard = document.createElement('div');
+              champCard.style.cssText = 'background:linear-gradient(90deg,rgba(250,204,21,0.16),rgba(250,204,21,0.04));border:1px solid rgba(250,204,21,0.38);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);';
+              champCard.innerHTML =
+                '<div>' +
+                  '<div style="font-size:10px;font-weight:800;color:#facc15;letter-spacing:0.06em;">ЧЕМПИОН ТУРНИРА • ПРИЗ ' + esc(tr.prize) + '</div>' +
+                  '<div style="font-size:16px;font-weight:900;color:#fff;margin-top:2px;">🏆 ' + esc(champion) + '</div>' +
+                '</div>';
+
+              if (isAdmin()) {
+                const payBtn = document.createElement('button');
+                payBtn.type = 'button';
+                const paid = !!bracket.prize_paid;
+                payBtn.textContent = paid ? 'Приз выдан ✓' : 'Выдать приз чемпиону';
+                payBtn.disabled = paid;
+                payBtn.style.cssText = paid
+                  ? 'padding:8px 12px;border-radius:9px;border:1px solid rgba(74,222,128,0.3);background:rgba(74,222,128,0.15);color:#4ade80;font-size:11.5px;font-weight:800;cursor:default;'
+                  : 'padding:9px 13px;border-radius:9px;border:none;background:#facc15;color:#0b0d12;font-size:11.5px;font-weight:900;cursor:pointer;';
+
+                if (!paid) {
+                  payBtn.onclick = async () => {
+                    const winnerObj = parts.find((p) => p.name === champion);
+                    if (!winnerObj || !winnerObj.tg_id) {
+                      return toast('Не найден Telegram ID победителя');
+                    }
+                    const amount = Number(String(tr.prize || '').replace(/\s+/g, '').replace(',', '.').match(/\d+(\.\d+)?/)?.[0] || 0);
+                    if (!amount || amount <= 0) {
+                      return toast('В призе турнира не указано количество голды');
+                    }
+                    payBtn.disabled = true;
+                    payBtn.textContent = 'Начисление...';
+                    try {
+                      const { data: pl, error: selErr } = await db.from('players').select('gold').eq('tg_id', winnerObj.tg_id).maybeSingle();
+                      if (selErr) throw selErr;
+                      const nextGold = Number((Number(pl?.gold || 0) + amount).toFixed(2));
+                      const { error: updErr } = await db.from('tournaments').update({ bracket: { ...bracket, prize_paid: true } }).eq('id', tr.id);
+                      if (updErr) throw updErr;
+                      const { error: goldErr } = await db.from('players').update({ gold: nextGold }).eq('tg_id', winnerObj.tg_id);
+                      if (goldErr) throw goldErr;
+
+                      if (typeof currentPlayer !== 'undefined' && currentPlayer && Number(currentPlayer.tg_id) === Number(winnerObj.tg_id)) {
+                        currentPlayer.gold = nextGold;
+                      }
+
+                      await notifyTg(
+                        winnerObj.tg_id,
+                        '🏆 <b>Поздравляем с победой в турнире «' + esc(tr.title) + '»!</b>\n\nНа ваш баланс начислено <b>+' + amount + ' G</b> призовых.'
+                      );
+                      toast('Приз ' + amount + ' G выдан чемпиону!');
+                      window.openTournamentsModal({ ...activeTabMap, [tr.id]: 'bracket' });
+                    } catch (err) {
+                      payBtn.disabled = false;
+                      payBtn.textContent = 'Выдать приз чемпиону';
+                      toast('Ошибка выдачи приза: ' + (err.message || 'попробуйте снова'));
+                    }
+                  };
+                }
+                champCard.appendChild(payBtn);
+              }
+              brBox.appendChild(champCard);
+            }
+
+            const grid = document.createElement('div');
+            grid.style.cssText = 'display:grid;grid-template-columns:repeat(' + bracket.rounds.length + ',minmax(230px,1fr));gap:14px;overflow-x:auto;';
+
+            bracket.rounds.forEach((rnd, rIdx) => {
+              const col = document.createElement('div');
+              const rTitle = document.createElement('div');
+              rTitle.style.cssText = 'font-size:11px;font-weight:800;letter-spacing:0.06em;color:#8b95a5;margin-bottom:8px;text-transform:uppercase;display:flex;justify-content:space-between;';
+              rTitle.innerHTML = '<span>' + esc(rnd.name) + '</span><span>' + rnd.matches.length + ' матч.</span>';
+              col.appendChild(rTitle);
+
+              rnd.matches.forEach((m, mIdx) => {
+                const mc = document.createElement('div');
+                mc.style.cssText = cardSurface + 'border-radius:12px;padding:9px;margin-bottom:10px;font-size:12px;';
+
+                const statusText = m.winner
+                  ? '<span style="color:#4ade80;font-weight:700;">Завершён</span>'
+                  : (m.screen_pending
+                    ? '<span style="color:#facc15;font-weight:800;">Скрин на проверке</span>'
+                    : '<span style="color:#8b95a5;">В игре</span>');
+
+                const mHead = document.createElement('div');
+                mHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#747d8c;margin-bottom:7px;padding:0 3px;';
+                mHead.innerHTML = '<span>Матч #' + (mIdx + 1) + '</span>' + statusText;
+                mc.appendChild(mHead);
+
+                ['a', 'b'].forEach((side, sIdx) => {
+                  const team = m[side] || 'Ожидание...';
+                  const isReal = team !== 'Ожидание...' && team !== 'Автопроход';
+                  const win = isReal && m.winner && m.winner === team;
+                  const pObj = isReal ? parts.find((p) => p.name === team) : null;
+
+                  const line = document.createElement('div');
+                  line.style.cssText =
+                    'display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;' +
+                    (sIdx === 0 ? 'margin-bottom:5px;' : '') +
+                    (win
+                      ? 'background:rgba(74,222,128,0.14);border:1px solid rgba(74,222,128,0.35);color:#4ade80;font-weight:800;'
+                      : 'background:#0b0d12;border:1px solid rgba(255,255,255,0.06);color:' + (isReal ? '#eef2f7;' : '#586070;'));
+
+                  const leftInfo = document.createElement('div');
+                  leftInfo.style.cssText = 'min-width:0;flex:1;';
+                  leftInfo.innerHTML =
+                    '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (win ? '✓ ' : '') + esc(team) + '</div>' +
+                    (pObj ? '<div style="font-size:10px;color:#8b95a5;font-weight:500;">ID: ' + esc(pObj.so2_id || '—') + '</div>' : '');
+                  line.appendChild(leftInfo);
+
+                  const opp = side === 'a' ? m.b : m.a;
+                  const isActivePair = isReal && opp && opp !== 'Ожидание...' && opp !== 'Автопроход';
+                  if (isAdmin() && isActivePair && !m.winner) {
+                    const wb = document.createElement('button');
+                    wb.type = 'button';
+                    wb.textContent = 'Засчитать W';
+                    wb.style.cssText = 'padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:#1f2533;color:#fff;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;';
+                    wb.onclick = async () => {
+                      m.winner = team;
+                      m.screen_pending = false;
+                      if (bracket.rounds[rIdx + 1]) {
+                        const nextM = bracket.rounds[rIdx + 1].matches[Math.floor(mIdx / 2)];
+                        if (mIdx % 2 === 0) nextM.a = team;
+                        else nextM.b = team;
+                      }
+                      const isFinalRound = rIdx === bracket.rounds.length - 1;
+                      const nextStatus = isFinalRound ? 'finished' : 'live';
+                      await db.from('tournaments').update({ bracket, status: nextStatus }).eq('id', tr.id);
+                      toast('Победа засчитана: ' + team);
+                      window.openTournamentsModal({ ...activeTabMap, [tr.id]: 'bracket' });
+                    };
+                    line.appendChild(wb);
+                  }
+                  mc.appendChild(line);
+                });
+                col.appendChild(mc);
+              });
+              grid.appendChild(col);
+            });
+
+            brBox.appendChild(grid);
+          }
+          card.appendChild(brBox);
+        }
+
+        // Панель управления турниром только для администратора
+        if (isAdmin()) {
+          const admBar = document.createElement('div');
+          admBar.style.cssText = 'display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);';
+
+          const genBtn = document.createElement('button');
+          genBtn.type = 'button';
+          genBtn.textContent = tr.status === 'open' ? 'Запустить турнир' : 'Пересобрать сетку';
+          genBtn.style.cssText = steelBtnCss + 'flex:1;';
+          genBtn.onclick = async () => {
+            if (parts.length < 2) return toast('Нужно минимум 2 участника для запуска');
+            genBtn.disabled = true;
+            const nextBracket = buildBracketData(parts);
+            const r1Matches = nextBracket.rounds[0]?.matches || [];
+
+            for (const match of r1Matches) {
+              const p1 = parts.find((p) => p.name === match.a);
+              const p2 = parts.find((p) => p.name === match.b);
+              if (p1 && p2 && p1.tg_id && p2.tg_id) {
+                notifyTg(
+                  p1.tg_id,
+                  '🏆 <b>Турнир «' + esc(tr.title) + '» начался!</b>\n\n' +
+                  'Ваш соперник: <b>' + esc(p2.name) + '</b>\n' +
+                  'Капитан: ' + esc(p2.captain || '—') + '\n' +
+                  'ID Standoff 2: <code>' + esc(p2.so2_id) + '</code>\n\n' +
+                  'Создайте лобби в Standoff 2 и загрузите скриншот победы в разделе «Турниры».'
+                );
+                notifyTg(
+                  p2.tg_id,
+                  '🏆 <b>Турнир «' + esc(tr.title) + '» начался!</b>\n\n' +
+                  'Ваш соперник: <b>' + esc(p1.name) + '</b>\n' +
+                  'Капитан: ' + esc(p1.captain || '—') + '\n' +
+                  'ID Standoff 2: <code>' + esc(p1.so2_id) + '</code>\n\n' +
+                  'Создайте лобби в Standoff 2 и загрузите скриншот победы в разделе «Турниры».'
+                );
+              } else if (p1 && p1.tg_id && match.b === 'Автопроход') {
+                notifyTg(
+                  p1.tg_id,
+                  '🏆 <b>Турнир «' + esc(tr.title) + '» начался!</b>\n\n' +
+                  'Вы получили автопроход в первый раунд и ожидаете следующего соперника.'
+                );
+              }
+            }
+
+            await db.from('tournaments').update({ status: 'live', bracket: nextBracket }).eq('id', tr.id);
+            toast('Турнир запущен, уведомления отправлены участникам!');
+            window.openTournamentsModal({ ...activeTabMap, [tr.id]: 'bracket' });
+          };
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = 'Удалить';
+          delBtn.style.cssText = 'padding:9px 14px;border-radius:10px;border:1px solid rgba(239,68,68,0.25);background:rgba(239,68,68,0.14);color:#fca5a5;font-size:12px;font-weight:700;cursor:pointer;';
+          delBtn.onclick = async () => {
+            await db.from('tournaments').delete().eq('id', tr.id);
+            toast('Турнир удалён');
+            window.openTournamentsModal(activeTabMap);
+          };
+
+          admBar.appendChild(genBtn);
+          admBar.appendChild(delBtn);
+          card.appendChild(admBar);
+        }
+
+        wrap.appendChild(card);
+      });
+    } else {
+      const empty = document.createElement('div');
+      empty.style.cssText = cardSurface + 'border-radius:14px;padding:28px;text-align:center;color:#8b95a5;font-size:13px;';
+      empty.textContent = 'Активных турниров пока нет.';
+      wrap.appendChild(empty);
+    }
+
+    modal.innerHTML = '';
+    modal.appendChild(wrap);
+  };
+
+  const mountSidebarBtn = () => {
+    const sb = document.getElementById('faceitSidebar');
+    if (!sb) return false;
+    if (document.getElementById('fiTourneyBtn')) return true;
+
+    const btn = document.createElement('button');
+    btn.id = 'fiTourneyBtn';
+    btn.type = 'button';
+    btn.className = 'fi-item';
+    btn.dataset.icoDone = '1';
+    btn.style.cssText =
+      'display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin:4px 0;' +
+      'border-radius:10px;background:#141822;border:1px solid rgba(255,255,255,0.1);' +
+      'color:#eef2f7;font-size:13px;font-weight:700;cursor:pointer;' +
+      'box-shadow:inset 0 1px 0 rgba(255,255,255,0.14);';
+    btn.textContent = '🏆 Турниры';
+
+    btn.onclick = () => {
+      sb.querySelectorAll('.fi-item').forEach((x) => x.classList.remove('active'));
+      btn.classList.add('active');
+      sb.classList.remove('open');
+      document.getElementById('fiBackdrop')?.classList.remove('open');
+      window.openTournamentsModal();
+    };
+
+    const shopBtn = Array.from(sb.querySelectorAll('.fi-item')).find((el) => (el.innerText || '').includes('Магазин'));
+    if (shopBtn && shopBtn.parentElement) {
+      shopBtn.parentElement.insertBefore(btn, shopBtn.nextSibling);
+    } else {
+      const footer = document.getElementById('fiUserFooter');
+      sb.insertBefore(btn, footer || null);
+    }
+    return true;
+  };
+
+  if (!mountSidebarBtn()) {
+    const t = setInterval(() => {
+      if (mountSidebarBtn()) clearInterval(t);
+    }, 250);
+  }
 })();
-
+    
     init();
   </script>
 </body>
