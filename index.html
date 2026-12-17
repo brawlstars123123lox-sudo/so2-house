@@ -4485,6 +4485,22 @@ window.openClanModal = async function(tab = 'my') {
   restore();
   setInterval(restore, 700);
 })();
+(function initFullScreenPc() {
+  const goFull = () => {
+    const wa = window.Telegram && window.Telegram.WebApp;
+    if (!wa) return;
+    try { wa.ready(); } catch (e) {}
+    try { wa.expand(); } catch (e) {}
+    try {
+      if (typeof wa.requestFullscreen === 'function' && !wa.isFullscreen) {
+        wa.requestFullscreen();
+      }
+    } catch (e) {}
+  };
+  goFull();
+  setTimeout(goFull, 300);
+  setTimeout(goFull, 1000);
+})();
 
     init();
   </script>
