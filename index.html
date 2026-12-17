@@ -4754,44 +4754,67 @@ window.openClanModal = async function(tab = 'my') {
             form.appendChild(subBtn);
             card.appendChild(form);
           }
-        } else {
+              } else {
           const brBox = document.createElement('div');
-          brBox.style.cssText = 'background:rgba(10,12,17,0.8);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:14px;';
+          brBox.style.cssText = 'background:rgba(10,12,17,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px;';
           if (!bracket) {
             const msg = document.createElement('div');
-            msg.style.cssText = 'font-size:12.5px;color:#8b92a2;text-align:center;padding:12px;';
+            msg.style.cssText = 'font-size:12.5px;color:#8b92a2;text-align:center;padding:14px;';
             msg.innerText = 'Сетка появится после закрытия регистрации и старта турнира.';
             brBox.appendChild(msg);
           } else {
+            const lastRound = bracket.rounds[bracket.rounds.length - 1];
+            const champion = lastRound?.matches?.[0]?.winner;
+            if (champion) {
+              const champCard = document.createElement('div');
+              champCard.style.cssText = 'background:linear-gradient(90deg,rgba(250,204,21,0.16),rgba(250,204,21,0.04));border:1px solid rgba(250,204,21,0.35);border-radius:11px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;';
+              champCard.innerHTML = '<div><div style="font-size:10px;font-weight:800;color:#facc15;letter-spacing:0.06em;">ЧЕМПИОН ТУРНИРА • ПРИЗ ' + tr.prize + '</div><div style="font-size:15px;font-weight:900;color:#fff;margin-top:2px;">🏆 ' + champion + '</div></div>';
+              brBox.appendChild(champCard);
+            }
+
             const grid = document.createElement('div');
-            grid.style.cssText = 'display:grid;grid-template-columns:repeat(' + bracket.rounds.length + ',minmax(190px,1fr));gap:12px;overflow-x:auto;';
+            grid.style.cssText = 'display:grid;grid-template-columns:repeat(' + bracket.rounds.length + ',minmax(220px,1fr));gap:14px;overflow-x:auto;';
             bracket.rounds.forEach((rnd, rIdx) => {
               const col = document.createElement('div');
               const rTitle = document.createElement('div');
-              rTitle.style.cssText = 'font-size:10.5px;font-weight:800;letter-spacing:0.06em;color:#8b92a2;margin-bottom:8px;text-transform:uppercase;';
-              rTitle.innerText = rnd.name;
+              rTitle.style.cssText = 'font-size:11px;font-weight:800;letter-spacing:0.06em;color:#9ca3af;margin-bottom:8px;text-transform:uppercase;display:flex;justify-content:space-between;';
+              rTitle.innerHTML = '<span>' + rnd.name + '</span><span>' + rnd.matches.length + ' матч.</span>';
               col.appendChild(rTitle);
 
               rnd.matches.forEach((m, mIdx) => {
                 const mc = document.createElement('div');
-                mc.style.cssText = 'background:#131720;border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:6px;margin-bottom:10px;font-size:12px;';
-                ['a', 'b'].forEach(side => {
+                mc.style.cssText = 'background:#141822;border:1px solid rgba(255,255,255,0.1);border-radius:11px;padding:8px;margin-bottom:10px;font-size:12px;';
+
+                const mHead = document.createElement('div');
+                mHead.style.cssText = 'display:flex;justify-content:space-between;font-size:10px;color:#6b7280;margin-bottom:6px;padding:0 4px;';
+                mHead.innerHTML = '<span>Матч #' + (mIdx + 1) + '</span><span>' + (m.winner ? 'Завершён' : 'В игре') + '</span>';
+                mc.appendChild(mHead);
+
+                ['a', 'b'].forEach((side, sIdx) => {
                   const team = m[side] || 'Ожидание...';
                   const isReal = team !== 'Ожидание...' && team !== 'Автопроход';
                   const win = isReal && m.winner && m.winner === team;
+                  const pObj = isReal ? parts.find(p => p.name === team) : null;
+
                   const line = document.createElement('div');
-                  line.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:5px 7px;border-radius:7px;' + (win ? 'background:rgba(74,222,128,0.14);color:#4ade80;font-weight:800;' : (isReal ? 'color:#e5e7eb;' : 'color:#525866;'));
-                  const nm = document.createElement('span');
-                  nm.innerText = team;
-                  line.appendChild(nm);
+                  line.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;' +
+                    (sIdx === 0 ? 'margin-bottom:4px;' : '') +
+                    (win ? 'background:rgba(74,222,128,0.15);border:1px solid rgba(74,222,128,0.35);color:#4ade80;font-weight:800;' : 'background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.05);color:' + (isReal ? '#f3f5f8;' : '#525866;'));
+
+                  const leftInfo = document.createElement('div');
+                  leftInfo.style.cssText = 'min-width:0;flex:1;';
+                  leftInfo.innerHTML =
+                    '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (win ? '✓ ' : '') + team + '</div>' +
+                    (pObj ? '<div style="font-size:10px;color:#8b92a2;font-weight:500;">ID: ' + pObj.so2_id + '</div>' : '');
+                  line.appendChild(leftInfo);
 
                   const opp = side === 'a' ? m.b : m.a;
                   const canWin = isAdmin() && isReal && opp && opp !== 'Ожидание...' && opp !== 'Автопроход';
                   if (canWin) {
                     const wb = document.createElement('button');
                     wb.type = 'button';
-                    wb.innerText = 'Победа';
-                    wb.style.cssText = 'padding:2px 6px;border-radius:5px;border:none;background:rgba(255,255,255,0.12);color:#fff;font-size:10px;font-weight:700;cursor:pointer;';
+                    wb.innerText = win ? 'Победитель' : 'Засчитать W';
+                    wb.style.cssText = 'padding:3px 7px;border-radius:6px;border:none;background:' + (win ? 'rgba(74,222,128,0.25)' : 'rgba(255,255,255,0.12)') + ';color:#fff;font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;';
                     wb.onclick = async () => {
                       m.winner = team;
                       if (bracket.rounds[rIdx + 1]) {
