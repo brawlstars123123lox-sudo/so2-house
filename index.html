@@ -12,33 +12,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
-  --bg:#080a0f;
-  --bg-2:#0b0e15;
-  --card:#10141d;
-  --card-2:#161b26;
-  --card-3:#1c2230;
-  --line:rgba(255,255,255,0.08);
-  --line-2:rgba(255,255,255,0.13);
-  --line-3:rgba(255,255,255,0.18);
-  --text:#e8ecf3;
-  --text-2:#9aa3b2;
-  --text-3:#6b7384;
-  --accent:#f4f6fa;
-  --accent-2:#ccd3df;
-  --accent-text:#0b0e14;
-  --orange:#ff6b1a;
-  --orange-2:#ff8a3d;
-  --green:#3ddc84;
-  --green-2:#2bb66a;
-  --red:#ff4757;
-  --red-2:#c73644;
-  --gold:#f5c542;
-  --gold-2:#c98a12;
-  --blue:#4d8cff;
-  --blue-2:#2b66d9;
-  --radius:14px;
-  --radius-sm:10px;
-  --radius-xs:7px;
+  --bg:#080a0f;--bg-2:#0b0e15;--card:#10141d;--card-2:#161b26;--card-3:#1c2230;
+  --line:rgba(255,255,255,0.08);--line-2:rgba(255,255,255,0.13);--line-3:rgba(255,255,255,0.18);
+  --text:#e8ecf3;--text-2:#9aa3b2;--text-3:#6b7384;
+  --orange:#ff6b1a;--orange-2:#ff8a3d;--green:#3ddc84;--green-2:#2bb66a;
+  --red:#ff4757;--red-2:#c73644;--gold:#f5c542;--gold-2:#c98a12;--blue:#4d8cff;--blue-2:#2b66d9;
+  --radius:14px;--radius-sm:10px;--radius-xs:7px;
   --shadow:0 1px 0 rgba(255,255,255,0.13) inset, 0 10px 30px rgba(0,0,0,0.55);
   --shadow-sm:0 1px 0 rgba(255,255,255,0.13) inset, 0 4px 12px rgba(0,0,0,0.4);
   --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
@@ -46,135 +25,46 @@
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden}
-body{
-  font-family:var(--sans);
-  background:var(--bg);
-  color:var(--text);
-  font-size:14px;
-  line-height:1.45;
-  -webkit-font-smoothing:antialiased;
-  -moz-osx-font-smoothing:grayscale;
-  -webkit-tap-highlight-color:transparent;
-  user-select:none;
-  position:fixed;
-  inset:0;
-}
-body::before{
-  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background-image:
-    linear-gradient(rgba(255,255,255,0.018) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,0.018) 1px,transparent 1px);
-  background-size:48px 48px;
-}
-body::after{
-  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(ellipse at 20% 0%, rgba(77,140,255,0.06), transparent 55%),
-             radial-gradient(ellipse at 80% 100%, rgba(255,107,26,0.04), transparent 50%);
-}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent;user-select:none;position:fixed;inset:0}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(255,255,255,0.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.018) 1px,transparent 1px);background-size:48px 48px}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 20% 0%,rgba(77,140,255,0.06),transparent 55%),radial-gradient(ellipse at 80% 100%,rgba(255,107,26,0.04),transparent 50%)}
 #app{position:relative;z-index:1;height:100vh;display:flex;overflow:hidden}
-
-/* Scrollbar */
 ::-webkit-scrollbar{width:6px;height:6px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:3px}
 ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.16)}
-
-/* Sidebar */
-#faceitSidebar{
-  width:260px;flex:none;
-  background:linear-gradient(180deg,#0a0d14 0%,#080a0f 100%);
-  border-right:1px solid var(--line);
-  display:flex;flex-direction:column;
-  padding:16px 12px;
-  position:relative;z-index:50;
-  transition:transform .25s ease;
-}
+#faceitSidebar{width:260px;flex:none;background:linear-gradient(180deg,#0a0d14 0%,#080a0f 100%);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;position:relative;z-index:50;transition:transform .25s ease}
 .sb-logo{display:flex;align-items:center;gap:10px;padding:8px 10px 16px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .sb-logo svg{width:28px;height:28px;flex:none}
 .sb-logo .name{font-weight:800;font-size:14px;letter-spacing:1.2px;color:var(--text)}
 .sb-logo .name span{color:var(--orange)}
 .sb-nav{display:flex;flex-direction:column;gap:2px;flex:1;overflow-y:auto}
-.sb-item{
-  display:flex;align-items:center;gap:12px;
-  padding:11px 12px;border-radius:var(--radius-sm);
-  color:var(--text-2);font-size:13.5px;font-weight:500;
-  cursor:pointer;transition:all .15s ease;
-  border:1px solid transparent;
-}
+.sb-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:var(--radius-sm);color:var(--text-2);font-size:13.5px;font-weight:500;cursor:pointer;transition:all .15s ease;border:1px solid transparent}
 .sb-item:hover{background:rgba(255,255,255,0.04);color:var(--text)}
-.sb-item.active{
-  background:rgba(255,255,255,0.06);
-  border-color:var(--line-2);
-  color:var(--text);
-  box-shadow:0 1px 0 rgba(255,255,255,0.13) inset;
-}
-.sb-item.tournaments{
-  border-color:rgba(255,107,26,0.35);
-  background:rgba(255,107,26,0.06);
-  color:var(--orange-2);
-}
+.sb-item.active{background:rgba(255,255,255,0.06);border-color:var(--line-2);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,0.13) inset}
+.sb-item.tournaments{border-color:rgba(255,107,26,0.35);background:rgba(255,107,26,0.06);color:var(--orange-2)}
 .sb-item.tournaments:hover{background:rgba(255,107,26,0.1)}
 .sb-item svg{width:18px;height:18px;flex:none;stroke-width:1.75}
-.sb-item .badge{margin-left:auto;background:var(--orange);color:#0b0e14;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
-.sb-footer{
-  margin-top:10px;padding:12px;
-  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-  box-shadow:var(--shadow-sm);
-  display:flex;align-items:center;gap:10px;
-}
-.sb-avatar{
-  width:40px;height:40px;border-radius:10px;flex:none;
-  background:linear-gradient(135deg,#1c2230,#0f131c);
-  border:1px solid var(--line-2);
-  display:flex;align-items:center;justify-content:center;
-  font-weight:800;font-size:14px;color:var(--text);
-}
+.sb-footer{margin-top:10px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:10px}
+.sb-avatar{width:40px;height:40px;border-radius:10px;flex:none;background:linear-gradient(135deg,#1c2230,#0f131c);border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:var(--text)}
 .sb-user{flex:1;min-width:0}
 .sb-user .n{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-user .m{font-size:11px;color:var(--text-3);font-family:var(--mono);font-variant-numeric:tabular-nums}
 .sb-user .g{font-size:11px;color:var(--gold);font-weight:600;font-family:var(--mono);font-variant-numeric:tabular-nums}
-
-/* Main */
 #faceitMain{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
 .screen{display:none;padding:20px 22px 80px;max-width:1100px;margin:0 auto;animation:fadeIn .2s ease}
 .screen.active{display:block}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-
-/* Typography */
 .h1{font-size:22px;font-weight:800;letter-spacing:-0.02em;margin-bottom:4px}
 .h2{font-size:16px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
 .h2 .sub{font-size:11px;color:var(--text-3);font-weight:500;letter-spacing:0.5px;text-transform:uppercase}
 .h3{font-size:13px;font-weight:700;color:var(--text-2);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-
-/* Cards */
-.card{
-  background:linear-gradient(180deg,var(--card-2) 0%,var(--card) 100%);
-  border:1px solid var(--line);
-  border-radius:var(--radius);
-  padding:16px;
-  box-shadow:var(--shadow-sm);
-  position:relative;
-}
-.card::before{
-  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  box-shadow:0 1px 0 rgba(255,255,255,0.13) inset;
-}
+.card{background:linear-gradient(180deg,var(--card-2) 0%,var(--card) 100%);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-sm);position:relative}
+.card::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 1px 0 rgba(255,255,255,0.13) inset}
 .card+.card{margin-top:12px}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-
-/* Buttons */
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  padding:11px 16px;border-radius:var(--radius-sm);
-  font-family:var(--sans);font-size:13px;font-weight:700;
-  cursor:pointer;border:1px solid var(--line-2);
-  color:var(--text);background:linear-gradient(180deg,#f4f6fa 0%,#ccd3df 100%);
-  color:var(--accent-text);
-  box-shadow:0 1px 0 rgba(255,255,255,0.5) inset, 0 4px 12px rgba(0,0,0,0.3);
-  transition:transform .08s ease, filter .15s ease;
-  white-space:nowrap;
-}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:var(--radius-sm);font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--line-2);color:var(--accent-text);background:linear-gradient(180deg,#f4f6fa 0%,#ccd3df 100%);box-shadow:0 1px 0 rgba(255,255,255,0.5) inset, 0 4px 12px rgba(0,0,0,0.3);transition:transform .08s ease, filter .15s ease;white-space:nowrap}
 .btn:hover{filter:brightness(1.05)}
 .btn:active{transform:scale(0.97)}
 .btn:disabled{opacity:0.45;cursor:not-allowed;transform:none}
@@ -190,28 +80,13 @@ body::after{
 .btn.xs{padding:5px 9px;font-size:11px}
 .btn.full{width:100%}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap}
-
-/* Inputs */
-.inp,.sel{
-  width:100%;background:#0b0e15;
-  border:1px solid var(--line);
-  border-radius:var(--radius-sm);
-  padding:11px 13px;
-  color:var(--text);font-family:var(--sans);font-size:13.5px;
-  outline:none;transition:border-color .15s;
-}
+.inp,.sel{width:100%;background:#0b0e15;border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px 13px;color:var(--text);font-family:var(--sans);font-size:13.5px;outline:none;transition:border-color .15s}
 .inp:focus,.sel:focus{border-color:rgba(255,107,26,0.55)}
 .inp::placeholder{color:var(--text-3)}
 label.lbl{display:block;font-size:10.5px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text-3);margin:10px 0 5px}
 label.lbl:first-child{margin-top:0}
-
-/* Chips / tabs */
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{
-  padding:5px 11px;border-radius:999px;
-  background:rgba(255,255,255,0.04);border:1px solid var(--line);
-  font-size:11px;font-weight:600;color:var(--text-2);
-}
+.chip{padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.04);border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--text-2)}
 .chip.live{background:rgba(61,220,132,0.12);border-color:rgba(61,220,132,0.4);color:var(--green)}
 .chip.open{background:rgba(255,107,26,0.12);border-color:rgba(255,107,26,0.4);color:var(--orange-2)}
 .chip.done{background:rgba(255,255,255,0.05);color:var(--text-3)}
@@ -219,8 +94,6 @@ label.lbl:first-child{margin-top:0}
 .tabs{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:var(--radius-sm);border:1px solid var(--line);margin-bottom:14px}
 .tab{flex:1;text-align:center;padding:9px 6px;border-radius:var(--radius-xs);font-size:12.5px;font-weight:600;color:var(--text-3);cursor:pointer;transition:all .15s}
 .tab.on{background:var(--card-2);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,0.13) inset}
-
-/* Stats */
 .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px}
 .stat .k{font-size:10px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.8px}
@@ -228,18 +101,10 @@ label.lbl:first-child{margin-top:0}
 .stat .v.gold{color:var(--gold)}
 .stat .v.green{color:var(--green)}
 .stat .v.orange{color:var(--orange)}
-
-/* Progress */
 .progress{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-top:6px}
 .progress>div{height:100%;background:linear-gradient(90deg,var(--orange),var(--orange-2));border-radius:3px;transition:width .3s}
-
-/* Mode cards */
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.mode{
-  background:linear-gradient(180deg,var(--card-2),var(--card));
-  border:1px solid var(--line);border-radius:var(--radius);
-  padding:16px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden;
-}
+.mode{background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--line);border-radius:var(--radius);padding:16px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
 .mode::before{content:'';position:absolute;inset:0;box-shadow:0 1px 0 rgba(255,255,255,0.13) inset;pointer-events:none;border-radius:inherit}
 .mode:hover{border-color:var(--line-2);transform:translateY(-1px)}
 .mode .t{font-size:15px;font-weight:800;margin-bottom:2px}
@@ -247,20 +112,11 @@ label.lbl:first-child{margin-top:0}
 .mode .meta{display:flex;gap:14px;font-size:11px;color:var(--text-2);font-family:var(--mono);font-variant-numeric:tabular-nums}
 .mode .meta b{color:var(--text);font-weight:700}
 .mode .tag{position:absolute;top:12px;right:12px;font-size:10px;font-weight:700;letter-spacing:0.8px;padding:3px 8px;border-radius:999px;background:rgba(61,220,132,0.15);color:var(--green);border:1px solid rgba(61,220,132,0.4)}
-
-/* Party */
 .party{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.party-slot{
-  flex:1;min-width:90px;aspect-ratio:1/1;
-  background:var(--card);border:1px dashed var(--line-2);border-radius:var(--radius-sm);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  font-size:11px;color:var(--text-3);cursor:pointer;transition:all .15s;
-}
+.party-slot{flex:1;min-width:90px;aspect-ratio:1/1;background:var(--card);border:1px dashed var(--line-2);border-radius:var(--radius-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--text-3);cursor:pointer;transition:all .15s}
 .party-slot.filled{border-style:solid;border-color:var(--line-2);background:var(--card-2)}
 .party-slot .av{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#1c2230,#0f131c);border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
 .party-slot .nm{font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-
-/* Lobby */
 .lobby-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
 .lobby-timer{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--orange);font-variant-numeric:tabular-nums}
 .lobby-teams{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}
@@ -273,8 +129,6 @@ label.lbl:first-child{margin-top:0}
 .map-chip{padding:7px 12px;border-radius:var(--radius-xs);background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
 .map-chip.banned{opacity:0.35;text-decoration:line-through;pointer-events:none}
 .map-chip.picked{border-color:var(--orange);background:rgba(255,107,26,0.1);color:var(--orange-2)}
-
-/* Tournament */
 .tour-card{display:flex;gap:14px;align-items:flex-start}
 .tour-card .info{flex:1;min-width:0}
 .tour-card .info .t{font-size:16px;font-weight:800;margin-bottom:4px}
@@ -287,8 +141,6 @@ label.lbl:first-child{margin-top:0}
 .team-row .nm{font-weight:700;font-size:13.5px}
 .team-row .id{font-size:11px;color:var(--text-3);font-family:var(--mono);font-variant-numeric:tabular-nums}
 .team-row .cap{font-size:10px;color:var(--orange);font-weight:700;letter-spacing:0.5px;text-transform:uppercase}
-
-/* Bracket */
 .bracket{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}
 .round{flex:1;min-width:220px}
 .round h4{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--orange);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
@@ -303,8 +155,6 @@ label.lbl:first-child{margin-top:0}
 .side.empty{color:var(--text-3);justify-content:center;font-size:11px}
 .mstat{text-align:center;font-size:11px;color:var(--text-3);margin-top:6px}
 .mstat.check{color:var(--gold);font-weight:700}
-
-/* Rating podium */
 .podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
 .pod{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:center;position:relative}
 .pod.first{border-color:rgba(245,197,66,0.4);background:linear-gradient(180deg,rgba(245,197,66,0.08),var(--card))}
@@ -317,8 +167,6 @@ label.lbl:first-child{margin-top:0}
 .pod .nm{font-weight:700;font-size:13px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pod .elo{font-family:var(--mono);font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
 .pod .prize{font-size:11px;color:var(--gold);font-weight:700;margin-top:4px;font-family:var(--mono)}
-
-/* Rating list */
 .rlist{display:flex;flex-direction:column;gap:6px}
 .rrow{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);transition:all .15s}
 .rrow:hover{border-color:var(--line-2)}
@@ -328,15 +176,11 @@ label.lbl:first-child{margin-top:0}
 .rrow .nm{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rrow .cl{font-size:11px;color:var(--text-3)}
 .rrow .elo{font-family:var(--mono);font-weight:700;font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
-
-/* Clan */
 .clan-card{display:flex;gap:12px;align-items:center;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:8px}
 .clan-card .tag{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--orange),var(--orange-2));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#0b0e14;flex:none}
 .clan-card .info{flex:1;min-width:0}
 .clan-card .nm{font-weight:700;font-size:14px}
 .clan-card .m{font-size:11px;color:var(--text-3)}
-
-/* Shop */
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .shop-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
 .shop-item::before{content:'';position:absolute;inset:0;box-shadow:0 1px 0 rgba(255,255,255,0.13) inset;pointer-events:none;border-radius:inherit}
@@ -344,8 +188,6 @@ label.lbl:first-child{margin-top:0}
 .shop-item .img{aspect-ratio:1/1;background:var(--card-2);border-radius:var(--radius-xs);margin-bottom:8px;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--text-3);border:1px solid var(--line)}
 .shop-item .nm{font-weight:700;font-size:13px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shop-item .pr{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
-
-/* Case */
 .case-roulette{position:relative;height:110px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:14px}
 .case-roulette::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--orange);z-index:2;transform:translateX(-50%)}
 .case-roulette::after{content:'';position:absolute;left:50%;top:-6px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:8px solid var(--orange);transform:translateX(-50%);z-index:3}
@@ -356,8 +198,6 @@ label.lbl:first-child{margin-top:0}
 .case-item.rare{border-color:rgba(77,140,255,0.4)}
 .case-item.epic{border-color:rgba(168,85,247,0.4)}
 .case-item.legend{border-color:rgba(245,197,66,0.5)}
-
-/* Modal */
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px}
 .modal-bg.open{display:flex;animation:fadeIn .15s}
 .modal{background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--line-2);border-radius:var(--radius);padding:18px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow);position:relative}
@@ -366,47 +206,23 @@ label.lbl:first-child{margin-top:0}
 .modal-head .t{font-size:16px;font-weight:800}
 .modal-x{width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-2);transition:all .15s}
 .modal-x:hover{background:rgba(255,255,255,0.08);color:var(--text)}
-
-/* Toast */
 #toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-120%);background:var(--card-2);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:11px 16px;font-size:13px;font-weight:600;z-index:2000;box-shadow:var(--shadow);transition:transform .25s ease;max-width:90vw;text-align:center}
 #toast.show{transform:translateX(-50%) translateY(0)}
 #toast.ok{border-color:rgba(61,220,132,0.4)}
 #toast.err{border-color:rgba(255,71,87,0.4)}
-
-/* Admin table */
 .atbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .atbl th{text-align:left;padding:8px 10px;font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:var(--text-3);border-bottom:1px solid var(--line)}
 .atbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .atbl tr:last-child td{border-bottom:none}
-
-/* Empty */
 .empty{text-align:center;padding:40px 20px;color:var(--text-3);font-size:13px}
-
-/* Hero (tournament match) */
-.hero{
-  background:linear-gradient(135deg,rgba(255,107,26,0.12),rgba(22,27,38,0.92) 55%);
-  border:1px solid rgba(255,107,26,0.4);
-  border-radius:var(--radius);
-  box-shadow:0 1px 0 rgba(255,255,255,0.13) inset, 0 8px 24px rgba(0,0,0,0.5);
-  padding:14px;margin-bottom:12px;
-}
+.hero{background:linear-gradient(135deg,rgba(255,107,26,0.12),rgba(22,27,38,0.92) 55%);border:1px solid rgba(255,107,26,0.4);border-radius:var(--radius);box-shadow:0 1px 0 rgba(255,255,255,0.13) inset, 0 8px 24px rgba(0,0,0,0.5);padding:14px;margin-bottom:12px}
 .hero h2{margin:0 0 4px;font-size:15px;font-weight:800;color:var(--text)}
 .hero p{margin:0;color:var(--text-2);font-size:13px;line-height:1.5}
 .hero .id{color:var(--orange-2);font-family:var(--mono);font-variant-numeric:tabular-nums}
-
-/* Champion */
-.champ{
-  background:linear-gradient(135deg,rgba(245,197,66,0.18),rgba(22,27,38,0.92) 60%);
-  border:1px solid rgba(245,197,66,0.5);
-  border-radius:var(--radius);
-  box-shadow:0 1px 0 rgba(255,235,160,0.25) inset, 0 8px 26px rgba(245,197,66,0.15);
-  padding:18px;text-align:center;margin:14px 0;
-}
+.champ{background:linear-gradient(135deg,rgba(245,197,66,0.18),rgba(22,27,38,0.92) 60%);border:1px solid rgba(245,197,66,0.5);border-radius:var(--radius);box-shadow:0 1px 0 rgba(255,235,160,0.25) inset, 0 8px 26px rgba(245,197,66,0.15);padding:18px;text-align:center;margin:14px 0}
 .champ .cr{font-size:28px;font-weight:900;color:var(--gold);letter-spacing:2px;margin-bottom:4px}
 .champ h2{margin:4px 0;color:var(--gold);font-size:18px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
 .champ p{margin:0 0 10px;color:var(--text-2);font-size:13px}
-
-/* Mobile */
 @media (max-width:768px){
   #faceitSidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);width:260px;z-index:100;box-shadow:4px 0 24px rgba(0,0,0,0.5)}
   #faceitSidebar.open{transform:translateX(0)}
@@ -421,8 +237,6 @@ label.lbl:first-child{margin-top:0}
 }
 .sb-burger{display:none;position:fixed;top:14px;left:14px;z-index:90;width:40px;height:40px;border-radius:10px;background:var(--card);border:1px solid var(--line);align-items:center;justify-content:center;cursor:pointer;color:var(--text)}
 @media (max-width:768px){.sb-burger{display:flex}}
-
-/* Hide file input */
 input[type=file]{display:none}
 </style>
 </head>
@@ -433,22 +247,17 @@ input[type=file]{display:none}
 </button>
 
 <div id="app">
-
   <aside id="faceitSidebar">
     <div class="sb-logo">
-      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="3" width="22" height="22" rx="5"/>
-        <path d="M9 10h10M9 14h7M9 18h10"/>
-      </svg>
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="22" height="22" rx="5"/><path d="M9 10h10M9 14h7M9 18h10"/></svg>
       <div class="name">SO2 <span>HOUSE</span></div>
     </div>
-
     <nav class="sb-nav" id="sbNav">
       <div class="sb-item active" data-screen="home">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg>
         <span>Главная</span>
       </div>
-      <div class="sb-item" data-screen="tournaments">
+      <div class="sb-item tournaments" data-screen="tournaments">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M7 4H4v3a3 3 0 003 3M17 4h3v3a3 3 0 01-3 3"/></svg>
         <span>Турниры</span>
       </div>
@@ -477,7 +286,6 @@ input[type=file]{display:none}
         <span>Админ-панель</span>
       </div>
     </nav>
-
     <div class="sb-footer" id="sbFooter">
       <div class="sb-avatar" id="sbAv">?</div>
       <div class="sb-user">
@@ -489,14 +297,10 @@ input[type=file]{display:none}
   </aside>
 
   <main id="faceitMain">
-
-    <!-- HOME / PLAY -->
     <section class="screen active" id="screenHome">
       <div class="h1">Играть</div>
       <div style="font-size:12px;color:var(--text-3);margin-bottom:16px">Выберите режим и начните матч</div>
-
       <div class="modes" id="modesGrid"></div>
-
       <div class="card" style="margin-top:14px">
         <div class="card-head">
           <div class="h2" style="margin:0">Пати <span class="sub" id="partyCount">1 / 5</span></div>
@@ -517,7 +321,6 @@ input[type=file]{display:none}
           </div>
         </div>
       </div>
-
       <div class="card" style="margin-top:12px">
         <div class="h2">Ежедневный квест</div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
@@ -531,18 +334,15 @@ input[type=file]{display:none}
       </div>
     </section>
 
-    <!-- TOURNAMENTS -->
     <section class="screen" id="screenTournaments">
       <div class="h1">Турниры</div>
       <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">Соревнуйтесь за призовой фонд</div>
-
       <div class="tabs" id="tourTabs">
         <div class="tab on" data-f="all">Все</div>
         <div class="tab" data-f="open">Регистрация</div>
         <div class="tab" data-f="live">Идут матчи</div>
         <div class="tab" data-f="finished">Завершённые</div>
       </div>
-
       <div id="tourAdminCreate" style="display:none">
         <div class="card">
           <div class="h2">Создать турнир</div>
@@ -557,11 +357,9 @@ input[type=file]{display:none}
           <div style="margin-top:12px"><button class="btn orange full" id="tourCreateBtn">Создать турнир</button></div>
         </div>
       </div>
-
       <div id="tourList"></div>
     </section>
 
-    <!-- TOURNAMENT DETAIL -->
     <section class="screen" id="screenTourDetail">
       <button class="btn ghost sm" id="tourBackBtn" style="margin-bottom:12px">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -570,34 +368,27 @@ input[type=file]{display:none}
       <div id="tourDetailWrap"></div>
     </section>
 
-    <!-- RATING -->
     <section class="screen" id="screenRating">
       <div class="h1">Рейтинг сезона</div>
       <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">Топ-100 игроков лиги</div>
-
       <div class="podium" id="podium"></div>
-
       <div class="card">
         <div class="h2">Полный рейтинг</div>
         <div class="rlist" id="ratingList"></div>
       </div>
     </section>
 
-    <!-- CLANS -->
     <section class="screen" id="screenClans">
       <div class="h1">Кланы</div>
       <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">Объединяйтесь и побеждайте вместе</div>
-
       <div class="btn-row" style="margin-bottom:12px">
         <button class="btn orange" id="clanCreateBtn">Создать клан</button>
         <button class="btn dark" id="clanJoinBtn">Вступить по коду</button>
       </div>
-
       <div class="card">
         <div class="h2">Активные кланы</div>
         <div id="clansList"></div>
       </div>
-
       <div id="myClanBlock" style="display:none">
         <div class="card">
           <div class="h2">Мой клан</div>
@@ -606,11 +397,9 @@ input[type=file]{display:none}
       </div>
     </section>
 
-    <!-- FRIENDS -->
     <section class="screen" id="screenFriends">
       <div class="h1">Друзья</div>
       <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">Добавляйте игроков и зовите в пати</div>
-
       <div class="card" style="background:linear-gradient(135deg,rgba(255,107,26,0.08),var(--card))">
         <div class="h2">Пригласите друга</div>
         <div style="font-size:13px;color:var(--text-2);margin-bottom:10px">Отправьте ссылку — как только друг впервые запустит приложение, вы получите <b style="color:var(--gold);font-family:var(--mono)">10.00 G</b></div>
@@ -619,7 +408,6 @@ input[type=file]{display:none}
           <div class="chip gold" id="refCount">Приглашено: 0</div>
         </div>
       </div>
-
       <div class="card" style="margin-top:12px">
         <div class="card-head">
           <div class="h2" style="margin:0">Список друзей</div>
@@ -629,11 +417,9 @@ input[type=file]{display:none}
       </div>
     </section>
 
-    <!-- SHOP -->
     <section class="screen" id="screenShop">
       <div class="h1">Магазин</div>
       <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">Скины, рамки, баннеры и кейсы</div>
-
       <div class="tabs" id="shopTabs">
         <div class="tab on" data-c="cases">Кейсы</div>
         <div class="tab" data-c="frames">Рамки</div>
@@ -641,15 +427,12 @@ input[type=file]{display:none}
         <div class="tab" data-c="colors">Цвета ника</div>
         <div class="tab" data-c="inventory">Инвентарь</div>
       </div>
-
       <div class="shop-grid" id="shopGrid"></div>
     </section>
 
-    <!-- PROFILE -->
     <section class="screen" id="screenProfile">
       <div class="h1">Профиль</div>
       <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">Ваша статистика и настройки</div>
-
       <div class="card">
         <div style="display:flex;gap:14px;align-items:center">
           <div class="sb-avatar" style="width:64px;height:64px;font-size:22px" id="profAv">?</div>
@@ -662,7 +445,6 @@ input[type=file]{display:none}
           </div>
         </div>
       </div>
-
       <div class="stat-row" style="margin-top:12px">
         <div class="stat"><div class="k">ELO</div><div class="v orange" id="profElo">0</div></div>
         <div class="stat"><div class="k">Баланс</div><div class="v gold" id="profGold">0.00</div></div>
@@ -671,12 +453,10 @@ input[type=file]{display:none}
         <div class="stat"><div class="k">K/D</div><div class="v" id="profKd">0.00</div></div>
         <div class="stat"><div class="k">Серия побед</div><div class="v" id="profStreak">0</div></div>
       </div>
-
       <div class="card" style="margin-top:12px">
         <div class="h2">История матчей</div>
         <div id="profHistory"></div>
       </div>
-
       <div class="card" style="margin-top:12px">
         <div class="h2">Вывод голды</div>
         <div style="font-size:12px;color:var(--text-3);margin-bottom:10px">Минимальная сумма вывода: 50 G</div>
@@ -688,25 +468,20 @@ input[type=file]{display:none}
       </div>
     </section>
 
-    <!-- ADMIN -->
     <section class="screen" id="screenAdmin">
       <div class="h1">Админ-панель</div>
       <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">Управление лигой SO2 HOUSE</div>
-
       <div class="tabs" id="adminTabs">
         <div class="tab on" data-a="matches">Матчи</div>
         <div class="tab" data-a="withdrawals">Выводы</div>
         <div class="tab" data-a="players">Игроки</div>
         <div class="tab" data-a="shop">Магазин</div>
       </div>
-
       <div id="adminContent"></div>
     </section>
-
   </main>
 </div>
 
-<!-- MODAL LOBBY -->
 <div class="modal-bg" id="modalLobby">
   <div class="modal" style="max-width:560px">
     <div class="modal-head">
@@ -773,7 +548,6 @@ input[type=file]{display:none}
   </div>
 </div>
 
-<!-- MODAL CASE -->
 <div class="modal-bg" id="modalCase">
   <div class="modal">
     <div class="modal-head">
@@ -792,7 +566,6 @@ input[type=file]{display:none}
   </div>
 </div>
 
-<!-- MODAL GENERIC -->
 <div class="modal-bg" id="modalGeneric">
   <div class="modal">
     <div class="modal-head">
@@ -808,13 +581,9 @@ input[type=file]{display:none}
 <div id="toast"></div>
 
 <script>
-/* =========================================================
-   SO2 HOUSE — Telegram Mini App (Obsidian & Brushed Steel)
-   ========================================================= */
 (function(){
 'use strict';
 
-/* ---------- КОНСТАНТЫ SUPABASE ---------- */
 const SUPABASE_URL = 'https://YOUR_PROJECT.supabase.co';
 const SUPABASE_KEY = 'YOUR_ANON_KEY';
 const ADMIN_USERNAME = 'Pav3lLDurovv';
@@ -838,7 +607,6 @@ let partyMembers = [];
 let activeLobby = null;
 let caseWonItem = null;
 
-/* ---------- УТИЛИТЫ ---------- */
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -861,7 +629,6 @@ function copyText(text) {
   navigator.clipboard?.writeText(text).then(() => showToast('Скопировано','ok')).catch(() => showToast('Не удалось скопировать','err'));
 }
 
-/* ---------- SVG ICONS ---------- */
 const ICONS = {
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>',
   upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
@@ -871,7 +638,6 @@ const ICONS = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
 };
 
-/* ---------- TELEGRAM BOT ---------- */
 async function tgSend(chatId, text) {
   try {
     await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
@@ -892,7 +658,6 @@ async function tgSendPhoto(chatId, file, caption) {
   return j;
 }
 
-/* ---------- ЗАГРУЗКА ИГРОКА ---------- */
 async function loadPlayer() {
   const tgUser = tg?.initDataUnsafe?.user;
   if (!tgUser) {
@@ -903,13 +668,15 @@ async function loadPlayer() {
   const { data, error } = await db.from('players').select('*').eq('tg_id', tgUser.id).maybeSingle();
   if (error) { console.error(error); showToast('Ошибка загрузки профиля','err'); return; }
   if (data) {
+    if (data.banned) {
+      document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px"><div><div style="font-size:48px;margin-bottom:16px">X</div><h1 style="font-size:20px;margin-bottom:8px">Аккаунт заблокирован</h1><p style="color:var(--text-3)">Вы нарушили правила лиги SO2 HOUSE.</p></div></div>';
+      return;
+    }
     currentPlayer = data;
   } else {
     const np = {
-      tg_id: tgUser.id,
-      username: tgUser.username || ('user'+tgUser.id),
-      first_name: tgUser.first_name || '',
-      so2_id: '',
+      tg_id: tgUser.id, username: tgUser.username || ('user'+tgUser.id),
+      first_name: tgUser.first_name || '', so2_id: '',
       gold: 0, elo: 1000, matches: 0, wins: 0, kills: 0, deaths: 0, streak: 0,
       clan_tag: '', avatar_url: tgUser.photo_url || '',
       created_at: new Date().toISOString()
@@ -921,7 +688,6 @@ async function loadPlayer() {
   renderSidebar();
 }
 
-/* ---------- SIDEBAR ---------- */
 function renderSidebar() {
   if (!currentPlayer) return;
   $('#sbAv').textContent = initial(currentPlayer.username);
@@ -931,7 +697,6 @@ function renderSidebar() {
   $('#sbAdmin').style.display = isAdmin() ? '' : 'none';
 }
 
-/* ---------- НАВИГАЦИЯ ---------- */
 function goTo(screen) {
   currentScreen = screen;
   $$('.screen').forEach(s => s.classList.remove('active'));
@@ -942,6 +707,7 @@ function goTo(screen) {
   haptic();
   if (screen === 'home') renderHome();
   else if (screen === 'tournaments') renderTournaments();
+  else if (screen === 'tourDetail') { /* уже открыт */ }
   else if (screen === 'rating') renderRating();
   else if (screen === 'clans') renderClans();
   else if (screen === 'friends') renderFriends();
@@ -950,7 +716,6 @@ function goTo(screen) {
   else if (screen === 'admin') renderAdmin();
 }
 
-/* ---------- HOME / MATCHMAKING ---------- */
 const MODES = [
   { id:'1v1', name:'Duel 1v1', desc:'Открытый рейтинговый матчмейкинг 1 на 1', elo:'+/- 25', slots:2 },
   { id:'2v2', name:'Allies 2v2', desc:'Командный режим 2 на 2', elo:'+/- 20', slots:4 },
@@ -994,7 +759,6 @@ function renderParty() {
   $('#partyCodeInp').value = partyCode || '';
 }
 
-/* ---------- LOBBY ---------- */
 const MAPS = ['Block','Sandstone','Province','Rust','Austria','Italy','Canals'];
 let bannedMaps = [];
 let pickedMap = 'Block';
@@ -1063,7 +827,6 @@ function closeLobby() {
   activeLobby = null;
 }
 
-/* ---------- TOURNAMENTS ---------- */
 let tournaments = [];
 
 async function loadTournaments() {
@@ -1116,14 +879,11 @@ async function createTournament() {
   const title = $('#c_title').value.trim();
   if (!title) return showToast('Укажите название','err');
   const payload = {
-    title,
-    mode: $('#c_mode').value,
-    prize: Number($('#c_prize').value)||0,
-    entry_fee: Number($('#c_fee').value)||0,
+    title, mode: $('#c_mode').value,
+    prize: Number($('#c_prize').value)||0, entry_fee: Number($('#c_fee').value)||0,
     max_slots: Number($('#c_slots').value)||8,
     status:'open', participants:[], bracket:[],
-    start_time: new Date().toISOString(),
-    created_at: new Date().toISOString(),
+    start_time: new Date().toISOString(), created_at: new Date().toISOString(),
     created_by: currentPlayer.username
   };
   const { error } = await db.from('tournaments').insert(payload);
@@ -1229,7 +989,6 @@ function renderTourDetail() {
 
   $('#tourDetailWrap').innerHTML = h;
 
-  // bindings
   $('#tourBackBtn').onclick = () => goTo('tournaments');
   $('#tourStartBtn')?.addEventListener('click', () => startTournament(t.id));
   $('#tourDelBtn2')?.addEventListener('click', () => { if(confirm('Удалить?')) deleteTournament(t.id).then(()=>goTo('tournaments')); });
@@ -1415,214 +1174,6 @@ async function awardChampion(t) {
   loadTournaments().then(renderTourDetail);
 }
 
-/* ---------- ОСТАЛЬНЫЕ ЭКРАНЫ (заглушки-каркасы, заполняются во второй части) ---------- */
-async function renderRating() {
-  $('#podium').innerHTML = '<div class="empty">Загрузка топа...</div>';
-  $('#ratingList').innerHTML = '<div class="empty">Загрузка...</div>';
-  const { data, error } = await db.from('players').select('*').order('elo',{ascending:false}).limit(100);
-  if (error || !data) return;
-  const top3 = data.slice(0,3);
-  const classes = ['first','second','third'];
-  const medals = ['1','2','3'];
-  const prizes = [2000,1000,500];
-  $('#podium').innerHTML = top3.map((p,i) => `
-    <div class="pod ${classes[i]}">
-      <div class="rank">${medals[i]}</div>
-      <div class="nm">${esc(p.username)}</div>
-      <div class="elo">${fmtInt(p.elo)} ELO</div>
-      <div class="prize">${prizes[i]} G</div>
-    </div>`).join('');
-  $('#ratingList').innerHTML = data.map((p,i) => `
-    <div class="rrow">
-      <div class="r">${i+1}</div>
-      <div class="av">${initial(p.username)}</div>
-      <div class="info"><div class="nm">${esc(p.username)}${p.clan_tag?' <span style="color:var(--orange);font-size:11px">['+esc(p.clan_tag)+']</span>':''}</div><div class="cl">${esc(p.so2_id||'ID не указан')}</div></div>
-      <div class="elo">${fmtInt(p.elo)}</div>
-    </div>`).join('');
-}
-
-async function renderClans() {
-  $('#clansList').innerHTML = '<div class="empty">Загрузка...</div>';
-  const { data, error } = await db.from('clans').select('*').order('created_at',{ascending:false});
-  if (error || !data) { $('#clansList').innerHTML = '<div class="empty">Кланов пока нет</div>'; return; }
-  $('#clansList').innerHTML = data.map(c => `
-    <div class="clan-card">
-      <div class="tag">${esc((c.tag||'?').slice(0,3).toUpperCase())}</div>
-      <div class="info"><div class="nm">${esc(c.name)}</div><div class="m">Участников: ${Number(c.member_count||0)} · Создан: ${fmtTime(c.created_at)}</div></div>
-      <button class="btn ghost sm" data-clan-join="${c.id}">Вступить</button>
-    </div>`).join('');
-  $('#clansList').querySelectorAll('[data-clan-join]').forEach(b => b.onclick = () => showToast('Заявка отправлена капитану','ok'));
-}
-
-async function renderFriends() {
-  $('#friendsList').innerHTML = '<div class="empty">Список друзей пуст</div>';
-  $('#refCount').textContent = 'Приглашено: 0';
-}
-
-function renderShop() {
-  const items = {
-    cases: [{n:'Кейс дропа SO2',p:0,ic:'?'}],
-    frames: [{n:'Стальная рамка',p:25,ic:'▣'},{n:'Огненная рамка',p:50,ic:'▣'},{n:'Золотая рамка',p:100,ic:'▣'},{n:'Платиновая рамка',p:200,ic:'▣'}],
-    banners: [{n:'Баннер "PRO"',p:40,ic:'▭'},{n:'Баннер "Elite"',p:80,ic:'▭'},{n:'Баннер "Legend"',p:150,ic:'▭'}],
-    colors: [{n:'Оранжевый',p:20,ic:'A'},{n:'Зелёный',p:20,ic:'A'},{n:'Золотой',p:40,ic:'A'},{n:'Платиновый',p:60,ic:'A'}],
-    inventory: []
-  };
-  const list = items[shopCat] || [];
-  $('#shopGrid').innerHTML = list.length ? list.map(it => `
-    <div class="shop-item">
-      <div class="img">${esc(it.ic)}</div>
-      <div class="nm">${esc(it.n)}</div>
-      <div class="pr">${it.p?fmtInt(it.p)+' G':'Бесплатно'}</div>
-    </div>`).join('') : '<div class="empty" style="grid-column:1/-1">Пусто</div>';
-}
-
-async function renderProfile() {
-  if (!currentPlayer) return;
-  $('#profAv').textContent = initial(currentPlayer.username);
-  $('#profName').textContent = currentPlayer.username || 'Игрок';
-  $('#profId').textContent = 'ID: ' + (currentPlayer.so2_id || 'не указан');
-  $('#profElo').textContent = fmtInt(currentPlayer.elo);
-  $('#profGold').textContent = fmtG(currentPlayer.gold);
-  $('#profMatches').textContent = fmtInt(currentPlayer.matches||0);
-  const wr = Number(currentPlayer.matches||0) > 0 ? Math.round((Number(currentPlayer.wins||0)/Number(currentPlayer.matches))*100) : 0;
-  $('#profWr').textContent = wr + '%';
-  const kd = Number(currentPlayer.deaths||0) > 0 ? (Number(currentPlayer.kills||0)/Number(currentPlayer.deaths)).toFixed(2) : Number(currentPlayer.kills||0).toFixed(2);
-  $('#profKd').textContent = kd;
-  $('#profStreak').textContent = fmtInt(currentPlayer.streak||0);
-  $('#profHistory').innerHTML = '<div class="empty">Пока нет сыгранных матчей</div>';
-}
-
-async function renderAdmin() {
-  if (!isAdmin()) { goTo('home'); return; }
-  const c = $('#adminContent');
-  if (adminTab === 'matches') {
-    const { data } = await db.from('matches').select('*').order('created_at',{ascending:false}).limit(50);
-    c.innerHTML = `<div class="card"><table class="atbl"><thead><tr><th>ID</th><th>Игроки</th><th>Результат</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
-      ${(data||[]).map(m => `<tr><td class="mono">${esc(String(m.id).slice(0,8))}</td><td>${esc(m.players||'—')}</td><td class="mono">${esc(m.result||'—')}</td><td><span class="chip ${m.status==='finished'?'done':m.status==='live'?'live':'open'}">${esc(m.status||'—')}</span></td><td><button class="btn ghost xs">Открыть</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Нет матчей</td></tr>'}
-    </tbody></table></div>`;
-  } else if (adminTab === 'withdrawals') {
-    const { data } = await db.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50);
-    c.innerHTML = `<div class="card"><table class="atbl"><thead><tr><th>Игрок</th><th>Сумма</th><th>Реквизиты</th><th>Статус</th><th>Действия</th></tr></thead><tbody>
-      ${(data||[]).map(w => `<tr><td>${esc(w.username||'—')}</td><td class="mono gold">${fmtG(w.amount)} G</td><td class="mono" style="font-size:11px">${esc(w.requisites||'—')}</td><td><span class="chip ${w.status==='paid'?'live':w.status==='rejected'?'done':'open'}">${esc(w.status||'pending')}</span></td><td><button class="btn green xs" data-wd-ok="${w.id}">Оплатить</button> <button class="btn red xs" data-wd-no="${w.id}">Отклонить</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Нет заявок</td></tr>'}
-    </tbody></table></div>`;
-    c.querySelectorAll('[data-wd-ok]').forEach(b => b.onclick = () => showToast('Заявка оплачена','ok'));
-    c.querySelectorAll('[data-wd-no]').forEach(b => b.onclick = () => showToast('Заявка отклонена','ok'));
-  } else if (adminTab === 'players') {
-    const { data } = await db.from('players').select('*').order('created_at',{ascending:false}).limit(50);
-    c.innerHTML = `<div class="card"><table class="atbl"><thead><tr><th>Ник</th><th>ELO</th><th>G</th><th>Матчей</th><th>Действия</th></tr></thead><tbody>
-      ${(data||[]).map(p => `<tr><td>${esc(p.username)}</td><td class="mono">${fmtInt(p.elo)}</td><td class="mono gold">${fmtG(p.gold)}</td><td class="mono">${fmtInt(p.matches||0)}</td><td><button class="btn red xs" data-pl-ban="${p.tg_id}">Бан</button></td></tr>`).join('')}
-    </tbody></table></div>`;
-    c.querySelectorAll('[data-pl-ban]').forEach(b => b.onclick = () => { if(confirm('Забанить игрока?')) showToast('Игрок забанен','ok'); });
-  } else if (adminTab === 'shop') {
-    c.innerHTML = `<div class="card"><div class="h2">Добавить картинку-баннер в магазин</div>
-      <label class="lbl">Название баннера</label><input class="inp" id="ad_banner_name">
-      <label class="lbl">Цена, G</label><input class="inp" id="ad_banner_price" type="number">
-      <label class="lbl">Файл</label>
-      <label class="btn dark full" style="cursor:pointer;margin-top:6px">${ICONS.upload} Выбрать файл<input type="file" accept="image/*" id="ad_banner_file"></label>
-      <div style="margin-top:10px"><button class="btn orange full" id="ad_banner_save">Загрузить</button></div>
-    </div>
-    <div class="card"><div class="h2">Добавить рамку аватара в магазин</div>
-      <label class="lbl">Название</label><input class="inp" id="ad_frame_name">
-      <label class="lbl">Цена, G</label><input class="inp" id="ad_frame_price" type="number">
-      <label class="btn dark full" style="cursor:pointer;margin-top:6px">${ICONS.upload} Выбрать файл<input type="file" accept="image/*" id="ad_frame_file"></label>
-      <div style="margin-top:10px"><button class="btn orange full" id="ad_frame_save">Загрузить</button></div>
-    </div>`;
-  }
-}
-
-/* ---------- ДЕЛЕГИРОВАНИЕ СОБЫТИЙ ---------- */
-document.addEventListener('click', e => {
-  const sb = e.target.closest('.sb-item');
-  if (sb && sb.dataset.screen) { goTo(sb.dataset.screen); return; }
-
-  if (e.target.closest('[data-close]')) {
-    e.target.closest('.modal-bg').classList.remove('open');
-    return;
-  }
-
-  if (e.target.id === 'burger') { $('#faceitSidebar').classList.toggle('open'); return; }
-
-  const tourTab = e.target.closest('#tourTabs .tab');
-  if (tourTab) {
-    $$('#tourTabs .tab').forEach(x => x.classList.remove('on'));
-    tourTab.classList.add('on');
-    tourFilter = tourTab.dataset.f;
-    renderTournaments();
-    return;
-  }
-
-  const shopTab = e.target.closest('#shopTabs .tab');
-  if (shopTab) {
-    $$('#shopTabs .tab').forEach(x => x.classList.remove('on'));
-    shopTab.classList.add('on');
-    shopCat = shopTab.dataset.c;
-    renderShop();
-    return;
-  }
-
-  const adminTabEl = e.target.closest('#adminTabs .tab');
-  if (adminTabEl) {
-    $$('#adminTabs .tab').forEach(x => x.classList.remove('on'));
-    adminTabEl.classList.add('on');
-    adminTab = adminTabEl.dataset.a;
-    renderAdmin();
-    return;
-  }
-
-  if (e.target.id === 'tourCreateBtn') { createTournament(); return; }
-  if (e.target.id === 'partyCopyBtn') { copyText(partyCode || 'NO_CODE'); return; }
-  if (e.target.id === 'partyLeaveBtn') { partyMembers = []; partyCode = null; renderParty(); return; }
-  if (e.target.id === 'partyJoinBtn') { partyCode = $('#partyCodeInp').value.trim(); if (partyCode) showToast('Код принят','ok'); return; }
-  if (e.target.id === 'refCopyBtn') { copyText('https://t.me/SO2HouseBot?start=ref_'+currentPlayer.tg_id); return; }
-  if (e.target.id === 'friendAddBtn') { showToast('Введите ник друга в поиске','ok'); return; }
-  if (e.target.id === 'profEditBtn') { showToast('Функция в разработке','ok'); return; }
-  if (e.target.id === 'wdSubmitBtn') {
-    const amt = Number($('#wdAmount').value);
-    const req = $('#wdRequisites').value.trim();
-    if (!amt || amt < 50) return showToast('Минимум 50 G','err');
-    if (!req) return showToast('Укажите реквизиты','err');
-    if (amt > Number(currentPlayer.gold)) return showToast('Недостаточно G','err');
-    showToast('Заявка отправлена админу','ok');
-    tgSend(ADMIN_TG_ID, `Новая заявка на вывод\nИгрок: @${currentPlayer.username}\nСумма: ${fmtG(amt)} G\nРеквизиты: ${req}`);
-    $('#wdAmount').value = ''; $('#wdRequisites').value = '';
-    return;
-  }
-  if (e.target.id === 'clanCreateBtn') { showToast('Введите название клана','ok'); return; }
-  if (e.target.id === 'clanJoinBtn') { showToast('Введите код клана','ok'); return; }
-
-  // Lobby buttons
-  if (e.target.id === 'lobbyCopyIdBtn') { copyText('LOBBY_'+Date.now()); return; }
-  if (e.target.id === 'lobbyCaptainBtn') { showToast('ЛС капитана открыт','ok'); return; }
-  if (e.target.id === 'lobbyWinBtn') { showToast('Победа засчитана','ok'); closeLobby(); return; }
-  if (e.target.id === 'lobbyLoseBtn') { showToast('Поражение засчитано','ok'); closeLobby(); return; }
-  if (e.target.id === 'lobbyChatSend') {
-    const v = $('#lobbyChatInp').value.trim(); if (!v) return;
-    $('#lobbyChatLog').innerHTML += `<div><b style="color:var(--orange)">@${esc(currentPlayer.username)}:</b> ${esc(v)}</div>`;
-    $('#lobbyChatInp').value = '';
-    return;
-  }
-
-  // Case
-  if (e.target.id === 'caseSpinBtn') { showToast('Крутим...','ok'); return; }
-  if (e.target.id === 'caseClaimBtn') { showToast('Предмет в инвентаре','ok'); $('#modalCase').classList.remove('open'); return; }
-});
-
-/* ---------- INIT ---------- */
-async function init() {
-  await loadPlayer();
-  renderHome();
-  renderSidebar();
-  loadTournaments();
-}
-
-init();
-
-})();
-  /* =========================================================
-   ЧАСТЬ 2 — полноценные экраны, анимации, покупки, админка
-   ========================================================= */
-
-/* ---------- АНИМАЦИЯ РУЛЕТКИ КЕЙСА ---------- */
 const CASE_ITEMS = [
   { name: 'Стальной нож', rarity: 'common', color: '#8a93a6' },
   { name: 'Песчаный камуфляж', rarity: 'common', color: '#8a93a6' },
@@ -1640,28 +1191,22 @@ function openCaseModal() {
   $('#caseSpinBtn').disabled = false;
   $('#caseSpinBtn').textContent = 'Крутить кейс';
   const strip = $('#caseStrip');
-  // Генерируем ленту: 60 предметов, победитель на позиции 52
   const winnerIdx = 52;
   const total = 60;
   const items = [];
   for (let i = 0; i < total; i++) {
     items.push(CASE_ITEMS[Math.floor(Math.random() * CASE_ITEMS.length)]);
   }
-  // Подменяем победителя
-  const win = CASE_ITEMS[Math.floor(Math.random() * CASE_ITEMS.length)];
-  // weighted: чаще common
   const roll = Math.random();
   const finalItem = roll < 0.6 ? CASE_ITEMS[0] : roll < 0.85 ? CASE_ITEMS[3] : roll < 0.97 ? CASE_ITEMS[5] : CASE_ITEMS[7];
   items[winnerIdx] = finalItem;
   caseWonItem = finalItem;
-
   strip.innerHTML = items.map(it => `
     <div class="case-item ${it.rarity}">
       <div class="ic" style="color:${it.color}">◆</div>
       <div class="nm" style="color:${it.color}">${esc(it.name)}</div>
     </div>
   `).join('');
-  // Сброс позиции
   strip.style.transition = 'none';
   strip.style.transform = 'translateY(-50%) translateX(0)';
   $('#modalCase').classList.add('open');
@@ -1672,10 +1217,9 @@ function spinCase() {
   if (!caseWonItem) return;
   $('#caseSpinBtn').disabled = true;
   const strip = $('#caseStrip');
-  const itemWidth = 98; // 90 + 8 gap
+  const itemWidth = 98;
   const containerWidth = strip.parentElement.offsetWidth;
   const targetOffset = -(52 * itemWidth) + (containerWidth / 2) - (itemWidth / 2);
-  // Случайный сдвиг внутри предмета для реализма
   const jitter = (Math.random() - 0.5) * 60;
   strip.style.transition = 'transform 4.5s cubic-bezier(0.15, 0.85, 0.25, 1)';
   strip.style.transform = `translateY(-50%) translateX(${targetOffset + jitter}px)`;
@@ -1690,7 +1234,6 @@ function spinCase() {
 
 function claimCaseItem() {
   if (!caseWonItem || !currentPlayer) return;
-  // Сохраняем в инвентарь (таблица inventory)
   const inv = {
     player_tg_id: currentPlayer.tg_id,
     item_name: caseWonItem.name,
@@ -1705,7 +1248,6 @@ function claimCaseItem() {
   });
 }
 
-/* ---------- МАГАЗИН: ПОКУПКИ ---------- */
 const SHOP_CATALOG = {
   frames: [
     { id:'fr1', name:'Стальная рамка', price:25, color:'#8a93a6' },
@@ -1730,12 +1272,8 @@ async function buyShopItem(cat, item) {
   if (!currentPlayer) return;
   if (Number(currentPlayer.gold) < item.price) return showToast('Недостаточно G','err');
   const { error } = await db.from('inventory').insert({
-    player_tg_id: currentPlayer.tg_id,
-    item_id: item.id,
-    item_name: item.name,
-    category: cat,
-    color: item.color || null,
-    created_at: new Date().toISOString()
+    player_tg_id: currentPlayer.tg_id, item_id: item.id, item_name: item.name,
+    category: cat, color: item.color || null, created_at: new Date().toISOString()
   });
   if (error) return showToast('Ошибка: '+error.message,'err');
   const newGold = Number(currentPlayer.gold) - item.price;
@@ -1753,10 +1291,7 @@ function renderShop() {
       ? []
       : (SHOP_CATALOG[shopCat] || []).map(it => ({ ...it, ic:'▣', action:'buy' }));
 
-  if (shopCat === 'inventory') {
-    renderInventory();
-    return;
-  }
+  if (shopCat === 'inventory') { renderInventory(); return; }
 
   $('#shopGrid').innerHTML = list.length ? list.map(it => `
     <div class="shop-item" data-shop-action="${it.action}" data-shop-id="${it.id||''}" data-shop-cat="${shopCat}">
@@ -1782,10 +1317,7 @@ function renderShop() {
 
 async function renderInventory() {
   if (!currentPlayer) return;
-  const { data, error } = await db.from('inventory')
-    .select('*')
-    .eq('player_tg_id', currentPlayer.tg_id)
-    .order('created_at', { ascending: false });
+  const { data, error } = await db.from('inventory').select('*').eq('player_tg_id', currentPlayer.tg_id).order('created_at', { ascending: false });
   if (error || !data || !data.length) {
     $('#shopGrid').innerHTML = '<div class="empty" style="grid-column:1/-1">Инвентарь пуст. Откройте кейс или купите предмет.</div>';
     return;
@@ -1818,7 +1350,31 @@ async function renderInventory() {
   });
 }
 
-/* ---------- КЛАНЫ ---------- */
+async function renderRating() {
+  $('#podium').innerHTML = '<div class="empty">Загрузка топа...</div>';
+  $('#ratingList').innerHTML = '<div class="empty">Загрузка...</div>';
+  const { data, error } = await db.from('players').select('*').order('elo',{ascending:false}).limit(100);
+  if (error || !data) return;
+  const top3 = data.slice(0,3);
+  const classes = ['first','second','third'];
+  const medals = ['1','2','3'];
+  const prizes = [2000,1000,500];
+  $('#podium').innerHTML = top3.map((p,i) => `
+    <div class="pod ${classes[i]}">
+      <div class="rank">${medals[i]}</div>
+      <div class="nm">${esc(p.username)}</div>
+      <div class="elo">${fmtInt(p.elo)} ELO</div>
+      <div class="prize">${prizes[i]} G</div>
+    </div>`).join('');
+  $('#ratingList').innerHTML = data.map((p,i) => `
+    <div class="rrow">
+      <div class="r">${i+1}</div>
+      <div class="av">${initial(p.username)}</div>
+      <div class="info"><div class="nm">${esc(p.username)}${p.clan_tag?' <span style="color:var(--orange);font-size:11px">['+esc(p.clan_tag)+']</span>':''}</div><div class="cl">${esc(p.so2_id||'ID не указан')}</div></div>
+      <div class="elo">${fmtInt(p.elo)}</div>
+    </div>`).join('');
+}
+
 async function renderClans() {
   $('#clansList').innerHTML = '<div class="empty">Загрузка...</div>';
   const { data, error } = await db.from('clans').select('*').order('member_count',{ascending:false}).limit(50);
@@ -1834,7 +1390,6 @@ async function renderClans() {
     </div>`).join('');
   $('#clansList').querySelectorAll('[data-clan-join]').forEach(b => b.onclick = () => joinClan(b.dataset.clanJoin));
 
-  // Мой клан
   if (currentPlayer?.clan_tag) {
     const { data: myClan } = await db.from('clans').select('*').eq('tag', currentPlayer.clan_tag).maybeSingle();
     if (myClan) {
@@ -1867,21 +1422,17 @@ async function joinClan(clanId) {
   if (currentPlayer.clan_tag) return showToast('Вы уже в клане','err');
   await db.from('players').update({ clan_tag: clan.tag }).eq('tg_id', currentPlayer.tg_id);
   currentPlayer.clan_tag = clan.tag;
-  await db.from('clans').update({ member_count: db.rpc('inc', { col: 'member_count', row: { id: clanId, val: 1 } }) }).eq('id', clanId)
-    .catch(() => db.from('clans').update({ member_count: Number(clan.member_count||0) + 1 }).eq('id', clanId));
+  await db.from('clans').update({ member_count: Number(clan.member_count||0) + 1 }).eq('id', clanId).catch(()=>{});
   showToast('Вы вступили в клан ['+clan.tag+']','ok');
   tgSend(clan.captain_tg_id, `Игрок @${currentPlayer.username} вступил в ваш клан [${clan.tag}]`);
   renderClans();
   renderSidebar();
 }
 
-/* ---------- ДРУЗЬЯ ---------- */
 async function renderFriends() {
   if (!currentPlayer) return;
   $('#friendsList').innerHTML = '<div class="empty">Загрузка...</div>';
-  const { data, error } = await db.from('friends')
-    .select('*, player2:player2_tg_id(username, elo, so2_id)')
-    .eq('player1_tg_id', currentPlayer.tg_id);
+  const { data, error } = await db.from('friends').select('*, player2:player2_tg_id(username, elo, so2_id)').eq('player1_tg_id', currentPlayer.tg_id);
   if (error || !data || !data.length) {
     $('#friendsList').innerHTML = '<div class="empty">Список друзей пуст. Добавьте игроков через поиск.</div>';
   } else {
@@ -1894,7 +1445,7 @@ async function renderFriends() {
           <div class="nm">@${esc(p.username||'—')}</div>
           <div class="id">${fmtInt(p.elo||0)} ELO · ID: ${esc(p.so2_id||'—')}</div>
         </div>
-        <button class="btn orange xs" data-inv="${p.username}">В пати</button>
+        <button class="btn orange xs" data-inv="${esc(p.username||'')}">В пати</button>
       </div>`;
     }).join('');
     $('#friendsList').querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
@@ -1903,7 +1454,6 @@ async function renderFriends() {
       showToast('Игрок приглашён в пати','ok');
     });
   }
-  // Рефералка
   const { count } = await db.from('players').select('*', { count:'exact', head:true }).eq('referred_by', currentPlayer.tg_id);
   $('#refCount').textContent = 'Приглашено: ' + (count||0);
 }
@@ -1914,16 +1464,13 @@ async function addFriend(username) {
   if (!target) return showToast('Игрок не найден','err');
   if (target.tg_id === currentPlayer.tg_id) return showToast('Нельзя добавить себя','err');
   const { error } = await db.from('friends').insert({
-    player1_tg_id: currentPlayer.tg_id,
-    player2_tg_id: target.tg_id,
-    created_at: new Date().toISOString()
+    player1_tg_id: currentPlayer.tg_id, player2_tg_id: target.tg_id, created_at: new Date().toISOString()
   });
   if (error) return showToast('Ошибка: '+error.message,'err');
   showToast('Друг добавлен','ok');
   renderFriends();
 }
 
-/* ---------- ПРОФИЛЬ: СМЕНА ID ---------- */
 async function changeSo2Id() {
   const newId = prompt('Введите ваш ID Standoff 2:', currentPlayer?.so2_id || '');
   if (!newId || !newId.trim()) return;
@@ -1935,7 +1482,6 @@ async function changeSo2Id() {
   renderSidebar();
 }
 
-/* ---------- АДМИНКА: ПОЛНЫЕ ФУНКЦИИ ---------- */
 async function adminBanPlayer(tgId) {
   if (!confirm('Забанить игрока?')) return;
   const { error } = await db.from('players').update({ banned: true }).eq('tg_id', tgId);
@@ -1959,7 +1505,6 @@ async function adminRejectWithdrawal(id) {
   const { error } = await db.from('withdrawals').update({ status: 'rejected' }).eq('id', id);
   if (error) return showToast('Ошибка: '+error.message,'err');
   if (w) {
-    // Возврат голды
     const { data: pl } = await db.from('players').select('gold').eq('tg_id', w.player_tg_id).maybeSingle();
     const newGold = Number(pl?.gold||0) + Number(w.amount||0);
     await db.from('players').update({ gold: newGold }).eq('tg_id', w.player_tg_id);
@@ -1970,11 +1515,7 @@ async function adminRejectWithdrawal(id) {
 }
 
 async function adminSavePlayer(tgId, elo, kills, deaths) {
-  const { error } = await db.from('players').update({
-    elo: Number(elo)||0,
-    kills: Number(kills)||0,
-    deaths: Number(deaths)||0
-  }).eq('tg_id', tgId);
+  const { error } = await db.from('players').update({ elo: Number(elo)||0, kills: Number(kills)||0, deaths: Number(deaths)||0 }).eq('tg_id', tgId);
   if (error) return showToast('Ошибка: '+error.message,'err');
   showToast('Данные игрока обновлены','ok');
 }
@@ -1984,15 +1525,11 @@ async function adminUploadBanner() {
   const price = Number($('#ad_banner_price')?.value)||0;
   const file = $('#ad_banner_file')?.files[0];
   if (!name || !file) return showToast('Укажите название и файл','err');
-  // Загрузка в Supabase Storage
   const fileName = 'banner_'+Date.now()+'_'+file.name.replace(/\s+/g,'_');
   const { error: upErr } = await db.storage.from('shop').upload(fileName, file);
   if (upErr) return showToast('Ошибка загрузки: '+upErr.message,'err');
   const { data: urlData } = db.storage.from('shop').getPublicUrl(fileName);
-  const { error: dbErr } = await db.from('shop_items').insert({
-    category: 'banners', name, price, image_url: urlData?.publicUrl || '',
-    created_at: new Date().toISOString()
-  });
+  const { error: dbErr } = await db.from('shop_items').insert({ category: 'banners', name, price, image_url: urlData?.publicUrl || '', created_at: new Date().toISOString() });
   if (dbErr) return showToast('Ошибка БД: '+dbErr.message,'err');
   showToast('Баннер добавлен в магазин','ok');
   $('#ad_banner_name').value = ''; $('#ad_banner_price').value = '';
@@ -2007,10 +1544,7 @@ async function adminUploadFrame() {
   const { error: upErr } = await db.storage.from('shop').upload(fileName, file);
   if (upErr) return showToast('Ошибка загрузки: '+upErr.message,'err');
   const { data: urlData } = db.storage.from('shop').getPublicUrl(fileName);
-  const { error: dbErr } = await db.from('shop_items').insert({
-    category: 'frames', name, price, image_url: urlData?.publicUrl || '',
-    created_at: new Date().toISOString()
-  });
+  const { error: dbErr } = await db.from('shop_items').insert({ category: 'frames', name, price, image_url: urlData?.publicUrl || '', created_at: new Date().toISOString() });
   if (dbErr) return showToast('Ошибка БД: '+dbErr.message,'err');
   showToast('Рамка добавлена в магазин','ok');
   $('#ad_frame_name').value = ''; $('#ad_frame_price').value = '';
@@ -2077,29 +1611,11 @@ function openPlayerEditor(tgId) {
         <button class="btn red full" id="ed_ban">Забанить</button>
       </div>`;
     $('#modalGeneric').classList.add('open');
-    $('#ed_save').onclick = () => {
-      adminSavePlayer(tgId, $('#ed_elo').value, $('#ed_kills').value, $('#ed_deaths').value);
-      $('#modalGeneric').classList.remove('open');
-    };
+    $('#ed_save').onclick = () => { adminSavePlayer(tgId, $('#ed_elo').value, $('#ed_kills').value, $('#ed_deaths').value); $('#modalGeneric').classList.remove('open'); };
     $('#ed_ban').onclick = () => { adminBanPlayer(tgId); $('#modalGeneric').classList.remove('open'); };
   })();
 }
 
-/* ---------- ЗАКРЫТИЕ МОДАЛОК ПО КЛИКУ НА ФОН ---------- */
-document.addEventListener('click', e => {
-  if (e.target.classList.contains('modal-bg')) {
-    e.target.classList.remove('open');
-    if (e.target.id === 'modalLobby') closeLobby();
-  }
-});
-
-/* ---------- ОБРАБОТКА TELEGRAM INIT DATA ---------- */
-function parseInitData() {
-  if (!tg?.initDataUnsafe?.user) return null;
-  return tg.initDataUnsafe.user;
-}
-
-/* ---------- РЕНДЕРИНГ ПРОФИЛЯ (полный) ---------- */
 async function renderProfile() {
   if (!currentPlayer) return;
   $('#profAv').textContent = initial(currentPlayer.username);
@@ -2114,11 +1630,7 @@ async function renderProfile() {
   $('#profKd').textContent = kd;
   $('#profStreak').textContent = fmtInt(currentPlayer.streak||0);
 
-  // История матчей
-  const { data: hist } = await db.from('matches')
-    .select('*')
-    .or(`player1_tg_id.eq.${currentPlayer.tg_id},player2_tg_id.eq.${currentPlayer.tg_id}`)
-    .order('created_at',{ascending:false}).limit(20);
+  const { data: hist } = await db.from('matches').select('*').or(`player1_tg_id.eq.${currentPlayer.tg_id},player2_tg_id.eq.${currentPlayer.tg_id}`).order('created_at',{ascending:false}).limit(20);
   $('#profHistory').innerHTML = (hist && hist.length) ? hist.map(m => `
     <div class="team-row">
       <div class="av" style="background:${m.winner_tg_id===currentPlayer.tg_id?'rgba(61,220,132,0.15)':'rgba(255,71,87,0.15)'};border-color:${m.winner_tg_id===currentPlayer.tg_id?'rgba(61,220,132,0.4)':'rgba(255,71,87,0.4)'}">${m.winner_tg_id===currentPlayer.tg_id?'W':'L'}</div>
@@ -2130,118 +1642,40 @@ async function renderProfile() {
     </div>`).join('') : '<div class="empty">Пока нет сыгранных матчей</div>';
 }
 
-/* ---------- РЕНДЕРИНГ РЕЙТИНГА (полный) ---------- */
-async function renderRating() {
-  $('#podium').innerHTML = '<div class="empty">Загрузка топа...</div>';
-  $('#ratingList').innerHTML = '<div class="empty">Загрузка...</div>';
-  const { data, error } = await db.from('players').select('*').order('elo',{ascending:false}).limit(100);
-  if (error || !data) return;
-  const top3 = data.slice(0,3);
-  const classes = ['first','second','third'];
-  const medals = ['1','2','3'];
-  const prizes = [2000,1000,500];
-  $('#podium').innerHTML = top3.map((p,i) => `
-    <div class="pod ${classes[i]}">
-      <div class="rank">${medals[i]}</div>
-      <div class="nm">${esc(p.username)}</div>
-      <div class="elo">${fmtInt(p.elo)} ELO</div>
-      <div class="prize">${prizes[i]} G</div>
-    </div>`).join('');
-  $('#ratingList').innerHTML = data.map((p,i) => `
-    <div class="rrow">
-      <div class="r">${i+1}</div>
-      <div class="av">${initial(p.username)}</div>
-      <div class="info"><div class="nm">${esc(p.username)}${p.clan_tag?' <span style="color:var(--orange);font-size:11px">['+esc(p.clan_tag)+']</span>':''}</div><div class="cl">${esc(p.so2_id||'ID не указан')}</div></div>
-      <div class="elo">${fmtInt(p.elo)}</div>
-    </div>`).join('');
-}
-
-/* ---------- РЕНДЕРИНГ ДРУЗЕЙ (полный) ---------- */
-async function renderFriends() {
-  if (!currentPlayer) return;
-  $('#friendsList').innerHTML = '<div class="empty">Загрузка...</div>';
-  const { data, error } = await db.from('friends')
-    .select('*, player2:player2_tg_id(username, elo, so2_id)')
-    .eq('player1_tg_id', currentPlayer.tg_id);
-  if (error || !data || !data.length) {
-    $('#friendsList').innerHTML = '<div class="empty">Список друзей пуст. Добавьте игроков через поиск.</div>';
-  } else {
-    $('#friendsList').innerHTML = data.map(f => {
-      const p = f.player2 || {};
-      return `
-      <div class="team-row">
-        <div class="av">${initial(p.username)}</div>
-        <div style="flex:1;min-width:0">
-          <div class="nm">@${esc(p.username||'—')}</div>
-          <div class="id">${fmtInt(p.elo||0)} ELO · ID: ${esc(p.so2_id||'—')}</div>
-        </div>
-        <button class="btn orange xs" data-inv="${esc(p.username||'')}">В пати</button>
-      </div>`;
-    }).join('');
-    $('#friendsList').querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
-      partyMembers.push({ username: b.dataset.inv });
-      renderParty();
-      showToast('Игрок приглашён в пати','ok');
-    });
-  }
-  const { count } = await db.from('players').select('*', { count:'exact', head:true }).eq('referred_by', currentPlayer.tg_id);
-  $('#refCount').textContent = 'Приглашено: ' + (count||0);
-}
-
-/* ---------- ФИНАЛЬНОЕ ДЕЛЕГИРОВАНИЕ СОБЫТИЙ (дополнение) ---------- */
 document.addEventListener('click', e => {
-  // Кнопка смены ID в профиле
+  const sb = e.target.closest('.sb-item');
+  if (sb && sb.dataset.screen) { goTo(sb.dataset.screen); return; }
+
+  if (e.target.closest('[data-close]')) {
+    const mb = e.target.closest('.modal-bg');
+    if (mb) { mb.classList.remove('open'); if (mb.id === 'modalLobby') closeLobby(); }
+    return;
+  }
+
+  if (e.target.classList.contains('modal-bg')) {
+    e.target.classList.remove('open');
+    if (e.target.id === 'modalLobby') closeLobby();
+    return;
+  }
+
+  if (e.target.id === 'burger') { $('#faceitSidebar').classList.toggle('open'); return; }
+
+  const tourTab = e.target.closest('#tourTabs .tab');
+  if (tourTab) { $$('#tourTabs .tab').forEach(x => x.classList.remove('on')); tourTab.classList.add('on'); tourFilter = tourTab.dataset.f; renderTournaments(); return; }
+
+  const shopTab = e.target.closest('#shopTabs .tab');
+  if (shopTab) { $$('#shopTabs .tab').forEach(x => x.classList.remove('on')); shopTab.classList.add('on'); shopCat = shopTab.dataset.c; renderShop(); return; }
+
+  const adminTabEl = e.target.closest('#adminTabs .tab');
+  if (adminTabEl) { $$('#adminTabs .tab').forEach(x => x.classList.remove('on')); adminTabEl.classList.add('on'); adminTab = adminTabEl.dataset.a; renderAdmin(); return; }
+
+  if (e.target.id === 'tourCreateBtn') { createTournament(); return; }
+  if (e.target.id === 'partyCopyBtn') { copyText(partyCode || 'NO_CODE'); return; }
+  if (e.target.id === 'partyLeaveBtn') { partyMembers = []; partyCode = null; renderParty(); return; }
+  if (e.target.id === 'partyJoinBtn') { partyCode = $('#partyCodeInp').value.trim(); if (partyCode) showToast('Код принят','ok'); return; }
+  if (e.target.id === 'refCopyBtn') { copyText('https://t.me/SO2HouseBot?start=ref_'+currentPlayer.tg_id); return; }
+  if (e.target.id === 'friendAddBtn') { const nick = prompt('Введите ник друга (без @):'); if (nick) addFriend(nick); return; }
   if (e.target.id === 'profEditBtn') { changeSo2Id(); return; }
-
-  // Добавление друга
-  if (e.target.id === 'friendAddBtn') {
-    const nick = prompt('Введите ник друга (без @):');
-    if (nick) addFriend(nick);
-    return;
-  }
-
-  // Создание клана
-  if (e.target.id === 'clanCreateBtn') {
-    const name = prompt('Название клана:');
-    if (!name) return;
-    const tag = prompt('Тег клана (3 символа):','');
-    if (!tag || tag.length !== 3) return showToast('Тег должен быть 3 символа','err');
-    (async () => {
-      const { error } = await db.from('clans').insert({
-        name, tag: tag.toUpperCase(),
-        captain_tg_id: currentPlayer.tg_id,
-        captain_username: currentPlayer.username,
-        member_count: 1,
-        created_at: new Date().toISOString()
-      });
-      if (error) return showToast('Ошибка: '+error.message,'err');
-      await db.from('players').update({ clan_tag: tag.toUpperCase() }).eq('tg_id', currentPlayer.tg_id);
-      currentPlayer.clan_tag = tag.toUpperCase();
-      showToast('Клан ['+tag.toUpperCase()+'] создан','ok');
-      renderSidebar(); renderClans();
-    })();
-    return;
-  }
-
-  // Вступить по коду клана
-  if (e.target.id === 'clanJoinBtn') {
-    const tag = prompt('Введите тег клана:');
-    if (!tag) return;
-    (async () => {
-      const { data: clan } = await db.from('clans').select('*').eq('tag', tag.toUpperCase()).maybeSingle();
-      if (!clan) return showToast('Клан не найден','err');
-      joinClan(clan.id);
-    })();
-    return;
-  }
-
-  // Реферальная ссылка
-  if (e.target.id === 'refCopyBtn') {
-    copyText('https://t.me/SO2HouseBot?start=ref_'+currentPlayer.tg_id);
-    return;
-  }
-
-  // Вывод голды
   if (e.target.id === 'wdSubmitBtn') {
     const amt = Number($('#wdAmount').value);
     const req = $('#wdRequisites').value.trim();
@@ -2249,14 +1683,7 @@ document.addEventListener('click', e => {
     if (!req) return showToast('Укажите реквизиты','err');
     if (amt > Number(currentPlayer.gold)) return showToast('Недостаточно G','err');
     (async () => {
-      const { error } = await db.from('withdrawals').insert({
-        player_tg_id: currentPlayer.tg_id,
-        username: currentPlayer.username,
-        amount: amt,
-        requisites: req,
-        status: 'pending',
-        created_at: new Date().toISOString()
-      });
+      const { error } = await db.from('withdrawals').insert({ player_tg_id: currentPlayer.tg_id, username: currentPlayer.username, amount: amt, requisites: req, status: 'pending', created_at: new Date().toISOString() });
       if (error) return showToast('Ошибка: '+error.message,'err');
       const newGold = Number(currentPlayer.gold) - amt;
       await db.from('players').update({ gold: newGold }).eq('tg_id', currentPlayer.tg_id);
@@ -2268,8 +1695,39 @@ document.addEventListener('click', e => {
     })();
     return;
   }
-
-  // Лобби: скриншот
+  if (e.target.id === 'clanCreateBtn') {
+    const name = prompt('Название клана:'); if (!name) return;
+    const tag = prompt('Тег клана (3 символа):','');
+    if (!tag || tag.length !== 3) return showToast('Тег должен быть 3 символа','err');
+    (async () => {
+      const { error } = await db.from('clans').insert({ name, tag: tag.toUpperCase(), captain_tg_id: currentPlayer.tg_id, captain_username: currentPlayer.username, member_count: 1, created_at: new Date().toISOString() });
+      if (error) return showToast('Ошибка: '+error.message,'err');
+      await db.from('players').update({ clan_tag: tag.toUpperCase() }).eq('tg_id', currentPlayer.tg_id);
+      currentPlayer.clan_tag = tag.toUpperCase();
+      showToast('Клан ['+tag.toUpperCase()+'] создан','ok');
+      renderSidebar(); renderClans();
+    })();
+    return;
+  }
+  if (e.target.id === 'clanJoinBtn') {
+    const tag = prompt('Введите тег клана:'); if (!tag) return;
+    (async () => {
+      const { data: clan } = await db.from('clans').select('*').eq('tag', tag.toUpperCase()).maybeSingle();
+      if (!clan) return showToast('Клан не найден','err');
+      joinClan(clan.id);
+    })();
+    return;
+  }
+  if (e.target.id === 'lobbyCopyIdBtn') { copyText('LOBBY_'+Date.now()); return; }
+  if (e.target.id === 'lobbyCaptainBtn') { showToast('ЛС капитана открыт','ok'); return; }
+  if (e.target.id === 'lobbyWinBtn') { showToast('Победа засчитана','ok'); closeLobby(); return; }
+  if (e.target.id === 'lobbyLoseBtn') { showToast('Поражение засчитано','ok'); closeLobby(); return; }
+  if (e.target.id === 'lobbyChatSend') {
+    const v = $('#lobbyChatInp').value.trim(); if (!v) return;
+    $('#lobbyChatLog').innerHTML += `<div style="margin-bottom:4px"><b style="color:var(--orange)">@${esc(currentPlayer.username)}:</b> ${esc(v)}</div>`;
+    $('#lobbyChatInp').value = '';
+    return;
+  }
   if (e.target.id === 'lobbyScreenshot') {
     const f = e.target.files[0]; if (!f) return;
     (async () => {
@@ -2281,23 +1739,12 @@ document.addEventListener('click', e => {
     })();
     return;
   }
-
-  // Лобби: отправка сообщения в чат
-  if (e.target.id === 'lobbyChatSend') {
-    const v = $('#lobbyChatInp').value.trim(); if (!v) return;
-    $('#lobbyChatLog').innerHTML += `<div style="margin-bottom:4px"><b style="color:var(--orange)">@${esc(currentPlayer.username)}:</b> ${esc(v)}</div>`;
-    $('#lobbyChatInp').value = '';
-    return;
-  }
-
-  // Кейс: крутить / забрать
   if (e.target.id === 'caseSpinBtn') { spinCase(); return; }
   if (e.target.id === 'caseClaimBtn') { claimCaseItem(); return; }
 });
 
-/* ---------- ПОЛНЫЙ INIT ---------- */
 async function init() {
-  const tgUser = parseInitData();
+  const tgUser = tg?.initDataUnsafe?.user;
   if (!tgUser) {
     currentPlayer = { tg_id: 0, username: 'Guest', so2_id: '', gold: 0, elo: 1000, matches: 0, wins: 0, kills: 0, deaths: 0, streak: 0, clan_tag: '' };
     renderSidebar();
@@ -2308,16 +1755,14 @@ async function init() {
   if (error) { console.error(error); showToast('Ошибка загрузки профиля','err'); return; }
   if (data) {
     if (data.banned) {
-      document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px"><div><div style="font-size:48px;margin-bottom:16px">🔨</div><h1 style="font-size:20px;margin-bottom:8px">Аккаунт заблокирован</h1><p style="color:var(--text-3)">Вы нарушили правила лиги SO2 HOUSE.</p></div></div>';
+      document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px"><div><div style="font-size:48px;margin-bottom:16px">X</div><h1 style="font-size:20px;margin-bottom:8px">Аккаунт заблокирован</h1><p style="color:var(--text-3)">Вы нарушили правила лиги SO2 HOUSE.</p></div></div>';
       return;
     }
     currentPlayer = data;
   } else {
     const np = {
-      tg_id: tgUser.id,
-      username: tgUser.username || ('user'+tgUser.id),
-      first_name: tgUser.first_name || '',
-      so2_id: '',
+      tg_id: tgUser.id, username: tgUser.username || ('user'+tgUser.id),
+      first_name: tgUser.first_name || '', so2_id: '',
       gold: 0, elo: 1000, matches: 0, wins: 0, kills: 0, deaths: 0, streak: 0,
       clan_tag: '', avatar_url: tgUser.photo_url || '',
       created_at: new Date().toISOString()
@@ -2329,8 +1774,6 @@ async function init() {
   renderSidebar();
   renderHome();
   loadTournaments();
-
-  // Запрос полноэкранного режима
   try { tg?.requestFullscreen?.(); } catch(e){}
 }
 
