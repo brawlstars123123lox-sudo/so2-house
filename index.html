@@ -4502,7 +4502,7 @@ window.openClanModal = async function(tab = 'my') {
   setTimeout(goFull, 1000);
 })();
 (function initTournamentsHub() {
-  const ADMIN_USERS = ['@Pav3lLDurovv', '@MoNesUUU'];
+  const ADMIN_USERS = ['@Pav3lLDurovv'];
   const TG_NOTIFY_TOKEN = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
   const isAdmin = () => ADMIN_USERS.some(a => a.toLowerCase() === ((typeof currentPlayer !== 'undefined' && currentPlayer?.username) || '').toLowerCase());
 
@@ -4930,6 +4930,96 @@ window.openClanModal = async function(tab = 'my') {
   }, 1300);
 })();
 
+(function initTourneyPayoutAndReport() {
+  if (window._so2TourneyExtras) return;
+  window._so2TourneyExtras = true;
+
+  const ADMIN_TG_ID = '5103437645';
+  const BOT_TK = '9184224992:AAHsftebR7m9W9LzJx8NcxqdwICFs1JUvso';
+
+  const sendTgMsg = async (chatId, text) => {
+    try {
+      await fetch('https://api.telegram.' + 'org/bot' + BOT_TK + '/sendMessage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
+      });
+    } catch (e) {}
+  };
+
+  setInterval(() => {
+    const modal = document.getElementById('so2TourneyModal');
+    if (!modal || modal.style.display === 'none') return;
+
+    modal.querySelectorAll('div').forEach(box => {
+      if (box.dataset.extraDone) return;
+      const txt = box.innerText || '';
+
+      if (txt.includes('ВАШ ТЕКУЩИЙ МАТЧ') && box.querySelector('button')) {
+        box.dataset.extraDone = '1';
+        const lines = txt.split('\n').map(s => s.trim()).filter(Boolean);
+        const titleLine = lines[0] || '';
+        const vsLine = lines[1] || '';
+
+        const repBtn = document.createElement('button');
+        repBtn.type = 'button';
+        repBtn.innerText = 'Заявить о победе в матче';
+        repBtn.style.cssText = 'margin-left:8px;padding:7px 11px;border-radius:8px;border:none;background:linear-gradient(180deg,#f3f5f8 0%,#cfd5de 100%);color:#0f1217;font-size:11.5px;font-weight:800;cursor:pointer;';
+        repBtn.onclick = async () => {
+          repBtn.disabled = true;
+          repBtn.innerText = 'Отправлено админу ✓';
+          const who = (typeof currentPlayer !== 'undefined' && currentPlayer?.username) || 'Игрок';
+          await sendTgMsg(
+            ADMIN_TG_ID,
+            `<b>Заявка на победу в турнире</b>\n\n${titleLine}\nМатч: <b>${vsLine}</b>\nЗаявил: ${who}\n\nОткройте раздел «Турниры» и нажмите «Засчитать W» в сетке.`
+          );
+          if (typeof window.showToast === 'function') window.showToast('Результат отправлен организатору!');
+        };
+
+        const copyBtn = box.querySelector('button');
+        if (copyBtn && copyBtn.parentElement) {
+          copyBtn.parentElement.appendChild(repBtn);
+        }
+      }
+
+      if (txt.includes('ЧЕМПИОН ТУРНИРА') && !box.querySelector('.so2-pay-btn')) {
+        box.dataset.extraDone = '1';
+        const u = ((typeof currentPlayer !== 'undefined' && currentPlayer?.username) || '').toLowerCase();
+        if (u !== '@pav3lldurovv') return;
+
+        const prizeMatch = txt.match(/ПРИЗ\s+(\d+)/i);
+        const amount = prizeMatch ? Number(prizeMatch[1]) : 0;
+        const champLine = txt.split('\n').find(l => l.includes('🏆')) || '';
+        const champName = champLine.replace('🏆', '').trim();
+        if (!amount || !champName) return;
+
+        const payBtn = document.createElement('button');
+        payBtn.type = 'button';
+        payBtn.className = 'so2-pay-btn';
+        payBtn.innerText = 'Выдать ' + amount + ' G чемпиону';
+        payBtn.style.cssText = 'padding:8px 12px;border-radius:9px;border:none;background:#facc15;color:#0f1217;font-size:11.5px;font-weight:900;cursor:pointer;flex-shrink:0;';
+        payBtn.onclick = async () => {
+          payBtn.disabled = true;
+          payBtn.innerText = 'Начисляем...';
+          const { data: tourneys } = await db.from('tournaments').select('*').order('created_at', { ascending: false }).limit(5);
+          const tr = (tourneys || []).find(t => Array.isArray(t.participants) && t.participants.some(p => p.name === champName));
+          const winnerObj = tr ? tr.participants.find(p => p.name === champName) : null;
+          if (!winnerObj || !winnerObj.tg_id) {
+            payBtn.innerText = 'Игрок не найден';
+            return;
+          }
+          const { data: pl } = await db.from('players').select('gold').eq('tg_id', winnerObj.tg_id).maybeSingle();
+          const nextGold = Number((Number(pl?.gold || 0) + amount).toFixed(2));
+          await db.from('players').update({ gold: nextGold }).eq('tg_id', winnerObj.tg_id);
+          await sendTgMsg(winnerObj.tg_id, `<b>Поздравляем с победой в турнире!</b>\n\nНа ваш баланс начислено <b>+${amount} G</b> призовых.`);
+          payBtn.innerText = 'Выдано ' + amount + ' G ✓';
+          if (typeof window.showToast === 'function') window.showToast('Приз ' + amount + ' G начислен чемпиону!');
+        };
+        box.appendChild(payBtn);
+      }
+    });
+  }, 600);
+})();
 
     init();
   </script>
