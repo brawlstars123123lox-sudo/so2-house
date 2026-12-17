@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     let topText = 'Пока нет игроков в рейтинге.';
     try {
       const resp = await fetch(`${SUPABASE_URL}/rest/v1/players?select=username,elo&order=elo.desc&limit=5`, {
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+       headers: { apikey: SUPABASE_KEY }
       });
       const players = await resp.json();
       if (Array.isArray(players) && players.length > 0) {
