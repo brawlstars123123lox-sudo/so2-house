@@ -4712,24 +4712,47 @@ window.openClanModal = async function(tab = 'my') {
     modal.appendChild(wrap);
   };
 
-  setTimeout(() => {
+   setTimeout(() => {
     const sb = document.getElementById('faceitSidebar');
-    const footer = document.getElementById('fiUserFooter');
-    if (sb && footer && !document.getElementById('fiTourneyBtn')) {
-      const btn = document.createElement('button');
-      btn.id = 'fiTourneyBtn';
-      btn.type = 'button';
-      btn.className = 'fi-item';
-      btn.style.marginBottom = '4px';
-      btn.innerText = 'Турниры';
-      btn.onclick = () => {
-        sb.classList.remove('open');
-        document.getElementById('fiBackdrop')?.classList.remove('open');
-        window.openTournamentsModal();
-      };
-      sb.insertBefore(btn, footer);
+    if (!sb || document.getElementById('fiTourneyBtn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'fiTourneyBtn';
+    btn.type = 'button';
+    btn.className = 'fi-item';
+    btn.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin:4px 0;border-radius:10px;background:rgba(255,255,255,0.065);border:1px solid rgba(255,255,255,0.14);color:#f3f5f8;font-size:13px;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 0 16px rgba(255,255,255,0.04);';
+
+   const svg = document.createElementNS('http://www.w3.' + 'org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('class', 'so2-sb-ico');
+    svg.style.opacity = '1';
+    svg.innerHTML = '<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4Z"/><path d="M17 6h2a2 2 0 0 1 0 4h-2"/><path d="M7 6H5a2 2 0 0 0 0 4h2"/>';
+
+    const label = document.createElement('span');
+    label.textContent = 'Турниры';
+
+    btn.appendChild(svg);
+    btn.appendChild(label);
+    btn.onclick = () => {
+      sb.classList.remove('open');
+      document.getElementById('fiBackdrop')?.classList.remove('open');
+      window.openTournamentsModal();
+    };
+
+    const shopBtn = Array.from(sb.querySelectorAll('.fi-item')).find(el => (el.innerText || '').includes('Магазин'));
+    const anchor = shopBtn || Array.from(sb.querySelectorAll('.fi-item')).find(el => (el.innerText || '').includes('Клан'));
+    if (anchor && anchor.parentElement) {
+      anchor.parentElement.insertBefore(btn, anchor.nextSibling);
+    } else {
+      const footer = document.getElementById('fiUserFooter');
+      if (footer) sb.insertBefore(btn, footer);
     }
-  }, 1250);
+  }, 1300);
 })();
 
     init();
