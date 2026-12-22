@@ -5768,5 +5768,58 @@ if (lang !== 'ru') {
 
     init();
   </script>
+  <script>
+/* ===== SO2 HOUSE • FIX: меню региона поверх карточек ===== */
+(function () {
+'use strict';
+function boot() {
+  var btn = document.getElementById('so2RegionBtn');
+  var menu = document.getElementById('so2RegionMenu');
+  if (!btn || !menu) { setTimeout(boot, 300); return; }
+  if (menu.dataset.fixed === '1') return;
+  menu.dataset.fixed = '1';
+
+  document.body.appendChild(menu);      // выносим из .top-bar — уходим от stacking-контекста
+  menu.style.position = 'fixed';
+  menu.style.zIndex = '1120';           // выше карточек, ниже сайдбара и модалок
+  menu.style.right = 'auto';
+  menu.style.left = '0';
+  menu.style.top = '0';
+  menu.style.display = 'none';
+  menu.style.maxHeight = '70vh';
+  menu.style.overflowY = 'auto';
+
+  function place() {
+    var r = btn.getBoundingClientRect();
+    var mw = menu.offsetWidth || 236;
+    var mh = menu.offsetHeight || 190;
+    var left = Math.min(Math.max(8, r.right - mw), window.innerWidth - mw - 8);
+    var top = r.bottom + 8;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 8);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+  }
+  function open() { menu.style.display = 'block'; place(); }
+  function close() { menu.style.display = 'none'; }
+
+  btn.onclick = function (e) {
+    e.stopPropagation();
+    if (menu.style.display === 'none' || !menu.style.display) open(); else close();
+  };
+  menu.addEventListener('click', function (e) { e.stopPropagation(); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#so2RegionMenu') && !e.target.closest('#so2RegionBtn')) close();
+  });
+  window.addEventListener('scroll', function (e) {
+    if (menu.contains(e.target)) return;
+    close();
+  }, true);
+  window.addEventListener('resize', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+})();
+</script>
 </body>
 </html>
