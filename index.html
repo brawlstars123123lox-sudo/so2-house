@@ -5232,7 +5232,540 @@ window.openClanModal = async function(tab = 'my') {
     }, 250);
   }
 })();
-    
+  
+/* ================= SO2 HOUSE • РЕГИОНЫ + АВТОЯЗЫК (add-on) ================= */
+(function () {
+'use strict';
+if (window.__so2Regions) return; window.__so2Regions = true;
+
+var LANGS = { ru: 'ru', pl: 'pl', us: 'en' };
+var META = {
+  ru: { code: 'RU', emoji: '🇷🇺', name: { ru: 'Россия', pl: 'Rosja', en: 'Russia' }, city: { ru: 'Москва', pl: 'Moskwa', en: 'Moscow' } },
+  pl: { code: 'PL', emoji: '🇵🇱', name: { ru: 'Польша', pl: 'Polska', en: 'Poland' }, city: { ru: 'Варшава', pl: 'Warszawa', en: 'Warsaw' } },
+  us: { code: 'US', emoji: '🇺🇸', name: { ru: 'США', pl: 'USA', en: 'USA' }, city: { ru: 'Даллас', pl: 'Dallas', en: 'Dallas' } }
+};
+var FLAGS = {
+  ru: '<svg viewBox="0 0 24 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><rect width="24" height="5.34" fill="#f4f6f8"/><rect y="5.34" width="24" height="5.33" fill="#0039A6"/><rect y="10.67" width="24" height="5.33" fill="#D52B1E"/></svg>',
+  pl: '<svg viewBox="0 0 24 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><rect width="24" height="8" fill="#f4f6f8"/><rect y="8" width="24" height="8" fill="#DC143C"/></svg>',
+  us: '<svg viewBox="0 0 24 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><rect width="24" height="16" fill="#f4f6f8"/><g fill="#B22234"><rect width="24" height="1.24"/><rect y="2.46" width="24" height="1.24"/><rect y="4.92" width="24" height="1.24"/><rect y="7.38" width="24" height="1.24"/><rect y="9.84" width="24" height="1.24"/><rect y="12.3" width="24" height="1.24"/><rect y="14.76" width="24" height="1.24"/></g><rect width="10.5" height="8.62" fill="#3C3B6E"/><g fill="#fff"><circle cx="1.6" cy="1.5" r=".55"/><circle cx="4.2" cy="1.5" r=".55"/><circle cx="6.8" cy="1.5" r=".55"/><circle cx="9.2" cy="1.5" r=".55"/><circle cx="2.9" cy="3.2" r=".55"/><circle cx="5.5" cy="3.2" r=".55"/><circle cx="8.1" cy="3.2" r=".55"/><circle cx="1.6" cy="4.9" r=".55"/><circle cx="4.2" cy="4.9" r=".55"/><circle cx="6.8" cy="4.9" r=".55"/><circle cx="9.2" cy="4.9" r=".55"/><circle cx="2.9" cy="6.6" r=".55"/><circle cx="5.5" cy="6.6" r=".55"/><circle cx="8.1" cy="6.6" r=".55"/></g></svg>'
+};
+var region = localStorage.getItem('so2_region');
+if (!META[region]) region = 'ru';
+var lang = LANGS[region];
+
+/* ---------- словари: точные фразы (ru -> pl / en) ---------- */
+var D = {
+pl: {
+'Играть':'Graj','Ладдер':'Ranking','Друзья':'Znajomi','Магазин':'Sklep','Профиль':'Profil',
+'Загрузка...':'Ładowanie...','Загрузка топа...':'Ładowanie rankingu...','Игроков пока нет':'Brak graczy','Открой через телефон!':'Otwórz na telefonie!',
+'Сохранить ID':'Zapisz ID','МАКС. УРОВЕНЬ':'MAKSYMALNY POZIOM','Ранг':'Ranga','Выбор лиги':'Wybór ligi',
+'1v1 Дуэль':'1v1 Pojedynek','2v2 Союзники':'2v2 Sojusznicy','5v5 ММ':'5v5 MM',
+'DUEL 1V1':'POJEDYNEK 1V1','ALLIES 2V2':'SOJUSZNICY 2V2','COMPETITIVE 5V5':'KOMPETYTYWNY 5V5',
+'ОТКРЫТА':'OTWARTA','Открытый рейтинговый матчмейкинг 1 на 1':'Otwarty rankingowy matchmaking 1 na 1',
+'Командный режим напарников 2 на 2':'Drużynowy tryb par 2 na 2','Классический соревновательный матч 5 на 5':'Klasyczny mecz kompetytywny 5 na 5',
+'В игре':'W grze','В поиске':'W kolejce','Ожидание':'Oczekiwanie','Найти матч':'Znajdź mecz',
+'Пати':'Party','Позвать':'Zaproś','🔑 Вступить по коду':'🔑 Dołącz kodem','Выйти из пати':'Opuść party',
+'КОМАНДА A':'DRUŻYNA A','КОМАНДА B':'DRUŻYNA B',
+'Вычеркивание карт...':'Banowanie map...','Твой ход: вычеркни карту':'Twoja kolej: zbanuj mapę','Капитаны банят карты...':'Kapitanowie banują mapy...',
+'Копировать ID':'Kopiuj ID','ЛС Капитана':'DM kapitana','Прикрепить скриншот финала':'Dodaj zrzut ekranu z końca meczu',
+'Победа':'Zwycięstwo','Пораżenie':'Porażka','Поражение':'Porażka','Чат лобби':'Czat lobby','Спорный матч':'Sporny mecz',
+'Отправлено. Ждем капитана соперников...':'Wysłano. Czekamy na kapitana przeciwników...',
+'Результат и скриншот отправляют капитаны.':'Wynik i zrzut wysyłają kapitanowie.',
+'Ожидайте проверки скриншотов админом.':'Czekaj na weryfikację zrzutów przez admina.',
+'Рейтинг сезона':'Ranking sezonu','1 МЕСТО':'1. MIEJSCE','2 МЕСТО':'2. MIEJSCE','3 МЕСТО':'3. MIEJSCE',
+'Мои друзья':'Moi znajomi','Добавляй игроков из Ладдера или матча, чтобы звать в пати в 1 клик':'Dodawaj graczy z rankingu lub meczu, aby zapraszać ich do party jednym kliknięciem',
+'🎁 ПРИГЛАСИ ДРУГА (+10 G)':'🎁 ZAPROŚ ZNAJOMEGO (+10 G)',
+'Отправь ссылку другу — как только он впервые запустит приложение, ты получишь':'Wyślij link znajomemu — gdy pierwszy raz uruchomi aplikację, otrzymasz',
+'🔗 Скопировать реферальную ссылку':'🔗 Kopiuj link polecający',
+'Список друзей пуст':'Lista znajomych jest pusta','Список друзей пока пуст':'Lista znajomych jest jeszcze pusta',
+'Принять':'Przyjmij','Отклонить':'Odrzuć',
+'ПРЕМИУМ':'PREMIUM','PRO бейдж + бонус к дропу':'Odznaka PRO + bonus do dropu','КУПИТЬ · 100 G':'KUP · 100 G','АКТИВЕН':'AKTYWNY',
+'КЕЙС ДРОПА':'DROP SKRZYNEK','Рамки аватара':'Ramki awatara','Баннеры профиля':'Banery profilu','Цвет никнейма':'Kolor nicku','Инвентарь и Вывод':'Ekwipunek i wypłaty',
+'Продажа скинов · вывод от 50 G':'Sprzedaż skinów · wypłata od 50 G','← Назад к категориям':'← Do kategorii','← Назад':'← Wróć',
+'Статистика игрока':'Statystyki gracza','Матчей':'Meczów','Винрейт':'Winrate','Серия побед':'Seria zwycięstw',
+'➕ Добавить в друзья':'➕ Dodaj do znajomych','✓ В друзьях (удалить)':'✓ W znajomych (usuń)','🚩 Пожаловаться на игрока':'🚩 Zgłoś gracza',
+'История матчей':'Historia meczów','Пока нет сыгранных матчей':'Brak rozegranych meczów','Сыгранных матчей пока нет':'Brak rozegranych meczów',
+'ПОБЕДА':'ZWYCIĘSTWO','ПОРАЖЕНИЕ':'PORAŻKA','Закрыть':'Zamknij','Кейс дропа SO2':'Skrzynka SO2','Крутить кейс':'Zakręć skrzynką','Забрать в инвентарь':'Odbierz do ekwipunku',
+'Аккаунт заблокирован':'Konto zablokowane','Вы нарушили правила лиги SO2 HOUSE.':'Naruszono zasady ligi SO2 HOUSE.',
+'Надеть':'Załóż','Надето':'Założone','БАЛАНС НА ВЫВОД':'SALDO DO WYPŁATY','Вывести голду (от 50 G)':'Wypłać golda (od 50 G)','Скинов пока нет':'Brak skinów',
+'Неоновый огонь':'Neonowy ogień','Оранжевое свечение аватара':'Pomarańczowa poświata awatара','Кибер-изумруд':'Cyber-szmaragd','Зеленая турнирная рамка':'Zielona ramka turniejowa',
+'Ледяной импульс':'Lodowy impuls','Голубое неоновое кольцо':'Błękitny neonowy pierścień','Золото чемпиона':'Złoto mistrza','Элитная золотая обводка':'Elitarna złota obwódka',
+'Закат над Rust':'Zachód nad Rust','Теплый темный градиент':'Ciepły ciemny gradient','Ночной Zone 7':'Nocny Zone 7','Холодный кибер-фон':'Chłodne cyber-tło',
+'Багровый пик':'Szkarłatny szczyt','Агрессивный темно-красный фон':'Agresywne ciemnoczerwone tło',
+'Огненный оранжевый':'Ognisty pomarańcz','Фирменный цвет лиги':'Firmowy kolor ligi','Токсик зеленый':'Toksyczna zieleń','Яркий изумрудный ник':'Jasny szmaragdowy nick',
+'Небесный неон':'Niebiański neon','Свежий голубой оттенок':'Świeży błękitny odcień','Золотой статус':'Złoty status','Редкий золотой никнейм':'Rzadki złoty nick',
+'Кастомный баннер':'Własny baner','Кастомная рамка':'Własna ramka','КАТЕГОРИИ':'KATEGORIE',
+'Скопировано!':'Skopiowano!','Введи корректный ID из Standoff 2':'Podaj poprawne ID Standoff 2','Этот ID уже привязан к другому аккаунту!':'Ten ID jest już przypisany do innego konta!',
+'Введи корректный цифровой ID!':'Podaj poprawny numeryczny ID!','Этот ID уже занят!':'Ten ID jest już zajęty!',
+'Пати не найдено!':'Nie znaleziono party!','В пати уже 5 игроков!':'W party jest już 5 graczy!','Вы вступили в пати!':'Dołączono do party!',
+'Код скопирован! Отправь другу или позови через вкладку «Друзья».':'Kod skopiowany! Wyślij znajomemu lub zaproś przez zakładkę „Znajomi”.',
+'Игрок удален из друзей!':'Gracz usunięty ze znajomych!','Игрок удален из друзей.':'Gracz usunięty ze znajomych.',
+'Заявка уже отправлена этому игроку!':'Zaproszenie już wysłane do tego gracza!','Добавлено в друзья!':'Dodano do znajomych!',
+'Недостаточно голды! Нужно 100 G':'Za mało golda! Potrzeba 100 G','Недостаточно голды!':'Za mało golda!','Премиум активирован!':'Premium aktywowany!',
+'Выиграй 3 матча, чтобы получить кейс!':'Wygraj 3 mecze, aby zdobyć skrzynkę!','Минимальный вывод — 50.00 G':'Minimalna wypłata to 50.00 G',
+'Заявка на вывод отправлена!':'Zlecenie wypłaty wysłane!','Аватарка обновлена!':'Awatar zaktualizowany!','Жалоба отправлена!':'Zgłoszenie wysłane!','Сохранено!':'Zapisano!',
+'Введи убийства и смерти!':'Podaj zabójstwa i śmierci!','Прикрепи скриншот финала!':'Dodaj zrzut ekranu z końca meczu!','Сначала прикрепи скриншот финала матча!':'Najpierw dodaj zrzut ekranu z końca meczu!',
+'Результат отправлен! Ожидаем подтверждения от соперника.':'Wynik wysłany! Czekamy na potwierdzenie przeciwnika.',
+'Матч завершён! ELO и статистика обновлены.':'Mecz zakończony! ELO i statystyki zaktualizowane.',
+'Матч завершён! ELO обновлено.':'Mecz zakończony! ELO zaktualizowane.',
+'Оба капитана указали одинаковый результат — матч передан админу!':'Obaj kapitanowie podali ten sam wynik — mecz przekazany adminowi!',
+'Скриншот не прикреплен':'Brak zrzutu ekranu','Капитан соперников не указал ID':'Kapitan przeciwników nie podał ID',
+'Матч отменен!':'Mecz anulowany!','Пересчитано!':'Przeliczono!','Разбанен!':'Odbanowany!','Забанен!':'Zbanowany!',
+'Укажи название, цену и выбери картинку!':'Podaj nazwę, cenę i wybierz obraz!','Укажи название, цену и выбери картинку рамки!':'Podaj nazwę, cenę i wybierz obraz ramki!',
+'Введи код пати друга:':'Wpisz kod party znajomego:','Введи новый ID из Standoff 2:':'Podaj nowy ID Standoff 2:',
+'Статистика':'Statystyki','Рейтинг':'Ranking','Клан':'Klan','Настройки':'Ustawienia','⚙️ Настройки':'⚙️ Ustawienia','Навигация':'Nawigacja','● Онлайн':'● Online','Игрок':'Gracz',
+'🏆 Турниры':'🏆 Turnieje','🏆 Турниры и кубки':'🏆 Turnieje i puchary','Загрузка турниров...':'Ładowanie turniejów...',
+'+ Создать новый турнир (Админ-панель)':'+ Utwórz nowy turniej (panel admina)','Опубликовать турнир':'Opublikuj turniej',
+'Введите название турнира':'Podaj nazwę turnieju','Турнир опубликован!':'Turniej opublikowany!',
+'4 слота':'4 sloty','8 слотов':'8 slotów','16 слотов':'16 slotów',
+'Регистрация открыта':'Rejestracja otwarta','Турнир завершён':'Turniej zakończony','Идёт турнир':'Turniej w toku',
+'Призовой фонд':'Pula nagród','Взнос':'Wpisowe','Участники':'Uczestnicy','Бесплатно':'Za darmo',
+'⏳ Скрин на проверке':'⏳ Zrzut w weryfikacji','● Матч активен':'● Mecz aktywny','Скрин на проверке':'Zrzut w weryfikacji',
+'Ожидание соперника из соседniej пары сетки...':'Oczekiwanie na przeciwnika z sąsiedniej pary...','Ожидание соперника из соседней пары сетки...':'Oczekiwanie na przeciwnika z sąsiedniej pary drabinki...',
+'📸 Загрузить скрин победы':'📸 Wgraj zrzut zwycięstwa','📸 Загрузить другой скрин':'📸 Wgraj inny zrzut','Отправка админу...':'Wysyłanie do admina...',
+'Скриншот отправлен! Статус: Скрин на проверке':'Zrzut wysłany! Status: zrzut w weryfikacji',
+'Турнирная сетка':'Drabinka turniejowa','Пока нет зарегистрированных участников.':'Brak zarejestrowanych uczestników.',
+'Сняться':'Wypisz się','Вы снялись с турнира':'Wypisano z turnieju','Подать заявку на турнир':'Zgłoś się do turnieju',
+'Заполни название и ID Standoff 2':'Podaj nazwę i ID Standoff 2','Укажи состав игроков команды':'Podaj skład drużyny',
+'Заявка принята!':'Zgłoszenie przyjęte!','Ошибка регистрации':'Błąd rejestracji','Все слоты заняты.':'Wszystkie sloty zajęte.',
+'Сетка появится после запуска турнира администратором.':'Drabinka pojawi się po uruchomieniu turnieju przez admina.',
+'Приз выдан ✓':'Nagroda wypłacona ✓','Выдать приз чемпиону':'Wypłać nagrodę mistrzowi','Начисление...':'Naliczanie...',
+'Не найден Telegram ID победителя':'Nie znaleziono Telegram ID zwycięzcy','В призе турнира не указано количество голды':'W nagrodzie nie podano kwoty golda',
+'Завершён':'Zakończony','Ожидание...':'Oczekiwanie...','Автопроход':'Wolny los','Засчитать W':'Zalicz W',
+'Запустить турнир':'Uruchom turniej','Пересобрать сетку':'Przebuduj drabinkę','Нужно минимум 2 участника для запуска':'Potrzeba min. 2 uczestników',
+'Турнир запущен, уведомления отправлены участникам!':'Turniej uruchomiony, powiadomienia wysłane!',
+'Удалить':'Usuń','Турнир удалён':'Turniej usunięty','Активных турниров пока нет.':'Brak aktywnych turniejów.',
+'Матч не найден':'Nie znaleziono meczu','Не выбрана':'Nie wybrana','Не определён':'Nieokreślony','Соперник':'Przeciwnik','Закрыть лобби':'Zamknij lobby',
+'🎯 ЕЖЕДНЕВНЫЙ КВЕСТ: АКТИВНЫЙ ИГРОК':'🎯 ZADANIE DNIA: AKTYWNY GRACZ','✓ Получено':'✓ Odebrano','Забрать +20 G':'Odbierz +20 G',
+'Награда +20 G зачислена на баланс!':'Nagroda +20 G dodana do salda!','Матчи 1v1 • 2v2 • 5v5 с рейтингом ELO':'Mecze 1v1 • 2v2 • 5v5 z rankingiem ELO',
+'Добро пожаловать!':'Witaj!','Заполни профиль, чтобы играть на SO2 HOUSE':'Uzupełnij profil, aby grać na SO2 HOUSE',
+'НИК В STANDOFF 2 *':'NICK W STANDOFF 2 *','ID В STANDOFF 2 (7–9 ЦИФР) *':'ID W STANDOFF 2 (7–9 CYFR) *',
+'Найди в Standoff 2 → Профиль → ID (цифры внизу экрана)':'Znajdź w Standoff 2 → Profil → ID (cyfry na dole ekranu)',
+'ВЫБЕРИ ТЕМУ':'WYBIERZ MOTYW','Огонь':'Ogień','Изумруд':'Szmaragd','Аметист':'Ametyst',
+'⚡ Lite-режим':'⚡ Tryb Lite','Отключает лишние эффекты для слабых устройств':'Wyłącza zbędne efekty na słabych urządzeniach',
+'✅ НАЧАТЬ ИГРАТЬ':'✅ ZACZNIJ GRAĆ','Введи свой ник в Standoff 2!':'Podaj swój nick w Standoff 2!','Введи корректный ID (от 7 до 10 цифр)!':'Podaj poprawne ID (7–10 cyfr)!',
+'SO2 HOUSE • ВХОД':'SO2 HOUSE • LOGOWANIE','SO2 HOUSE • РЕГИСТРАЦИЯ':'SO2 HOUSE • REJESTRACJA',
+'Вы вышли из аккаунта. Войдите снова — ELO, голда и клан сохранены в базе.':'Wylogowano. Zaloguj się ponownie — ELO, gold i klan są zapisane w bazie.',
+'Укажи игровой ник и ID в Standoff 2, чтобы начать играть матчи 1v1, 2v2 и 5v5.':'Podaj nick i ID w Standoff 2, aby grać mecze 1v1, 2v2 i 5v5.',
+'Войти в аккаунт':'Zaloguj się','Войти через текущий Telegram':'Zaloguj przez bieżący Telegram',
+'Проверяем профиль...':'Sprawdzanie profilu...','Укажите @username':'Podaj @username','Аккаунт с таким @username не найден':'Nie znaleziono konta z tym @username',
+'Ошибка проверки, попробуйте ещё раз':'Błąd sprawdzania, spróbuj ponownie','Начать играть':'Zacznij grać',
+'Введи ник (минимум 2 символа)':'Podaj nick (min. 2 znaki)','Введи корректный ID Standoff 2':'Podaj poprawne ID Standoff 2',
+'⚙️ НАСТРОЙКИ':'⚙️ USTAWIENIA','Фон приложения':'Tło aplikacji','FACEIT Огонь':'FACEIT Ogień','Кибер-неон':'Cyber-neon','Чистый тёмный':'Czysty ciemny',
+'Звуковые эффекты':'Efekty dźwiękowe','Мягкий':'Miękki','Кибер-клик':'Cyber-klik','Аркада':'Arcade','Дополнительно':'Dodatkowe',
+'Звук нажатий':'Dźwięk kliknięć','Анимация переливания фона':'Animacja tła','ВКЛ':'WŁ.','ВЫКЛ':'WYŁ.',
+'Сбросить кэш и настройки':'Zresetuj pamięć i ustawienia','Настройки сброшены':'Ustawienia zresetowane','🚪 Выйти из аккаунта':'🚪 Wyloguj się',
+'🛡️ КЛАНЫ SO2 HOUSE':'🛡️ KLANY SO2 HOUSE','КЛАН':'KLAN','ПОИСК КЛАНА':'SZUKAJ KLANU','ЗАПРОСЫ':'PROŚBY',
+'СОСТАВ КЛАНА':'SKŁAD KLANU','УЧАСТНИКОВ':'UCZESTNIKÓW','СРЕДНИЙ ELO':'ŚREDNIE ELO','КОД ВХОДА':'KOD WEJŚCIA',
+'Вступить по тегу клана':'Dołącz po tagu klanu','Войти':'Wejdź','Создать свой клан (100 G)':'Utwórz własny klan (100 G)','Создать клан за 100 G':'Utwórz klan za 100 G',
+'🗑️ Распустить клан':'🗑️ Rozwiąż klan','🚪 Покинуть клан':'🚪 Opuść klan','Клан распущен':'Klan rozwiązany','Вы покинули клан':'Opuszczono klan',
+'Игрок исключён из клана':'Gracz wyrzucony z klanu','Клан с таким тегом не найден':'Nie znaleziono klanu z tym tagiem','Введи тег клана!':'Podaj tag klanu!',
+'Этот тег уже занят!':'Ten tag jest zajęty!','Тег уже занят!':'Tag zajęty!','Укажи название и тег (2-5 символов)':'Podaj nazwę i tag (2–5 znaków)','Укажи название и тег':'Podaj nazwę i tag',
+'Создай клан за 100 G или подай заявку во вкладке «ПОИСК КЛАНА»':'Utwórz klan za 100 G lub złóż prośbę w zakładce „SZUKAJ KLANU”',
+'ЧАТ КЛАНА':'CZAT KLANU','Чат клана пуст — напиши первым!':'Czat klanu pusty — napisz pierwszy!',
+'← Назад к списку кланов':'← Do listy klanów','← Назад к рейтингу кланов':'← Do rankingu klanów','Нажми, чтобы посмотреть состав':'Kliknij, aby zobaczyć skład',
+'Ваш клан':'Twój klan','+ Вступить':'+ Dołącz','Вступить':'Dołącz','Сначала выйди из текущего клана!':'Najpierw opuść obecny klan!',
+'Заявка уже отправлена!':'Prośba już wysłana!','Новых заявок нет':'Brak nowych próśb','Игрок принят!':'Gracz przyjęty!',
+'🏆 ПРИЗОВОЙ ФОНД СЕЗОНА ДЛЯ КЛАНОВ':'🏆 SEZONOWA PULA NAGRÓD DLA KLANÓW','Цвет тега клана:':'Kolor tagu klanu:','Цвет тега клана обновлён!':'Kolor tagu zaktualizowany!',
+'Тег клана:':'Tag klanu:','Исключить из клана':'Wyrzuć z klanu'
+},
+en: {
+'Играть':'Play','Ладдер':'Ladder','Друзья':'Friends','Магазин':'Shop','Профиль':'Profile',
+'Загрузка...':'Loading...','Загрузка топа...':'Loading ladder...','Игроков пока нет':'No players yet','Открой через телефон!':'Open on your phone!',
+'Сохранить ID':'Save ID','МАКС. УРОВЕНЬ':'MAX LEVEL','Ранг':'Rank','Выбор лиги':'Choose league',
+'1v1 Дуэль':'1v1 Duel','2v2 Союзники':'2v2 Allies','5v5 ММ':'5v5 MM',
+'ОТКРЫТА':'OPEN','Открытый рейтинговый матчмейкинг 1 на 1':'Open ranked 1v1 matchmaking',
+'Командный режим напарников 2 на 2':'Team-based 2v2 partner mode','Классический соревновательный матч 5 на 5':'Classic competitive 5v5 match',
+'В игре':'In game','В поиске':'In queue','Ожидание':'Avg wait','Найти матч':'Find match',
+'Пати':'Party','Позвать':'Invite','🔑 Вступить по коду':'🔑 Join by code','Выйти из пати':'Leave party',
+'КОМАНДА A':'TEAM A','КОМАНДА B':'TEAM B',
+'Вычеркивание карт...':'Map veto...','Твой ход: вычеркни карту':'Your turn: ban a map','Капитаны банят карты...':'Captains are banning maps...',
+'Копировать ID':'Copy ID','ЛС Капитана':'DM captain','Прикрепить скриншот финала':'Attach final screenshot',
+'Победа':'Victory','Поражение':'Defeat','Чат лобби':'Lobby chat','Спорный матч':'Disputed match',
+'Отправлено. Ждем капитана соперников...':'Sent. Waiting for the enemy captain...',
+'Результат и скриншот отправляют капитаны.':'Captains submit the result and screenshot.',
+'Ожидайте проверки скриншотов админом.':'Wait for the admin to review screenshots.',
+'Рейтинг сезона':'Season ladder','1 МЕСТО':'1ST PLACE','2 МЕСТО':'2ND PLACE','3 МЕСТО':'3RD PLACE',
+'Мои друзья':'My friends','Добавляй игроков из Ладдера или матча, чтобы звать в пати в 1 клик':'Add players from the ladder or a match to invite them to your party in one click',
+'🎁 ПРИГЛАСИ ДРУГА (+10 G)':'🎁 INVITE A FRIEND (+10 G)',
+'Отправь ссылку другу — как только он впервые запустит приложение, ты получишь':'Send a link to a friend — when they launch the app for the first time, you get',
+'🔗 Скопировать реферальную ссылку':'🔗 Copy referral link',
+'Список друзей пуст':'Friends list is empty','Список друзей пока пуст':'Friends list is still empty',
+'Принять':'Accept','Отклонить':'Decline',
+'ПРЕМИУМ':'PREMIUM','PRO бейдж + бонус к дропу':'PRO badge + drop bonus','КУПИТЬ · 100 G':'BUY · 100 G','АКТИВЕН':'ACTIVE',
+'КЕЙС ДРОПА':'CASE DROP','Рамки аватара':'Avatar frames','Баннеры профиля':'Profile banners','Цвет никнейма':'Nickname colors','Инвентарь и Вывод':'Inventory & Withdrawal',
+'Продажа скинов · вывод от 50 G':'Sell skins · withdraw from 50 G','← Назад к категориям':'← Back to categories','← Назад':'← Back',
+'Статистика игрока':'Player stats','Матчей':'Matches','Винрейт':'Winrate','Серия побед':'Win streak',
+'➕ Добавить в друзья':'➕ Add friend','✓ В друзьях (удалить)':'✓ Friends (remove)','🚩 Пожаловаться на игрока':'🚩 Report player',
+'История матчей':'Match history','Пока нет сыгранных матчей':'No matches played yet','Сыгранных матчей пока нет':'No matches played yet',
+'ПОБЕДА':'VICTORY','ПОРАЖЕНИЕ':'DEFEAT','Закрыть':'Close','Кейс дропа SO2':'SO2 Drop Case','Крутить кейс':'Spin the case','Забрать в инвентарь':'Claim to inventory',
+'Аккаунт заблокирован':'Account blocked','Вы нарушили правила лиги SO2 HOUSE.':'You violated the SO2 HOUSE league rules.',
+'Надеть':'Equip','Надето':'Equipped','БАЛАНС НА ВЫВОД':'WITHDRAWAL BALANCE','Вывести голду (от 50 G)':'Withdraw gold (from 50 G)','Скинов пока нет':'No skins yet',
+'Неоновый огонь':'Neon Fire','Оранжевое свечение аватара':'Orange avatar glow','Кибер-изумруд':'Cyber Emerald','Зеленая турнирная рамка':'Green tournament frame',
+'Ледяной импульс':'Ice Pulse','Голубое неоновое кольцо':'Blue neon ring','Золото чемпиона':'Champion Gold','Элитная золотая обводка':'Elite gold border',
+'Закат над Rust':'Sunset over Rust','Теплый темный градиент':'Warm dark gradient','Ночной Zone 7':'Night Zone 7','Холодный кибер-фон':'Cold cyber backdrop',
+'Багровый пик':'Crimson Peak','Агрессивный темно-красный фон':'Aggressive dark-red backdrop',
+'Огненный оранжевый':'Fiery Orange','Фирменный цвет лиги':'Signature league color','Токсик зеленый':'Toxic Green','Яркий изумрудный ник':'Bright emerald nickname',
+'Небесный неон':'Sky Neon','Свежий голубой оттенок':'Fresh blue tone','Золотой статус':'Gold Status','Редкий золотой никнейм':'Rare golden nickname',
+'Кастомный баннер':'Custom banner','Кастомная рамка':'Custom frame','КАТЕГОРИИ':'CATEGORIES',
+'Скопировано!':'Copied!','Введи корректный ID из Standoff 2':'Enter a valid Standoff 2 ID','Этот ID уже привязан к другому аккаунту!':'This ID is already linked to another account!',
+'Введи корректный цифровой ID!':'Enter a valid numeric ID!','Этот ID уже занят!':'This ID is already taken!',
+'Пати не найдено!':'Party not found!','В пати уже 5 игроков!':'Party already has 5 players!','Вы вступили в пати!':'You joined the party!',
+'Код скопирован! Отправь другу или позови через вкладку «Друзья».':'Code copied! Send it to a friend or invite via the Friends tab.',
+'Игрок удален из друзей!':'Player removed from friends!','Игрок удален из друзей.':'Player removed from friends.',
+'Заявка уже отправлена этому игроку!':'Request already sent to this player!','Добавлено в друзья!':'Added to friends!',
+'Недостаточно голды! Нужно 100 G':'Not enough gold! Need 100 G','Недостаточно голды!':'Not enough gold!','Премиум активирован!':'Premium activated!',
+'Выиграй 3 матча, чтобы получить кейс!':'Win 3 matches to earn a case!','Минимальный вывод — 50.00 G':'Minimum withdrawal is 50.00 G',
+'Заявка на вывод отправлена!':'Withdrawal request sent!','Аватарка обновлена!':'Avatar updated!','Жалоба отправлена!':'Report sent!','Сохранено!':'Saved!',
+'Введи убийства и смерти!':'Enter kills and deaths!','Прикрепи скриншот финала!':'Attach the final screenshot!','Сначала прикрепи скриншот финала матча!':'Attach the final match screenshot first!',
+'Результат отправлен! Ожидаем подтверждения от соперника.':'Result sent! Waiting for the opponent to confirm.',
+'Матч завершён! ELO и статистика обновлены.':'Match finished! ELO and stats updated.',
+'Матч завершён! ELO обновлено.':'Match finished! ELO updated.',
+'Оба капитана указали одинаковый результат — матч передан админу!':'Both captains reported the same result — match sent to admin!',
+'Скриншот не прикреплен':'No screenshot attached','Капитан соперников не указал ID':'Enemy captain has no ID set',
+'Матч отменен!':'Match cancelled!','Пересчитано!':'Recalculated!','Разбанен!':'Unbanned!','Забанен!':'Banned!',
+'Укажи название, цену и выбери картинку!':'Enter name, price and pick an image!','Укажи название, цену и выбери картинку рамки!':'Enter name, price and pick a frame image!',
+'Введи код пати друга:':'Enter your friend\'s party code:','Введи новый ID из Standoff 2:':'Enter new Standoff 2 ID:',
+'Статистика':'Statistics','Рейтинг':'Ladder','Клан':'Clan','Настройки':'Settings','⚙️ Настройки':'⚙️ Settings','Навигация':'Navigation','● Онлайн':'● Online','Игрок':'Player',
+'🏆 Турниры':'🏆 Tournaments','🏆 Турниры и кубки':'🏆 Tournaments & cups','Загрузка турниров...':'Loading tournaments...',
+'+ Создать новый турнир (Админ-панель)':'+ Create new tournament (admin panel)','Опубликовать турнир':'Publish tournament',
+'Введите название турнира':'Enter tournament name','Турнир опубликован!':'Tournament published!',
+'4 слота':'4 slots','8 слотов':'8 slots','16 слотов':'16 slots',
+'Регистрация открыта':'Registration open','Турнир завершён':'Tournament finished','Идёт турнир':'Tournament live',
+'Призовой фонд':'Prize pool','Взнос':'Entry fee','Участники':'Participants','Бесплатно':'Free',
+'⏳ Скрин на проверке':'⏳ Screenshot under review','● Матч активен':'● Match active','Скрин на проверке':'Screenshot under review',
+'Ожидание соперника из соседней пары сетки...':'Waiting for the opponent from the next bracket pair...',
+'📸 Загрузить скрин победы':'📸 Upload win screenshot','📸 Загрузить другой скрин':'📸 Upload another screenshot','Отправка админу...':'Sending to admin...',
+'Скриншот отправлен! Статус: Скрин на проверке':'Screenshot sent! Status: under review',
+'Турнирная сетка':'Bracket','Пока нет зарегистрированных участников.':'No registered participants yet.',
+'Сняться':'Withdraw','Вы снялись с турнира':'You withdrew from the tournament','Подать заявку на турнир':'Register for the tournament',
+'Заполни название и ID Standoff 2':'Fill in the name and Standoff 2 ID','Укажи состав игроков команды':'Enter the team roster',
+'Заявка принята!':'Entry accepted!','Ошибка регистрации':'Registration error','Все слоты заняты.':'All slots are taken.',
+'Сетка появится после запуска турнира администратором.':'The bracket appears after the admin starts the tournament.',
+'Приз выдан ✓':'Prize paid ✓','Выдать приз чемпиону':'Pay the champion','Начисление...':'Crediting...',
+'Не найден Telegram ID победителя':'Winner Telegram ID not found','В призе турнира не указано количество голды':'Prize has no gold amount specified',
+'Завершён':'Finished','Ожидание...':'Waiting...','Автопроход':'Bye','Засчитать W':'Credit W',
+'Запустить турнир':'Start tournament','Пересобрать сетку':'Rebuild bracket','Нужно минимум 2 участника для запуска':'Need at least 2 participants',
+'Турнир запущен, уведомления отправлены участникам!':'Tournament started, participants notified!',
+'Удалить':'Delete','Турнир удалён':'Tournament deleted','Активных турниров пока нет.':'No active tournaments yet.',
+'Матч не найден':'Match not found','Не выбрана':'Not picked','Не определён':'Undecided','Соперник':'Opponent','Закрыть лобби':'Close lobby',
+'🎯 ЕЖЕДНЕВНЫЙ КВЕСТ: АКТИВНЫЙ ИГРОК':'🎯 DAILY QUEST: ACTIVE PLAYER','✓ Получено':'✓ Claimed','Забрать +20 G':'Claim +20 G',
+'Награда +20 G зачислена на баланс!':'Reward +20 G credited to your balance!','Матчи 1v1 • 2v2 • 5v5 с рейтингом ELO':'1v1 • 2v2 • 5v5 matches with ELO rating',
+'Добро пожаловать!':'Welcome!','Заполни профиль, чтобы играть на SO2 HOUSE':'Fill in your profile to play on SO2 HOUSE',
+'НИК В STANDOFF 2 *':'STANDOFF 2 NICKNAME *','ID В STANDOFF 2 (7–9 ЦИФР) *':'STANDOFF 2 ID (7–9 DIGITS) *',
+'Найди в Standoff 2 → Профиль → ID (цифры внизу экрана)':'Find it in Standoff 2 → Profile → ID (digits at the bottom)',
+'ВЫБЕРИ ТЕМУ':'CHOOSE THEME','Огонь':'Fire','Изумруд':'Emerald','Аметист':'Amethyst',
+'⚡ Lite-режим':'⚡ Lite mode','Отключает лишние эффекты для слабых устройств':'Disables extra effects on weak devices',
+'✅ НАЧАТЬ ИГРАТЬ':'✅ START PLAYING','Введи свой ник в Standoff 2!':'Enter your Standoff 2 nickname!','Введи корректный ID (от 7 до 10 цифр)!':'Enter a valid ID (7–10 digits)!',
+'SO2 HOUSE • ВХОД':'SO2 HOUSE • LOGIN','SO2 HOUSE • РЕГИСТРАЦИЯ':'SO2 HOUSE • SIGN UP',
+'Вы вышли из аккаунта. Войдите снова — ELO, голда и клан сохранены в базе.':'You logged out. Sign in again — ELO, gold and clan are saved in the database.',
+'Укажи игровой ник и ID в Standoff 2, чтобы начать играть матчи 1v1, 2v2 и 5v5.':'Enter your Standoff 2 nickname and ID to play 1v1, 2v2 and 5v5 matches.',
+'Войти в аккаунт':'Sign in','Войти через текущий Telegram':'Sign in with current Telegram',
+'Проверяем профиль...':'Checking profile...','Укажите @username':'Enter @username','Аккаунт с таким @username не найден':'No account with this @username',
+'Ошибка проверки, попробуйте ещё раз':'Check failed, try again','Начать играть':'Start playing',
+'Введи ник (минимум 2 символа)':'Enter nickname (min 2 chars)','Введи корректный ID Standoff 2':'Enter a valid Standoff 2 ID',
+'⚙️ НАСТРОЙКИ':'⚙️ SETTINGS','Фон приложения':'App background','FACEIT Огонь':'FACEIT Fire','Кибер-неон':'Cyber neon','Чистый тёмный':'Clean dark',
+'Звуковые эффекты':'Sound effects','Мягкий':'Soft','Кибер-клик':'Cyber click','Аркада':'Arcade','Дополнительно':'Extra',
+'Звук нажатий':'Click sounds','Анимация переливания фона':'Background motion','ВКЛ':'ON','ВЫКЛ':'OFF',
+'Сбросить кэш и настройки':'Reset cache and settings','Настройки сброшены':'Settings reset','🚪 Выйти из аккаунта':'🚪 Log out',
+'🛡️ КЛАНЫ SO2 HOUSE':'🛡️ SO2 HOUSE CLANS','КЛАН':'CLAN','ПОИСК КЛАНА':'FIND CLAN','ЗАПРОСЫ':'REQUESTS',
+'СОСТАВ КЛАНА':'CLAN ROSTER','УЧАСТНИКОВ':'MEMBERS','СРЕДНИЙ ELO':'AVG ELO','КОД ВХОДА':'JOIN CODE',
+'Вступить по тегу клана':'Join by clan tag','Войти':'Join','Создать свой клан (100 G)':'Create your own clan (100 G)','Создать клан за 100 G':'Create clan for 100 G',
+'🗑️ Распустить клан':'🗑️ Disband clan','🚪 Покинуть клан':'🚪 Leave clan','Клан распущен':'Clan disbanded','Вы покинули клан':'You left the clan',
+'Игрок исключён из клана':'Player kicked from clan','Клан с таким тегом не найден':'No clan with this tag','Введи тег клана!':'Enter clan tag!',
+'Этот тег уже занят!':'This tag is taken!','Тег уже занят!':'Tag taken!','Укажи название и тег (2-5 символов)':'Enter name and tag (2–5 chars)','Укажи название и тег':'Enter name and tag',
+'Создай клан за 100 G или подай заявку во вкладке «ПОИСК КЛАНА»':'Create a clan for 100 G or apply in the FIND CLAN tab',
+'ЧАТ КЛАНА':'CLAN CHAT','Чат клана пуст — напиши первым!':'Clan chat is empty — be the first!',
+'← Назад к списку кланов':'← Back to clan list','← Назад к рейтингу кланов':'← Back to clan ladder','Нажми, чтобы посмотреть состав':'Click to view roster',
+'Ваш клан':'Your clan','+ Вступить':'+ Join','Вступить':'Join','Сначала выйди из текущего клана!':'Leave your current clan first!',
+'Заявка уже отправлена!':'Request already sent!','Новых заявок нет':'No new requests','Игрок принят!':'Player accepted!',
+'🏆 ПРИЗОВОЙ ФОНД СЕЗОНА ДЛЯ КЛАНОВ':'🏆 SEASON PRIZE POOL FOR CLANS','Цвет тега клана:':'Clan tag color:','Цвет тега клана обновлён!':'Clan tag color updated!',
+'Тег клана:':'Clan tag:','Исключить из клана':'Kick from clan'
+}
+};
+delete D.pl['Пораżenie'];
+
+/* ---------- подстановки для составных строк (ru -> pl / en) ---------- */
+var SUBS = {
+pl: [
+['⏳ Анти-абуз: повторный матч доступен через ','⏳ Anty-abuse: rewanż dostępny za '],
+['Скопировать тег для приглашения','Kopiuj tag zaproszenia'],
+['Тег клана ','Tag klanu '],[' скопирован!',' skopiowany!'],[' скопирован',' skopiowany'],
+['ID Капитана (','ID kapitana ('],['Капитан соперnika:','Kapitan przeciwnika:'],['Капитан соперника:','Kapitan przeciwnika:'],
+[' не указан ID Standoff 2!',' nie podał ID Standoff 2!'],[' не указан',' nie podano'],[' до уровня',' do poziomu'],
+['Поиск пати (','Szukanie party ('],['Пати ищет матч (','Party szuka meczu ('],['Отменить поиск (','Anuluj szukanie ('],['Поиск ','Szukanie '],
+['Прогресс: ','Postęp: '],[' / 3 побед',' / 3 zwycięstw'],['ОТКРЫТЬ (','OTWÓRZ ('],['Приглашено: ','Zaproszono: '],
+['Код: ','Kod: '],['Карта: ','Mapa: '],['Карта (','Mapa ('],['Выбран: ','Wybrano: '],['Выпало: ','Wylosowano: '],
+['Ошибка: ','Błąd: '],['Ошибка фото: ','Błąd zdjęcia: '],['Ошибка отправки скрина: ','Błąd wysyłania zrzutu: '],['Ошибка отправки: ','Błąd wysyłania: '],
+['Ошибка приглашения: ','Błąd zaproszenia: '],['Ошибка базы: ','Błąd bazy: '],['Ошибка загрузки картинки: ','Błąd wgrywania obrazu: '],
+['Причина жалобы на ','Powód zgłoszenia: '],['Причина: ','Powód: '],
+['Заявка в друзья отправлена игроку ','Zaproszenie do znajomych wysłane do '],
+['Приглашение в пати уже отправлено игроку ','Zaproszenie do party już wysłane do '],
+['Приглашение в пати отправлено игроку ','Zaproszenie do party wysłane do '],
+['ID изменен на ','ID zmienione na '],['⚔️ Зовёт в пати: ','⚔️ Zaprasza do party: '],['👥 Заявка в друзья: ','👥 Zaproszenie do znajomych: '],
+['Лобби ','Lobby '],['⚔️ ЛОББИ МАТЧА (','⚔️ LOBBY MECZU ('],['🔵 Команда 1: ','🔵 Drużyna 1: '],['🔴 Команда 2: ','🔴 Drużyna 2: '],
+['🏆 Победитель: ','🏆 Zwycięzca: '],['📸 Скриншот игрока ','📸 Zrzut gracza '],
+['Участников: ','Uczestników: '],['Средний рейтинг: ','Średni ranking: '],['Средний ELO','Średnie ELO'],['Состав: ','Skład: '],
+['/10 игроков','/10 graczy'],[' игроков',' graczy'],['Матч #','Mecz #'],[' матч.',' mecz.'],
+['Победа засчитана: ','Zaliczono wygraną: '],['Заявка отправлена в ','Zgłoszenie wysłane do '],['Вы вступили в клан ','Dołączono do klanu '],
+[' успешно создан!',' utworzony pomyślnie!'],['Недостаточно голды (нужно ','Za mało golda (potrzeba '],[', у вас ',', masz '],
+['Подать заявку (взнос ','Zgłoś się (wpisowe '],['✓ Заявка подтверждена: ','✓ Zgłoszenie potwierdzone: '],
+['ВАШ ТЕКУЩИЙ МАТЧ • ','TWÓJ OBECNY MECZ • '],['Скопировать ID: ','Kopiuj ID: '],['Участники и регистрация (','Uczestnicy i rejestracja ('],
+['ЧЕМПИОН ТУРНИРА • ПРИЗ ','MISTRZ TURNIEJU • NAGRODA '],['Приз ','Nagroda '],[' выдан чемпиону!',' wypłacona mistrzowi!'],
+['Ошибка выдачи приза: ','Błąd wypłaty nagrody: '],['попробуйте снова','spróbuj ponownie'],['повторите попытку','spróbuj ponownie'],
+['Сыграй 3 рейтинговых матча сегодня (','Rozegraj dziś 3 mecze rankingowe ('],
+['Баннер «','Baner „'],['Рамка «','Ramka „'],['» добавлен в магазин за ','” dodany do sklepu za '],
+['В пати ','W party jest '],[' чел.! Для ',' os.! Dla '],[' максимум ',' maks. '],[' чел.',' os.'],
+['Код вашего пати: ','Kod twojego party: '],['Код пати ','Kod party '],['ЗАПРОСЫ (','PROŚBY ('],
+[' • Вы лидер',' • Jesteś liderem'],['● Идёт подготовка','● Przygotowanie'],['товара · от ','przedm. · od '],['Продать · ','Sprzedaj · ']
+],
+en: [
+['⏳ Анти-абуз: повторный матч доступен через ','⏳ Anti-abuse: rematch available in '],
+['Скопировать тег для приглашения','Copy invite tag'],
+['Тег клана ','Clan tag '],[' скопирован!',' copied!'],[' скопирован',' copied'],
+['ID Капитана (','Captain ID ('],['Капитан соперника:','Enemy captain:'],
+[' не указан ID Standoff 2!',' has no Standoff 2 ID!'],[' не указан',' not set'],[' до уровня',' to level'],
+['Поиск пати (','Party search ('],['Пати ищет матч (','Party is searching ('],['Отменить поиск (','Cancel search ('],['Поиск ','Searching '],
+['Прогресс: ','Progress: '],[' / 3 побед',' / 3 wins'],['ОТКРЫТЬ (','OPEN ('],['Приглашено: ','Invited: '],
+['Код: ','Code: '],['Карта: ','Map: '],['Карта (','Map ('],['Выбран: ','Selected: '],['Выпало: ','You got: '],
+['Ошибка: ','Error: '],['Ошибка фото: ','Photo error: '],['Ошибка отправки скрина: ','Screenshot send error: '],['Ошибка отправки: ','Send error: '],
+['Ошибка приглашения: ','Invite error: '],['Ошибка базы: ','DB error: '],['Ошибка загрузки картинки: ','Image upload error: '],
+['Причина жалобы на ','Report reason for '],['Причина: ','Reason: '],
+['Заявка в друзья отправлена игроку ','Friend request sent to '],
+['Приглашение в пати уже отправлено игроку ','Party invite already sent to '],
+['Приглашение в пати отправлено игроку ','Party invite sent to '],
+['ID изменен на ','ID changed to '],['⚔️ Зовёт в пати: ','⚔️ Invites you to party: '],['👥 Заявка в друзья: ','👥 Friend request: '],
+['Лобби ','Lobby '],['⚔️ ЛОББИ МАТЧА (','⚔️ MATCH LOBBY ('],['🔵 Команда 1: ','🔵 Team 1: '],['🔴 Команда 2: ','🔴 Team 2: '],
+['🏆 Победитель: ','🏆 Winner: '],['📸 Скриншот игрока ','📸 Player screenshot '],
+['Участников: ','Members: '],['Средний рейтинг: ','Avg rating: '],['Средний ELO','Avg ELO'],['Состав: ','Roster: '],
+['/10 игроков','/10 players'],[' игроков',' players'],['Матч #','Match #'],[' матч.',' matches'],
+['Победа засчитана: ','Win credited: '],['Заявка отправлена в ','Request sent to '],['Вы вступили в клан ','You joined clan '],
+[' успешно создан!',' created successfully!'],['Недостаточно голды (нужно ','Not enough gold (need '],[', у вас ',', you have '],
+['Подать заявку (взнос ','Register (fee '],['✓ Заявка подтверждена: ','✓ Entry confirmed: '],
+['ВАШ ТЕКУЩИЙ МАТЧ • ','YOUR CURRENT MATCH • '],['Скопировать ID: ','Copy ID: '],['Участники и регистрация (','Participants & registration ('],
+['ЧЕМПИОН ТУРНИРА • ПРИЗ ','TOURNAMENT CHAMPION • PRIZE '],['Приз ','Prize '],[' выдан чемпиону!',' paid to the champion!'],
+['Ошибка выдачи приза: ','Prize payout error: '],['попробуйте снова','try again'],['повторите попытку','try again'],
+['Сыграй 3 рейтинговых матча сегодня (','Play 3 ranked matches today ('],
+['Баннер «','Banner "'],['Рамка «','Frame "'],['» добавлен в магазин за ','" added to shop for '],
+['В пати ','Party has '],[' чел.! Для ',' ppl.! For '],[' максимум ',' max '],[' чел.',' ppl.'],
+['Код вашего пати: ','Your party code: '],['Код пати ','Party code '],['ЗАПРОСЫ (','REQUESTS ('],
+[' • Вы лидер',' • You are the leader'],['● Идёт подготовка','● Preparing'],['товара · от ','items · from '],['Продать · ','Sell · ']
+]
+};
+
+/* ---------- placeholders ---------- */
+var PH = {
+pl: {'Введи свой ID из Standoff 2':'Wpisz swój ID Standoff 2','Убийства (K)':'Zabójstwa (K)','Смерти (D)':'Śmierci (D)','Сообщение...':'Wiadomość...',
+'Сообщение в клан...':'Wiadomość do klanu...','Например: NAVI':'Np. NAVI','Название клана':'Nazwa klanu','Тег (2-5 букв, например: SO2)':'Tag (2–5 liter, np. SO2)',
+'Твой ник':'Twój nick','Введите ваш @username':'Podaj swój @username','Игровой ник в Standoff 2':'Nick w Standoff 2','ID в Standoff 2 (только цифры)':'ID w Standoff 2 (tylko cyfry)',
+'Найти товар во всём магазине...':'Znajdź produkt w sklepie...','Название турнира (напр. Weekend CUP #1)':'Nazwa turnieju (np. Weekend CUP #1)',
+'Приз (напр. 1000 G)':'Nagroda (np. 1000 G)','Взнос G (0)':'Wpisowe G (0)','Старт (напр. Суббота, 20:00 МСК)':'Start (np. sobota, 20:00)',
+'Название команды (напр. ZXC Squad)':'Nazwa drużyny (np. ZXC Squad)','Название команды или ваш игровой ник':'Nazwa drużyny lub twój nick',
+'ID капитана в Standoff 2':'ID kapitana w Standoff 2','Состав игроков (ники / @username через запятую)':'Skład (nicki / @username po przecinku)',
+'Состав игроков (необязательно для 1v1)':'Skład (opcjonalne dla 1v1)'},
+en: {'Введи свой ID из Standoff 2':'Enter your Standoff 2 ID','Убийства (K)':'Kills (K)','Смерти (D)':'Deaths (D)','Сообщение...':'Message...',
+'Сообщение в клан...':'Message to clan...','Например: NAVI':'e.g. NAVI','Название клана':'Clan name','Тег (2-5 букв, например: SO2)':'Tag (2–5 letters, e.g. SO2)',
+'Твой ник':'Your nickname','Введите ваш @username':'Enter your @username','Игровой ник в Standoff 2':'Standoff 2 nickname','ID в Standoff 2 (только цифры)':'Standoff 2 ID (digits only)',
+'Найти товар во всём магазине...':'Search the whole shop...','Название турнира (напр. Weekend CUP #1)':'Tournament name (e.g. Weekend CUP #1)',
+'Приз (напр. 1000 G)':'Prize (e.g. 1000 G)','Взнос G (0)':'Entry fee G (0)','Старт (напр. Суббота, 20:00 МСК)':'Start (e.g. Saturday, 20:00)',
+'Название команды (напр. ZXC Squad)':'Team name (e.g. ZXC Squad)','Название команды или ваш игровой ник':'Team name or your nickname',
+'ID капитана в Standoff 2':'Captain Standoff 2 ID','Состав игроков (ники / @username через запятую)':'Roster (nicknames / @username, comma-separated)',
+'Состав игроков (необязательно для 1v1)':'Roster (optional for 1v1)'}
+};
+for (var l in PH) for (var k in PH[l]) { D[l][k] = PH[l][k]; }
+
+/* ---------- движок перевода ---------- */
+function sortPairs(a){ return a.slice().sort(function(x,y){ return y[0].length - x[0].length; }); }
+var SUBF = { pl: sortPairs(SUBS.pl), en: sortPairs(SUBS.en) };
+var REVD = { pl: {}, en: {} }, REVS = {};
+['pl','en'].forEach(function(l){
+  for (var k in D[l]) REVD[l][D[l][k]] = k;
+  REVS[l] = sortPairs(SUBS[l].map(function(p){ return [p[1], p[0]]; }));
+});
+function fwd(s, l){
+  if (l === 'ru' || !s) return s;
+  var t = s.trim();
+  if (D[l][t]) return s.replace(t, D[l][t]);
+  var out = s;
+  for (var i = 0; i < SUBF[l].length; i++) { var p = SUBF[l][i]; if (out.indexOf(p[0]) !== -1) out = out.split(p[0]).join(p[1]); }
+  return out;
+}
+function rev(s, l){
+  if (l === 'ru' || !s) return s;
+  var t = s.trim();
+  if (REVD[l][t]) return s.replace(t, REVD[l][t]);
+  var out = s;
+  for (var i = 0; i < REVS[l].length; i++) { var p = REVS[l][i]; if (out.indexOf(p[0]) !== -1) out = out.split(p[0]).join(p[1]); }
+  return out;
+}
+function conv(s, from, to){
+  if (from === to || !s) return s;
+  var ru = from === 'ru' ? s : rev(s, from);
+  return to === 'ru' ? ru : fwd(ru, to);
+}
+var SKIP = '#adminPanel,#adminEditPlayerBox,#chatMessages,#so2RegionBox';
+function skipped(el){ return el && el.closest && el.closest(SKIP); }
+function trText(n, from, to){
+  var p = n.parentElement; if (!p) return;
+  var tag = p.tagName; if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return;
+  if (skipped(p)) return;
+  var cur = n.nodeValue; if (!cur || !cur.trim()) return;
+  var next = conv(cur, from, to);
+  if (next !== cur) n.nodeValue = next;
+}
+function trAttrs(el, from, to){
+  if (!el.getAttribute) return;
+  ['placeholder','title'].forEach(function(a){
+    var v = el.getAttribute(a); if (!v) return;
+    var nv = conv(v, from, to); if (nv !== v) el.setAttribute(a, nv);
+  });
+}
+function walk(node, from, to){
+  if (!node) return;
+  if (node.nodeType === 3) { trText(node, from, to); return; }
+  if (node.nodeType !== 1) return;
+  var tag = node.tagName; if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return;
+  if (skipped(node)) return;
+  trAttrs(node, from, to);
+  var w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null), n;
+  while ((n = w.nextNode())) trText(n, from, to);
+}
+var mo = new MutationObserver(function(muts){
+  if (lang === 'ru') return;
+  for (var i = 0; i < muts.length; i++) {
+    var m = muts[i];
+    if (m.type === 'characterData') trText(m.target, 'ru', lang);
+    else if (m.type === 'childList') m.addedNodes.forEach(function(n){ walk(n, 'ru', lang); });
+    else if (m.type === 'attributes') { if (!skipped(m.target)) trAttrs(m.target, 'ru', lang); }
+  }
+});
+var observing = false;
+function startObs(){
+  if (observing) return; observing = true;
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder','title'] });
+}
+
+/* ---------- UI региона ---------- */
+var st = document.createElement('style');
+st.textContent =
+'#so2RegionBox{position:relative}' +
+'#so2RegionBtn{color:#e5e7eb!important;gap:7px}' +
+'#so2RegionBtn .so2flag{width:20px;height:14px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18);display:inline-block;flex-shrink:0}' +
+'#so2RegionMenu{position:absolute;top:calc(100% + 8px);right:0;width:236px;background:#141822;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px;z-index:1200;box-shadow:0 22px 55px rgba(0,0,0,.7)}' +
+'.so2reg-opt{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:none;border-radius:10px;background:transparent;color:#fff;cursor:pointer;text-align:left;font-family:inherit}' +
+'.so2reg-opt:hover{background:rgba(255,255,255,.06)}' +
+'.so2reg-opt.active{background:rgba(255,85,0,.14)}' +
+'.so2reg-opt .so2flag{width:26px;height:18px;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18);flex-shrink:0}' +
+'.so2reg-name{font-size:13px;font-weight:800}' +
+'.so2reg-city{font-size:10.5px;color:#8b95a5}' +
+'.so2reg-check{margin-left:auto;color:#ff6b22;font-weight:900}' +
+'.so2reg-hint{font-size:10px;color:#6b7280;padding:8px 10px 4px;border-top:1px solid rgba(255,255,255,.07);margin-top:6px;line-height:1.45}';
+document.head.appendChild(st);
+
+var HINT = { ru: 'Язык платформы меняется вместе с регионом', pl: 'Język platformy zmienia się wraz z regionem', en: 'Platform language follows the selected region' };
+var REGWORD = { ru: 'Регион', pl: 'Region', en: 'Region' };
+var SRVWORD = { ru: 'Сервер', pl: 'Serwer', en: 'Server' };
+
+var box = document.createElement('div');
+box.id = 'so2RegionBox';
+box.innerHTML = '<button id="so2RegionBtn" type="button" class="gold-pill"></button><div id="so2RegionMenu" style="display:none"></div>';
+var topBar = document.querySelector('.top-bar');
+var goldPill = topBar ? topBar.querySelector('.gold-pill') : null;
+if (topBar) topBar.insertBefore(box, goldPill);
+
+function renderPill(){
+  var b = document.getElementById('so2RegionBtn');
+  b.title = REGWORD[lang];
+  b.innerHTML = '<span class="so2flag">' + FLAGS[region] + '</span><span style="font-size:12px;font-weight:800">' + META[region].code + '</span><span style="font-size:8px;opacity:.55">▼</span>';
+}
+function renderMenu(){
+  var m = document.getElementById('so2RegionMenu');
+  m.innerHTML = ['ru','pl','us'].map(function(r){
+    return '<button type="button" class="so2reg-opt' + (r === region ? ' active' : '') + '" data-r="' + r + '">' +
+      '<span class="so2flag">' + FLAGS[r] + '</span>' +
+      '<span><span class="so2reg-name">' + META[r].name[lang] + '</span><br><span class="so2reg-city">' + META[r].city[lang] + '</span></span>' +
+      (r === region ? '<span class="so2reg-check">✓</span>' : '') + '</button>';
+  }).join('') + '<div class="so2reg-hint">🌐 ' + HINT[lang] + '</div>';
+  m.querySelectorAll('.so2reg-opt').forEach(function(b){
+    b.onclick = function(){ setRegion(b.dataset.r); };
+  });
+}
+document.getElementById('so2RegionBtn').onclick = function(e){
+  e.stopPropagation();
+  var m = document.getElementById('so2RegionMenu');
+  m.style.display = m.style.display === 'none' ? 'block' : 'none';
+};
+document.addEventListener('click', function(e){
+  if (!e.target.closest('#so2RegionBox')) document.getElementById('so2RegionMenu').style.display = 'none';
+});
+
+function updateServer(){
+  document.querySelectorAll('.fi-3col-meta').forEach(function(m){
+    var sp = m.querySelectorAll('span');
+    if (sp[0]) sp[0].textContent = SRVWORD[lang];
+    if (sp[1]) sp[1].textContent = META[region].emoji + ' ' + META[region].city[lang];
+  });
+}
+function setRegion(r){
+  if (!META[r]) return;
+  document.getElementById('so2RegionMenu').style.display = 'none';
+  if (r === region) return;
+  var old = lang;
+  region = r; lang = LANGS[r];
+  localStorage.setItem('so2_region', r);
+  document.documentElement.lang = lang;
+  renderPill(); renderMenu();
+  if (old !== lang) { walk(document.body, old, lang); startObs(); }
+  updateServer();
+  try { if (window.showToast) window.showToast(REGWORD[lang] + ': ' + META[r].name[lang]); } catch (e) {}
+  try { window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback.selectionChanged(); } catch (e) {}
+}
+
+/* ---------- совместимость со старыми патчами (для PL/EN) ---------- */
+document.addEventListener('click', function(e){
+  var it = e.target.closest('.fi-item');
+  if (it) {
+    var t = (it.innerText || '').trim();
+    if (t === 'Klan' || t === 'Clan') {
+      e.preventDefault(); e.stopPropagation();
+      var sb = document.getElementById('faceitSidebar'); if (sb) sb.classList.remove('open');
+      var bd = document.getElementById('fiBackdrop'); if (bd) bd.classList.remove('open');
+      if (window.openClanModal) window.openClanModal();
+    }
+  }
+  var rb = e.target.closest('#btnWin,#btnLose');
+  if (rb && typeof db !== 'undefined' && typeof currentPlayer !== 'undefined' && currentPlayer) {
+    try { db.from('queue').delete().eq('tg_id', currentPlayer.tg_id); } catch (err) {}
+  }
+}, true);
+
+setInterval(function(){
+  var mc = document.getElementById('matchCard');
+  if (mc && mc.style.display !== 'none') {
+    mc.classList.add('fi-mr-box');
+    if (!mc.querySelector('.fi-mr-top')) {
+      var top = document.createElement('div');
+      top.className = 'fi-mr-top';
+      top.innerHTML = '<span class="fi-mr-live">● MATCH ROOM • MAP VETO</span><span>FACEIT / FASTCUP</span>';
+      mc.insertBefore(top, mc.firstChild);
+    }
+  }
+  updateServer();
+}, 1000);
+
+var origPrompt = window.prompt;
+window.prompt = function(msg, def){
+  return origPrompt.call(window, lang === 'ru' ? msg : fwd(String(msg == null ? '' : msg), lang), def);
+};
+
+/* ---------- старт ---------- */
+document.documentElement.lang = lang;
+renderPill(); renderMenu(); updateServer();
+if (lang !== 'ru') {
+  setTimeout(function(){ walk(document.body, 'ru', lang); startObs(); }, 1200);
+}
+})();
+
     init();
   </script>
 </body>
