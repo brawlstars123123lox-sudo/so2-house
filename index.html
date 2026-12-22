@@ -5821,5 +5821,856 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else boot();
 })();
 </script>
+  <script>
+/* =====================================================================
+   SO2 HOUSE • POLISH LAYER v2
+   — приятный интерфейс + тактильное нажатие (ripple / haptic / spring)
+   — админ-редактор ELO / K / D / голды для любого игрока
+   — полностью переработанные турниры (та же база, тот же онлайн)
+   ===================================================================== */
+(function () {
+'use strict';
+if (window.__so2PolishV2) return; window.__so2PolishV2 = true;
+
+/* ---------- helpers ---------- */
+var $ = function (s) { return document.querySelector(s); };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+var dbOk = function () { return typeof db !== 'undefined' && db; };
+var me = function () { return (typeof currentPlayer !== 'undefined' && currentPlayer) ? currentPlayer : null; };
+var isAdmin = function () {
+  var p = me(); if (!p) return false;
+  var u = String(p.username || '').toLowerCase().replace(/^@/, '');
+  return u === 'pav3lldurovv' || String(p.tg_id) === '5103437645';
+};
+var toast = function (m) { if (typeof window.showToast === 'function') window.showToast(m); else alert(m); };
+var hap = function (k) { try { var h = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback; if (!h) return; if (k === 'ok' || k === 'err' || k === 'warn') h.notificationOccurred(k === 'ok' ? 'success' : k === 'err' ? 'error' : 'warning'); else h.impactOccurred(k || 'light'); } catch (e) {} };
+var notify = function (id, text) { try { if (typeof sendTgNotify === 'function') sendTgNotify(id, text); } catch (e) {} };
+var goldCol = function (p) { return p && ('gold' in p) ? 'gold' : 'gold_balance'; };
+var fmtG = function (n) { return Number(n || 0).toFixed(2) + ' G'; };
+
+/* ---------- i18n (следует за регионом) ---------- */
+var LANG = function () { var r = localStorage.getItem('so2_region') || 'ru'; return r === 'pl' ? 'pl' : r === 'us' ? 'en' : 'ru'; };
+var DICT = {
+tourneys:['Турниры и кубки','Turnieje i puchary','Tournaments & cups'],
+season:['SO2 HOUSE • СЕЗОН 1','SO2 HOUSE • SEZON 1','SO2 HOUSE • SEASON 1'],
+how:['Как это работает','Jak to działa','How it works'],
+s1:['Зарегистрируйся','Zarejestruj się','Register'],
+s2:['Сыграй лобби','Rozegraj lobby','Play the lobby'],
+s3:['Загрузи скрин','Wgraj zrzut','Upload screenshot'],
+s4:['Получи приз','Odbierz nagrodę','Get the prize'],
+newT:['Новый турнир','Nowy turniej','New tournament'],
+fTitle:['Название турнира','Nazwa turnieju','Tournament name'],
+mode:['Режим','Tryb','Mode'],
+slots:['Слоты','Sloty','Slots'],
+prize:['Приз','Nagroda','Prize'],
+fee:['Взнос, G','Wpisowe, G','Entry fee, G'],
+start:['Старт (напр. Суббота, 20:00)','Start (np. sobota, 20:00)','Start (e.g. Saturday, 20:00)'],
+publish:['Опубликовать турнир','Opublikuj turniej','Publish tournament'],
+created:['Турнир опубликован!','Turniej opublikowany!','Tournament published!'],
+regOpen:['Регистрация открыта','Rejestracja otwarta','Registration open'],
+live:['Идёт турнир','Turniej w toku','Tournament live'],
+finished:['Завершён','Zakończony','Finished'],
+prizePool:['Призовой фонд','Pula nagród','Prize pool'],
+entry:['Взнос','Wpisowe','Entry fee'],
+free:['Бесплатно','Za darmo','Free'],
+tabRoster:['Участники','Uczestnicy','Participants'],
+tabBracket:['Сетка','Drabinka','Bracket'],
+empty:['Активных турниров пока нет.','Brak aktywnych turniejów.','No active tournaments yet.'],
+emptyAdm:['Создай первый турнир кнопкой выше.','Utwórz pierwszy turniej przyciskiem powyżej.','Create the first tournament with the button above.'],
+myMatch:['Твой текущий матч','Twój obecny mecz','Your current match'],
+round:['Раунд','Runda','Round'],
+waitOpp:['Ожидание соперника из соседней пары…','Oczekiwanie na przeciwnika z sąsiedniej pary…','Waiting for the opponent from the next pair…'],
+copyId:['Копировать ID','Kopiuj ID','Copy ID'],
+copied:['Скопировано!','Skopiowano!','Copied!'],
+uploadProof:['Загрузить скрин победы','Wgraj zrzut zwycięstwa','Upload win screenshot'],
+uploadOther:['Загрузить другой скрин','Wgraj inny zrzut','Upload another screenshot'],
+sending:['Отправка…','Wysyłanie…','Sending…'],
+proofSent:['Скрин отправлен админу на проверку','Zrzut wysłany adminowi do weryfikacji','Screenshot sent to admin for review'],
+proofPending:['Скрин на проверке','Zrzut w weryfikacji','Screenshot under review'],
+proofView:['Скрин','Zrzut','Screenshot'],
+champion:['Чемпион турнира','Mistrz turnieju','Tournament champion'],
+payPrize:['Выдать приз чемпиону','Wypłać nagrodę mistrzowi','Pay the champion'],
+paid:['Приз выдан ✓','Nagroda wypłacona ✓','Prize paid ✓'],
+paying:['Начисление…','Naliczanie…','Crediting…'],
+noWinnerId:['Не найден Telegram ID победителя','Nie znaleziono Telegram ID zwycięzcy','Winner Telegram ID not found'],
+noAmount:['В призе не указано количество голды','W nagrodzie nie podano kwoty golda','Prize has no gold amount'],
+prizePaid:['Приз {n} G выдан чемпиону!','Nagroda {n} G wypłacona mistrzowi!','Prize of {n} G paid to the champion!'],
+errPay:['Ошибка выдачи приза','Błąd wypłaty nagrody','Prize payout error'],
+teamName:['Название команды / твой ник','Nazwa drużyny / twój nick','Team name / your nickname'],
+capId:['ID капитана в Standoff 2','ID kapitana w Standoff 2','Captain Standoff 2 ID'],
+roster:['Состав (ники через запятую)','Skład (nicki po przecinku)','Roster (nicknames, comma-separated)'],
+rosterOpt:['Состав (необязательно для 1v1)','Skład (opcjonalne dla 1v1)','Roster (optional for 1v1)'],
+submit:['Подать заявку','Zgłoś się','Register'],
+submitFee:['Подать заявку · взнос {n} G','Zgłoś się · wpisowe {n} G','Register · fee {n} G'],
+fillNameId:['Заполни название и ID Standoff 2','Podaj nazwę i ID Standoff 2','Fill in the name and Standoff 2 ID'],
+fillRoster:['Укажи состав команды','Podaj skład drużyny','Enter the team roster'],
+needGold:['Недостаточно голды (нужно {n} G)','Za mało golda (potrzeba {n} G)','Not enough gold (need {n} G)'],
+entryOk:['Заявка принята!','Zgłoszenie przyjęte!','Entry accepted!'],
+errReg:['Ошибка регистрации','Błąd rejestracji','Registration error'],
+slotsFull:['Все слоты заняты','Wszystkie sloty zajęte','All slots are taken'],
+withdraw:['Сняться','Wypisz się','Withdraw'],
+withdrew:['Вы снялись с турнира','Wypisano z turnieju','You withdrew from the tournament'],
+bracketHint:['Сетка появится после запуска турнира админом.','Drabinka pojawi się po uruchomieniu turnieju przez admina.','The bracket appears after the admin starts the tournament.'],
+matchN:['Матч','Mecz','Match'],
+inGame:['В игре','W grze','In game'],
+done:['Завершён','Zakończony','Finished'],
+bye:['Автопроход','Wolny los','Bye'],
+waiting:['Ожидание…','Oczekiwanie…','Waiting…'],
+creditW:['Засчитать W','Zalicz W','Credit W'],
+winCredited:['Победа засчитана: {n}','Zaliczono wygraną: {n}','Win credited: {n}'],
+startT:['Запустить турнир','Uruchom turniej','Start tournament'],
+rebuild:['Пересобрать сетку','Przebuduj drabinkę','Rebuild bracket'],
+need2:['Нужно минимум 2 участника','Potrzeba min. 2 uczestników','Need at least 2 participants'],
+started:['Турнир запущен, участники уведомлены!','Turniej uruchomiony, uczestnicy powiadomieni!','Tournament started, participants notified!'],
+del:['Удалить','Usuń','Delete'],
+confirmDel:['Точно удалить?','Na pewno usunąć?','Really delete?'],
+deleted:['Турнир удалён','Turniej usunięty','Tournament deleted'],
+captain:['Капитан','Kapitan','Captain'],
+you:['ВЫ','TY','YOU'],
+editor:['Редактор игрока','Edytor gracza','Player editor'],
+editPlayer:['Редактировать игрока','Edytuj gracza','Edit player'],
+searchPlayer:['Поиск игрока…','Szukaj gracza…','Search player…'],
+elo:['ELO','ELO','ELO'],
+kills:['Убийства','Zabójstwa','Kills'],
+deaths:['Смерci','Śmierci','Deaths'],
+gold:['Голда','Gold','Gold'],
+kdPreview:['K/D после сохранения','K/D po zapisie','K/D after save'],
+save:['Сохранить','Zapisz','Save'],
+cancel:['Отмена','Anuluj','Cancel'],
+saved:['Сохранено!','Zapisano!','Saved!'],
+pickPlayer:['Выбери игрока','Wybierz gracza','Pick a player'],
+noPlayers:['Никого не найдено','Nikogo nie znaleziono','No players found'],
+openEditor:['⚡ Редактор игрока','⚡ Edytor gracza','⚡ Player editor'],
+adminPlayers:['⚡ Редактор игроков (ELO / K/D)','⚡ Edytor graczy (ELO / K/D)','⚡ Player editor (ELO / K/D)'],
+lvl:['Уровень','Poziom','Level'],
+loading:['Загрузка…','Ładowanie…','Loading…'],
+errLoad:['Ошибка загрузки','Błąd ładowania','Loading error'],
+feeNote:['Взнос спишется с баланса сразу.','Wpisowe zostanie pobrane od razu.','The fee is charged immediately.'],
+prizeNote:['Приз начисляет админ после финала.','Nagrodę wypłaca admin po finale.','The admin pays the prize after the final.'],
+rosterOf:['Состав','Skład','Roster'],
+idLabel:['ID','ID','ID'],
+vs:['VS','VS','VS'],
+proofFor:['Скрин победы','Zrzut zwycięstwa','Win screenshot'],
+sentBy:['Отправил','Wysłał','Sent by'],
+openProfile:['Профиль','Profil','Profile']
+};
+DICT.deaths[0] = 'Смерти';
+var L = function (k, vars) { var e = DICT[k]; var s = e ? (e[LANG() === 'pl' ? 1 : LANG() === 'en' ? 2 : 0] || e[0]) : k; if (vars) for (var v in vars) s = s.replace('{' + v + '}', vars[v]); return s; };
+
+/* ---------- fonts ---------- */
+try {
+  var fl = document.createElement('link');
+  fl.rel = 'stylesheet';
+  fl.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Russo+One&display=swap';
+  document.head.appendChild(fl);
+} catch (e) {}
+
+/* ---------- design system ---------- */
+var st = document.createElement('style');
+st.id = 'so2PolishV2Style';
+st.textContent = `
+:root{
+  --p-bg:#0a0c12; --p-s1:#161a24; --p-s2:#1d2230; --p-s3:#252b3b;
+  --p-line:rgba(255,255,255,.08); --p-line2:rgba(255,255,255,.16);
+  --p-tx:#f1f3f8; --p-mut:#98a0b3; --p-dim:#5f6779;
+  --p-ember:#ff5a1f; --p-ember2:#ff8a3d; --p-gold:#f6c445; --p-green:#2fd57c;
+  --p-red:#f4415f; --p-cyan:#3ec7f4; --p-violet:#a06bff;
+  --p-disp:'Russo One',system-ui,sans-serif; --p-body:'Manrope',system-ui,-apple-system,sans-serif;
+}
+html{scrollbar-color:#2c3342 #0b0e15;scrollbar-width:thin}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:#0b0e15}
+::-webkit-scrollbar-thumb{background:#2c3342;border-radius:99px;border:2px solid #0b0e15}
+::-webkit-scrollbar-thumb:hover{background:var(--p-ember)}
+body,button,input,select,textarea{font-family:var(--p-body)!important;letter-spacing:0!important}
+:focus-visible{outline:2px solid var(--p-ember);outline-offset:2px;border-radius:8px}
+#so2GridBg{background:radial-gradient(1100px 700px at 82% -8%,rgba(255,90,31,.16),transparent 60%),radial-gradient(900px 700px at -8% 104%,rgba(160,107,255,.12),transparent 60%),linear-gradient(180deg,#0c0f17,#0a0c12)!important}
+#so2GridBg::after{background:radial-gradient(circle at 50% 42%,rgba(255,138,61,.10),rgba(160,107,255,.05) 34%,transparent 62%)!important}
+.card:not([style*="background-image"]),[class*="card"]:not([style*="background-image"]),
+.fi-mr-box,#fiSeasonBanner,#fiDailyQuests,.so2-s-topcard,.so2-s-catrow{
+  background:linear-gradient(160deg,rgba(28,32,44,.92),rgba(17,20,28,.95))!important;
+  border:1px solid var(--p-line)!important;border-radius:16px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 30px rgba(0,0,0,.42)!important;
+}
+.card[style*="background-image"]{border-radius:16px!important;border:1px solid rgba(255,90,31,.35)!important}
+.top-title{font-family:var(--p-disp)!important;font-weight:400!important;font-size:20px!important;letter-spacing:.03em!important}
+.gold-pill{background:linear-gradient(135deg,rgba(246,196,69,.16),rgba(246,196,69,.05))!important;border:1px solid rgba(246,196,69,.35)!important;color:var(--p-gold)!important;box-shadow:0 4px 16px rgba(246,196,69,.12)!important}
+.btn{background:linear-gradient(135deg,#ff7a35,#e8430f)!important;border:none!important;border-radius:13px!important;color:#fff!important;
+  box-shadow:0 7px 22px rgba(255,90,31,.34),inset 0 1px 0 rgba(255,255,255,.3)!important;font-weight:800!important}
+.btn:hover{filter:brightness(1.07)}
+.btn.win{background:linear-gradient(135deg,#2ecc77,#17954f)!important;box-shadow:0 6px 18px rgba(47,213,124,.28),inset 0 1px 0 rgba(255,255,255,.28)!important}
+.btn.lose{background:linear-gradient(135deg,#f4506a,#c81e3c)!important;box-shadow:0 6px 18px rgba(244,65,95,.28),inset 0 1px 0 rgba(255,255,255,.22)!important}
+.btn.copy{background:var(--p-s2)!important;border:1px solid var(--p-line2)!important;color:var(--p-tx)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}
+.btn:disabled{opacity:.45!important;filter:none!important}
+.btn,.mode-tab,.fi-play,.fi-item,.map-btn,.nav-btn,.party-slot,.shop-cat-row,.leader-row,.gold-pill,.so2reg-opt,.chat-send,.so2x-btn,.so2tv-btn,.so2pe-step,.so2pe-chip{
+  position:relative;overflow:hidden;touch-action:manipulation;
+  transition:transform .14s cubic-bezier(.34,1.56,.64,1),filter .15s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease!important;
+}
+.btn:active,.mode-tab:active,.fi-play:active,.fi-item:active,.map-btn:active,.nav-btn:active,.party-slot:active,.shop-cat-row:active,.leader-row:active,.gold-pill:active,.so2reg-opt:active,.chat-send:active,.so2x-btn:active,.so2tv-btn:active,.so2pe-step:active,.so2pe-chip:active{transform:scale(.955)!important;filter:brightness(1.12)}
+.mode-tab{border-radius:10px!important;color:var(--p-dim)!important;font-weight:700!important}
+.mode-tab.active{background:var(--p-s3)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important}
+.input-box,.chat-input,input,select,textarea{background:rgba(10,12,18,.8)!important;border:1px solid var(--p-line2)!important;border-radius:12px!important;color:var(--p-tx)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)!important}
+input:focus,select:focus,textarea:focus{border-color:rgba(255,90,31,.6)!important;box-shadow:0 0 0 3px rgba(255,90,31,.12)!important}
+input::placeholder,textarea::placeholder{color:var(--p-dim)!important}
+#faceitSidebar{background:rgba(13,16,23,.94)!important;border-right:1px solid var(--p-line)!important}
+#faceitSidebar .fi-item{border-radius:11px!important;color:var(--p-mut)!important;font-weight:700!important}
+#faceitSidebar .fi-item:hover{background:rgba(255,255,255,.05)!important;color:#fff!important}
+#faceitSidebar .fi-item.active{background:linear-gradient(90deg,rgba(255,90,31,.18),rgba(255,90,31,.04))!important;border-color:rgba(255,90,31,.35)!important;color:#fff!important}
+.fi-play{background:linear-gradient(135deg,#ff7a35,#e8430f)!important;color:#fff!important;border:none!important;border-radius:12px!important;box-shadow:0 7px 22px rgba(255,90,31,.35),inset 0 1px 0 rgba(255,255,255,.3)!important;font-family:var(--p-disp)!important;font-weight:400!important;letter-spacing:.1em!important}
+.leader-row{border-radius:12px!important;border:1px solid var(--p-line)!important;background:rgba(22,26,36,.7)!important;margin-bottom:6px!important;padding:10px 11px!important}
+.leader-row:hover{border-color:rgba(255,90,31,.4)!important;transform:translateX(3px)}
+.so2-toast{background:rgba(19,22,31,.97)!important;border:1px solid var(--p-line2)!important;border-left:3px solid var(--p-ember)!important;border-radius:13px!important;box-shadow:0 16px 44px rgba(0,0,0,.6)!important}
+.so2-toast::before{content:'✦';color:var(--p-ember2);margin-right:8px}
+.so2-ripple{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.34),rgba(255,255,255,0) 70%);transform:scale(0);animation:so2Rip .55s ease-out forwards;z-index:5}
+@keyframes so2Rip{to{transform:scale(2.7);opacity:0}}
+@keyframes so2Rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes so2Pop{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@media(prefers-reduced-motion:reduce){.so2-ripple{display:none}.so2x-card,.so2tv-card{animation:none!important}}
+
+/* ---------- shared modal ---------- */
+.so2x-bg{position:fixed;inset:0;z-index:1500;background:rgba(5,7,12,.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;animation:so2Fade .2s both;overflow-y:auto}
+@keyframes so2Fade{from{opacity:0}}
+.so2x-card{width:100%;max-width:430px;max-height:88vh;overflow-y:auto;background:linear-gradient(165deg,#1a1e2a,#12151d);border:1px solid var(--p-line2);border-radius:18px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08);animation:so2Pop .28s cubic-bezier(.22,1,.36,1) both;color:var(--p-tx)}
+.so2x-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.so2x-title{font-family:var(--p-disp);font-size:16px;letter-spacing:.03em}
+.so2x-x{width:30px;height:30px;border-radius:9px;background:var(--p-s2);border:1px solid var(--p-line);color:var(--p-mut);font-size:13px;cursor:pointer;flex-shrink:0}
+.so2x-x:hover{color:#fff;border-color:var(--p-line2)}
+.so2x-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 16px;border-radius:12px;border:none;font-size:13px;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(135deg,#ff7a35,#e8430f);box-shadow:0 6px 18px rgba(255,90,31,.3),inset 0 1px 0 rgba(255,255,255,.28)}
+.so2x-btn.ghost{background:var(--p-s2);border:1px solid var(--p-line2);color:var(--p-tx);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.so2x-btn.green{background:linear-gradient(135deg,#2ecc77,#17954f);box-shadow:0 6px 18px rgba(47,213,124,.26),inset 0 1px 0 rgba(255,255,255,.25)}
+.so2x-btn.gold{background:linear-gradient(135deg,#f8cf5e,#e89b0c);color:#241500;box-shadow:0 6px 18px rgba(246,196,69,.28),inset 0 1px 0 rgba(255,255,255,.5)}
+.so2x-btn.red{background:linear-gradient(135deg,#f4506a,#c81e3c)}
+.so2x-btn.sm{padding:8px 12px;font-size:11.5px;border-radius:9px}
+.so2x-btn.xs{padding:5px 9px;font-size:10.5px;border-radius:8px}
+.so2x-btn:disabled{opacity:.45;cursor:default}
+.so2x-lbl{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--p-dim);margin:12px 0 6px}
+.so2x-inp{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:11px;background:rgba(10,12,18,.8);border:1px solid var(--p-line2);color:var(--p-tx);font-size:13px;outline:none}
+.so2x-inp:focus{border-color:rgba(255,90,31,.6)}
+.so2x-row{display:flex;gap:8px}
+.so2x-note{font-size:11px;color:var(--p-dim);line-height:1.5;margin-top:8px}
+
+/* ---------- player editor ---------- */
+.so2pe-head{display:flex;align-items:center;gap:12px;padding:12px;border-radius:13px;background:linear-gradient(135deg,rgba(255,90,31,.14),rgba(29,34,48,.6));border:1px solid rgba(255,90,31,.3);margin-bottom:6px}
+.so2pe-av{width:46px;height:46px;border-radius:13px;border:2px solid var(--p-ember);overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;background:var(--p-s2);flex-shrink:0}
+.so2pe-av img{width:100%;height:100%;object-fit:cover}
+.so2pe-name{font-size:15px;font-weight:800}
+.so2pe-sub{font-size:11px;color:var(--p-mut);margin-top:2px}
+.so2pe-stat{background:rgba(13,16,23,.7);border:1px solid var(--p-line);border-radius:13px;padding:11px 12px;margin-bottom:8px}
+.so2pe-stat-lbl{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--p-mut);margin-bottom:7px}
+.so2pe-stepper{display:flex;gap:6px;align-items:center}
+.so2pe-step{width:38px;height:38px;border-radius:10px;border:1px solid var(--p-line2);background:var(--p-s2);color:#fff;font-size:16px;font-weight:800;cursor:pointer;flex-shrink:0}
+.so2pe-step:hover{border-color:var(--p-ember);color:var(--p-ember2)}
+.so2pe-inp{flex:1;text-align:center;padding:9px;border-radius:10px;background:rgba(10,12,18,.85);border:1px solid var(--p-line2);color:#fff;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;outline:none;min-width:0}
+.so2pe-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.so2pe-chip{padding:4px 9px;border-radius:8px;border:1px solid var(--p-line);background:var(--p-s2);color:var(--p-mut);font-size:10.5px;font-weight:800;cursor:pointer}
+.so2pe-chip:hover{color:#fff;border-color:var(--p-ember)}
+.so2pe-kd{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:11px;background:rgba(62,199,244,.08);border:1px solid rgba(62,199,244,.3);font-size:12px;font-weight:700;color:var(--p-cyan);margin:4px 0 12px}
+.so2pe-kd b{font-size:16px;font-family:var(--p-disp);font-weight:400}
+.so2pe-list{max-height:340px;overflow-y:auto;margin-top:8px}
+.so2pe-prow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;background:rgba(22,26,36,.7);border:1px solid var(--p-line);margin-bottom:6px;cursor:pointer}
+.so2pe-prow:hover{border-color:rgba(255,90,31,.45)}
+.so2pe-rowbtn{margin-left:8px;width:26px;height:26px;border-radius:8px;border:1px solid rgba(160,107,255,.45);background:rgba(160,107,255,.14);color:#c9a8ff;font-size:12px;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
+.so2pe-rowbtn:hover{background:rgba(160,107,255,.28)}
+
+/* ---------- tournaments ---------- */
+.so2tv-bg{position:fixed;inset:0;z-index:1460;background:rgba(6,8,13,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);overflow-y:auto;padding:20px 14px 40px;animation:so2Fade .22s both}
+.so2tv-wrap{max-width:860px;margin:0 auto;color:var(--p-tx)}
+.so2tv-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--p-line)}
+.so2tv-eyebrow{font-size:10px;font-weight:800;letter-spacing:.16em;color:var(--p-ember2);text-transform:uppercase}
+.so2tv-h1{font-family:var(--p-disp);font-size:24px;font-weight:400;letter-spacing:.02em;margin-top:4px}
+.so2tv-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+@media(max-width:640px){.so2tv-steps{grid-template-columns:repeat(2,1fr)}}
+.so2tv-step{background:rgba(22,26,36,.7);border:1px solid var(--p-line);border-radius:13px;padding:11px 12px;animation:so2Rise .4s both}
+.so2tv-step i{display:flex;width:26px;height:26px;border-radius:8px;background:rgba(255,90,31,.16);border:1px solid rgba(255,90,31,.35);color:var(--p-ember2);align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:12px;margin-bottom:7px}
+.so2tv-step b{font-size:11.5px;font-weight:800;display:block}
+.so2tv-card{background:linear-gradient(165deg,rgba(28,32,44,.94),rgba(17,20,28,.96));border:1px solid var(--p-line);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 34px rgba(0,0,0,.45);animation:so2Rise .45s both}
+.so2tv-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.so2tv-chip{font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:8px;background:var(--p-s2);border:1px solid var(--p-line2);color:var(--p-tx);letter-spacing:.05em}
+.so2tv-time{font-size:11.5px;color:var(--p-mut)}
+.so2tv-status{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px}
+.so2tv-status i{width:6px;height:6px;border-radius:50%;font-style:normal}
+.so2tv-status.open{background:rgba(47,213,124,.12);border:1px solid rgba(47,213,124,.35);color:var(--p-green)}
+.so2tv-status.open i{background:var(--p-green);box-shadow:0 0 7px var(--p-green)}
+.so2tv-status.live{background:rgba(246,196,69,.12);border:1px solid rgba(246,196,69,.35);color:var(--p-gold)}
+.so2tv-status.live i{background:var(--p-gold);box-shadow:0 0 7px var(--p-gold);animation:so2Blink 1.4s infinite}
+.so2tv-status.done{background:rgba(152,160,179,.1);border:1px solid rgba(152,160,179,.3);color:var(--p-mut)}
+.so2tv-status.done i{background:var(--p-mut)}
+@keyframes so2Blink{50%{opacity:.3}}
+.so2tv-title{font-family:var(--p-disp);font-size:19px;font-weight:400;margin-bottom:12px}
+.so2tv-info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:rgba(11,13,19,.7);border:1px solid var(--p-line);border-radius:13px;padding:12px;margin-bottom:14px}
+@media(max-width:520px){.so2tv-info{grid-template-columns:1fr}}
+.so2tv-info .k{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--p-dim)}
+.so2tv-info .v{font-size:15px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.so2tv-info .v.gold{color:var(--p-gold)}
+.so2tv-prog{height:5px;border-radius:99px;background:#20242f;overflow:hidden;margin-top:6px}
+.so2tv-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--p-ember),var(--p-ember2));transition:width .5s}
+.so2tv-tabs{display:flex;gap:6px;margin-bottom:14px}
+.so2tv-tab{flex:1;padding:9px 10px;border-radius:11px;border:1px solid var(--p-line);background:rgba(11,13,19,.6);color:var(--p-mut);font-size:12px;font-weight:800;cursor:pointer}
+.so2tv-tab.active{background:var(--p-s3);border-color:var(--p-line2);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.so2tv-match-banner{background:linear-gradient(135deg,rgba(246,196,69,.1),rgba(29,34,48,.7));border:1px solid rgba(246,196,69,.35);border-radius:14px;padding:13px 14px;margin-bottom:14px}
+.so2tv-match-banner .eyebrow{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--p-gold);text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.so2tv-vs{font-size:15px;font-weight:800;margin-bottom:6px}
+.so2tv-vs span{color:var(--p-dim);margin:0 6px}
+.so2tv-opp{font-size:12px;color:var(--p-mut);margin-bottom:10px}
+.so2tv-opp b{color:#fff}
+.so2tv-actions{display:flex;gap:8px;flex-wrap:wrap}
+.so2tv-roster{display:grid;gap:6px;margin-bottom:12px}
+.so2tv-prow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:rgba(11,13,19,.65);border:1px solid var(--p-line)}
+.so2tv-prow.mine{border-color:rgba(62,199,244,.45);background:rgba(62,199,244,.07)}
+.so2tv-pname{font-size:13px;font-weight:800}
+.so2tv-psub{font-size:10.5px;color:var(--p-dim);margin-top:2px}
+.so2tv-pid{text-align:right;font-size:10.5px;color:var(--p-mut);flex-shrink:0}
+.so2tv-pid b{color:var(--p-tx);display:block;font-size:11.5px}
+.so2tv-form{background:rgba(11,13,19,.65);border:1px solid var(--p-line);border-radius:13px;padding:13px;display:grid;gap:8px}
+.so2tv-empty{background:rgba(11,13,19,.6);border:1px solid var(--p-line);border-radius:12px;padding:16px;text-align:center;font-size:12px;color:var(--p-mut)}
+.so2tv-myentry{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 12px;border-radius:11px;background:rgba(47,213,124,.1);border:1px solid rgba(47,213,124,.35);font-size:12.5px;font-weight:800;color:var(--p-green)}
+.so2tv-bracket{background:rgba(11,13,19,.6);border:1px solid var(--p-line);border-radius:14px;padding:14px;overflow-x:auto}
+.so2tv-rounds{display:grid;gap:14px;min-width:min-content}
+.so2tv-round-title{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--p-mut);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.so2tv-match{background:rgba(24,28,39,.85);border:1px solid var(--p-line);border-radius:12px;padding:9px;margin-bottom:10px}
+.so2tv-match-head{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--p-dim);margin-bottom:7px;padding:0 3px;font-weight:700}
+.so2tv-team{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 9px;border-radius:9px;background:rgba(10,12,18,.7);border:1px solid var(--p-line);font-size:12px;font-weight:700}
+.so2tv-team + .so2tv-team{margin-top:5px}
+.so2tv-team.win{background:rgba(47,213,124,.13);border-color:rgba(47,213,124,.4);color:var(--p-green)}
+.so2tv-team.ghost{color:var(--p-dim);font-weight:600}
+.so2tv-team .nm{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.so2tv-team .idsub{font-size:9.5px;color:var(--p-dim);font-weight:600}
+.so2tv-champ{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(246,196,69,.18),rgba(246,196,69,.04));border:1px solid rgba(246,196,69,.4);border-radius:13px;padding:13px 14px;margin-bottom:14px}
+.so2tv-champ .k{font-size:9.5px;font-weight:800;letter-spacing:.1em;color:var(--p-gold);text-transform:uppercase}
+.so2tv-champ .v{font-family:var(--p-disp);font-size:17px;margin-top:3px}
+.so2tv-admbar{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--p-line);flex-wrap:wrap}
+.so2tv-create{background:linear-gradient(165deg,rgba(160,107,255,.12),rgba(23,27,38,.9));border:1px solid rgba(160,107,255,.35);border-radius:16px;padding:14px;margin-bottom:16px}
+.so2tv-create summary{cursor:pointer;font-size:13px;font-weight:800;color:#c9a8ff;list-style:none;display:flex;align-items:center;gap:8px}
+.so2tv-create summary::-webkit-details-marker{display:none}
+.so2tv-create .grid{display:grid;gap:8px;margin-top:12px}
+.so2tv-create .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.so2tv-skel{height:150px;border-radius:18px;background:linear-gradient(100deg,rgba(28,32,44,.6) 30%,rgba(45,51,68,.7) 50%,rgba(28,32,44,.6) 70%);background-size:200% 100%;animation:so2Shim 1.3s infinite;margin-bottom:16px}
+@keyframes so2Shim{to{background-position:-200% 0}}
+.so2tv-bigempty{text-align:center;padding:40px 20px}
+.so2tv-bigempty svg{width:74px;height:74px;color:var(--p-ember2);opacity:.85;margin-bottom:14px}
+.so2tv-bigempty .t{font-family:var(--p-disp);font-size:16px;margin-bottom:6px}
+.so2tv-bigempty .s{font-size:12px;color:var(--p-mut)}
+`;
+document.head.appendChild(st);
+
+/* ---------- ripple + haptic press ---------- */
+var PRESS_SEL = '.btn,.mode-tab,.fi-play,.fi-item,.map-btn,.nav-btn,.party-slot,.shop-cat-row,.leader-row,.gold-pill,.so2reg-opt,.chat-send,.so2x-btn,.so2tv-btn,.so2tv-tab,.so2pe-step,.so2pe-chip,.so2pe-prow,.so2x-x';
+document.addEventListener('pointerdown', function (e) {
+  var el = e.target.closest(PRESS_SEL);
+  if (!el || el.disabled) return;
+  hap('light');
+  try {
+    var r = el.getBoundingClientRect();
+    var size = Math.max(r.width, r.height) * 1.15;
+    var rip = document.createElement('span');
+    rip.className = 'so2-ripple';
+    rip.style.width = rip.style.height = size + 'px';
+    rip.style.left = (e.clientX - r.left - size / 2) + 'px';
+    rip.style.top = (e.clientY - r.top - size / 2) + 'px';
+    el.appendChild(rip);
+    setTimeout(function () { rip.remove(); }, 600);
+  } catch (err) {}
+}, true);
+
+/* =====================================================================
+   PLAYER EDITOR (admin)
+   ===================================================================== */
+var peState = { id: null, player: null, list: [] };
+function peOverlay() {
+  var o = $('#so2peOverlay');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'so2peOverlay'; o.className = 'so2x-bg';
+    o.addEventListener('click', function (e) { if (e.target === o) peClose(); });
+    document.body.appendChild(o);
+  }
+  return o;
+}
+function peClose() { var o = $('#so2peOverlay'); if (o) o.remove(); }
+window.openPlayerEditor = async function (tgId) {
+  if (!isAdmin() || !dbOk()) return;
+  var o = peOverlay();
+  o.innerHTML = '<div class="so2x-card"><div class="so2x-head"><span class="so2x-title">' + L('editor') + '</span><button class="so2x-x" data-pe="close">✕</button></div><div class="so2x-note">' + L('loading') + '</div></div>';
+  if (tgId) {
+    var r = await db.from('players').select('*').eq('tg_id', Number(tgId)).maybeSingle();
+    if (!r.data) { o.querySelector('.so2x-note').textContent = L('noPlayers'); return; }
+    peState.player = r.data; peState.id = Number(tgId);
+    peRenderEdit();
+  } else {
+    var lr = await db.from('players').select('*').order('elo', { ascending: false }).limit(60);
+    peState.list = lr.data || []; peState.id = null; peState.player = null;
+    peRenderPick();
+  }
+};
+function peRenderPick() {
+  var o = peOverlay();
+  var rows = peState.list.map(function (p) {
+    var av = p.avatar_url ? '<img src="' + esc(p.avatar_url) + '">' : esc(String(p.username || '?').replace('@', '')[0].toUpperCase());
+    return '<div class="so2pe-prow" data-pe="pick" data-id="' + p.tg_id + '"><span class="so2pe-av" style="width:34px;height:34px;font-size:13px;border-radius:10px;">' + av + '</span>' +
+      '<span style="min-width:0;flex:1;"><span class="so2pe-name" style="font-size:13px;color:' + esc(p.name_color || '#fff') + ';">' + esc(p.username) + '</span>' +
+      '<div class="so2pe-sub">' + p.elo + ' ELO · K/D ' + (p.total_deaths > 0 ? (p.total_kills / p.total_deaths).toFixed(2) : Number(p.total_kills || 0).toFixed(2)) + '</div></span>' +
+      '<span style="color:var(--p-violet);font-size:14px;">✎</span></div>';
+  }).join('');
+  o.innerHTML = '<div class="so2x-card"><div class="so2x-head"><span class="so2x-title">' + L('pickPlayer') + '</span><button class="so2x-x" data-pe="close">✕</button></div>' +
+    '<input class="so2x-inp" id="so2peSearch" placeholder="' + L('searchPlayer') + '">' +
+    '<div class="so2pe-list" id="so2peList">' + (rows || '<div class="so2x-note">' + L('noPlayers') + '</div>') + '</div></div>';
+  var inp = $('#so2peSearch');
+  inp.oninput = function () {
+    var q = inp.value.trim().toLowerCase();
+    document.querySelectorAll('#so2peList .so2pe-prow').forEach(function (r) {
+      r.style.display = !q || r.innerText.toLowerCase().indexOf(q) !== -1 ? 'flex' : 'none';
+    });
+  };
+}
+function peStatBlock(key, label, val, step, chips) {
+  return '<div class="so2pe-stat"><div class="so2pe-stat-lbl"><span>' + label + '</span></div>' +
+    '<div class="so2pe-stepper"><button class="so2pe-step" data-pe="step" data-t="' + key + '" data-d="-' + step + '">−</button>' +
+    '<input class="so2pe-inp" id="so2pe_' + key + '" type="number" value="' + val + '">' +
+    '<button class="so2pe-step" data-pe="step" data-t="' + key + '" data-d="' + step + '">+</button></div>' +
+    '<div class="so2pe-chips">' + chips.map(function (c) {
+      return '<button class="so2pe-chip" data-pe="chip" data-t="' + key + '" data-v="' + c[1] + '" data-mode="' + (c[2] || 'add') + '">' + c[0] + '</button>';
+    }).join('') + '</div></div>';
+}
+function peRenderEdit() {
+  var p = peState.player; var o = peOverlay();
+  var lvl = (typeof getLevelData === 'function') ? getLevelData(p.elo) : { lvl: 1, color: '#a1a1aa' };
+  var av = p.avatar_url ? '<img src="' + esc(p.avatar_url) + '">' : esc(String(p.username || '?').replace('@', '')[0].toUpperCase());
+  var gc = goldCol(p);
+  o.innerHTML = '<div class="so2x-card">' +
+    '<div class="so2x-head"><span class="so2x-title">' + L('editor') + '</span><button class="so2x-x" data-pe="close">✕</button></div>' +
+    '<div class="so2pe-head"><span class="so2pe-av">' + av + '</span><span style="min-width:0;"><div class="so2pe-name" style="color:' + esc(p.name_color || '#fff') + ';">' + esc(p.username) + '</div>' +
+    '<div class="so2pe-sub">' + L('lvl') + ' <b style="color:' + lvl.color + ';">' + lvl.lvl + '</b> · ID ' + esc(p.so2_id || '—') + '</div></span>' +
+    '<button class="so2x-btn ghost xs" style="margin-left:auto;" data-pe="back">←</button></div>' +
+    peStatBlock('elo', L('elo'), p.elo || 1000, 25, [['−100', -100], ['−25', -25], ['+25', 25], ['+100', 100], ['1000', 1000, 'set']]) +
+    peStatBlock('kills', L('kills'), p.total_kills || 0, 10, [['−10', -10], ['+10', 10], ['+50', 50], ['0', 0, 'set']]) +
+    peStatBlock('deaths', L('deaths'), p.total_deaths || 0, 10, [['−10', -10], ['+10', 10], ['+50', 50], ['0', 0, 'set']]) +
+    peStatBlock('gold', L('gold'), Number(p[gc] || 0).toFixed(2), 10, [['−50', -50], ['+50', 50], ['+100', 100], ['0', 0, 'set']]) +
+    '<div class="so2pe-kd"><span>' + L('kdPreview') + '</span><b id="so2peKd">0.00</b></div>' +
+    '<div class="so2x-row"><button class="so2x-btn green" style="flex:1;" data-pe="save">' + L('save') + '</button>' +
+    '<button class="so2x-btn ghost" data-pe="close">' + L('cancel') + '</button></div></div>';
+  peUpdateKd();
+  ['elo', 'kills', 'deaths'].forEach(function (k) { var i = $('#so2pe_' + k); if (i) i.oninput = peUpdateKd; });
+}
+function peUpdateKd() {
+  var k = Number($('#so2pe_kills') && $('#so2pe_kills').value) || 0;
+  var d = Number($('#so2pe_deaths') && $('#so2pe_deaths').value) || 0;
+  var el = $('#so2peKd'); if (el) el.textContent = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
+}
+async function peSave() {
+  var p = peState.player; if (!p) return;
+  var elo = Math.max(0, Math.min(9999, parseInt($('#so2pe_elo').value, 10) || 0));
+  var k = Math.max(0, parseInt($('#so2pe_kills').value, 10) || 0);
+  var d = Math.max(0, parseInt($('#so2pe_deaths').value, 10) || 0);
+  var g = Math.max(0, Number($('#so2pe_gold').value) || 0);
+  var gc = goldCol(p);
+  var upd = { elo: elo, total_kills: k, total_deaths: d }; upd[gc] = g;
+  var btn = document.querySelector('[data-pe="save"]'); if (btn) btn.disabled = true;
+  var r = await db.from('players').update(upd).eq('tg_id', p.tg_id);
+  if (btn) btn.disabled = false;
+  if (r.error) { toast(L('errLoad') + ': ' + r.error.message); hap('err'); return; }
+  hap('ok'); toast(L('saved'));
+  var my = me();
+  if (my && Number(my.tg_id) === Number(p.tg_id)) {
+    Object.assign(my, upd); my.gold_balance = g; if (gc === 'gold') my.gold = g;
+    if (typeof applyPlayerCosmetics === 'function') applyPlayerCosmetics(my);
+    var eloEl = $('#elo'); if (eloEl) eloEl.innerText = elo;
+    if (typeof renderFaceitRing === 'function') renderFaceitRing($('#myLvlRing'), elo, 48);
+    var kd = d > 0 ? (k / d).toFixed(2) : k.toFixed(2);
+    var mk = $('#miniKd'); if (mk) mk.innerText = kd;
+  }
+  if (typeof loadLeaderboard === 'function') loadLeaderboard();
+  if (typeof viewedPlayer !== 'undefined' && viewedPlayer && Number(viewedPlayer.tg_id) === Number(p.tg_id) && typeof loadProfileStats === 'function') loadProfileStats(p.tg_id);
+  peClose();
+}
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-pe]');
+  if (!el) return;
+  var a = el.dataset.pe;
+  if (a === 'close') { peClose(); return; }
+  if (a === 'back') { window.openPlayerEditor(); return; }
+  if (a === 'pick') { window.openPlayerEditor(el.dataset.id); return; }
+  if (a === 'step' || a === 'chip') {
+    var inp = $('#so2pe_' + el.dataset.t); if (!inp) return;
+    var cur = Number(inp.value) || 0;
+    if (a === 'step') inp.value = Math.max(0, cur + Number(el.dataset.d));
+    else inp.value = el.dataset.mode === 'set' ? Number(el.dataset.v) : Math.max(0, cur + Number(el.dataset.v));
+    if (el.dataset.t === 'gold') inp.value = Number(inp.value).toFixed(2);
+    peUpdateKd(); hap('light'); return;
+  }
+  if (a === 'save') { peSave(); return; }
+  if (a === 'open') { e.preventDefault(); e.stopPropagation(); window.openPlayerEditor(el.dataset.id); return; }
+}, true);
+
+/* ---------- inject editor entry points ---------- */
+function decorateLeaderboard() {
+  if (!isAdmin()) return;
+  document.querySelectorAll('#leaderboard .leader-row').forEach(function (row) {
+    if (row.querySelector('.so2pe-rowbtn')) return;
+    var m = (row.getAttribute('onclick') || '').match(/openPlayerProfile\((\d+)\)/);
+    if (!m) return;
+    var b = document.createElement('button');
+    b.className = 'so2pe-rowbtn'; b.type = 'button'; b.title = L('editPlayer');
+    b.setAttribute('data-pe', 'open'); b.dataset.id = m[1]; b.textContent = '✎';
+    row.appendChild(b);
+  });
+}
+function decorateProfile() {
+  if (!isAdmin()) return;
+  var box = $('#adminEditPlayerBox');
+  if (!box || box.style.display === 'none' || box.querySelector('.so2pe-openbtn')) return;
+  var vp = (typeof viewedPlayer !== 'undefined' && viewedPlayer) ? viewedPlayer : me();
+  if (!vp) return;
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn so2pe-openbtn'; b.style.cssText = 'padding:11px;font-size:12.5px;margin-bottom:8px;background:linear-gradient(135deg,#a06bff,#7c3aed)!important;';
+  b.setAttribute('data-pe', 'open'); b.dataset.id = vp.tg_id; b.textContent = L('openEditor');
+  box.insertBefore(b, box.firstChild.nextSibling || null);
+}
+function decorateAdminPanel() {
+  if (!isAdmin()) return;
+  var box = $('#adminPanel');
+  if (!box || box.style.display === 'none' || box.querySelector('.so2pe-adminbtn')) return;
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn so2pe-adminbtn'; b.style.cssText = 'padding:11px;font-size:12.5px;margin-bottom:10px;background:linear-gradient(135deg,#a06bff,#7c3aed)!important;';
+  b.setAttribute('data-pe', 'open'); b.dataset.id = ''; b.textContent = L('adminPlayers');
+  b.onclick = function () { window.openPlayerEditor(); };
+  box.insertBefore(b, box.firstChild);
+}
+var lb = $('#leaderboard');
+if (lb) new MutationObserver(function () { decorateLeaderboard(); }).observe(lb, { childList: true });
+
+/* =====================================================================
+   TOURNAMENTS v2
+   ===================================================================== */
+var tvState = { list: [], tabMap: {} };
+function tvOverlay() {
+  var o = $('#so2tvOverlay');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'so2tvOverlay'; o.className = 'so2tv-bg';
+    document.body.appendChild(o);
+    o.addEventListener('click', tvClick);
+  }
+  return o;
+}
+function tvClose() { var o = $('#so2tvOverlay'); if (o) o.remove(); }
+function tvById(id) { return tvState.list.find(function (t) { return String(t.id) === String(id); }); }
+function tvParts(t) { return Array.isArray(t.participants) ? t.participants : []; }
+function tvBracket(t) { return t.bracket && Array.isArray(t.bracket.rounds) ? t.bracket : null; }
+function tvChamp(t) { var b = tvBracket(t); if (!b) return ''; var lr = b.rounds[b.rounds.length - 1]; return (lr && lr.matches[0] && lr.matches[0].winner) || ''; }
+function tvStatus(t) { var ch = tvChamp(t); if (ch || t.status === 'finished') return 'done'; if (t.status === 'live') return 'live'; return 'open'; }
+function tvStatusText(s) { return s === 'open' ? L('regOpen') : s === 'live' ? L('live') : L('finished'); }
+function tvBuildBracket(parts) {
+  var shuffled = parts.slice().sort(function () { return Math.random() - 0.5; });
+  var count = shuffled.length;
+  var size = count <= 2 ? 2 : count <= 4 ? 4 : count <= 8 ? 8 : 16;
+  var byes = size - count, r1 = [], idx = 0, i;
+  for (i = 0; i < byes; i++) { var p1 = shuffled[idx++]; r1.push({ a: p1.name, b: L('bye'), winner: p1.name, screen_pending: false, proof_by: '' }); }
+  while (idx < count) { var a = shuffled[idx++], b = shuffled[idx++] || { name: L('bye') }; r1.push({ a: a.name, b: b.name, winner: b.name === L('bye') ? a.name : '', screen_pending: false, proof_by: '' }); }
+  var namesMap = { 2: ['Финал'], 4: ['Полуфинал', 'Финал'], 8: ['1/4 финала', 'Полуфинал', 'Финал'], 16: ['1/8 финала', '1/4 финала', 'Полуфинал', 'Финал'] };
+  var names = namesMap[size] || ['Финал'];
+  var rounds = [{ name: names[0], matches: r1 }];
+  for (var r = 1; r < names.length; r++) {
+    var prev = rounds[r - 1].matches, cur = [];
+    for (var m = 0; m < prev.length; m += 2) cur.push({ a: (prev[m] && prev[m].winner) || L('waiting'), b: (prev[m + 1] && prev[m + 1].winner) || L('waiting'), winner: '', screen_pending: false, proof_by: '' });
+    rounds.push({ name: names[r], matches: cur });
+  }
+  return { rounds: rounds, prize_paid: false };
+}
+window.openTournamentsModal = async function (tabMap) {
+  if (!dbOk()) return;
+  tvState.tabMap = tabMap || tvState.tabMap || {};
+  var o = tvOverlay();
+  var scroll = o.scrollTop || 0;
+  o.innerHTML = '<div class="so2tv-wrap">' + tvHead() + '<div class="so2tv-skel"></div><div class="so2tv-skel"></div></div>';
+  var r = await db.from('tournaments').select('*').order('created_at', { ascending: false });
+  tvState.list = r.data || [];
+  var html = tvHead() + tvSteps();
+  if (isAdmin()) html += tvCreate();
+  if (r.error) html += '<div class="so2tv-empty">' + L('errLoad') + ': ' + esc(r.error.message) + '</div>';
+  else if (!tvState.list.length) html += tvBigEmpty();
+  else tvState.list.forEach(function (t, i) { html += tvCard(t, i); });
+  o.innerHTML = '<div class="so2tv-wrap">' + html + '</div>';
+  o.scrollTop = scroll;
+};
+function tvHead() {
+  return '<div class="so2tv-head"><div><div class="so2tv-eyebrow">' + L('season') + '</div><div class="so2tv-h1">🏆 ' + L('tourneys') + '</div></div>' +
+    '<button class="so2x-x" data-tv="close" style="width:36px;height:36px;font-size:15px;">✕</button></div>';
+}
+function tvSteps() {
+  var s = [['1', L('s1'), '📝'], ['2', L('s2'), '⚔️'], ['3', L('s3'), '📸'], ['4', L('s4'), '🪙']];
+  return '<div class="so2tv-steps">' + s.map(function (x, i) {
+    return '<div class="so2tv-step" style="animation-delay:' + (i * 60) + 'ms"><i>' + x[2] + '</i><b>' + x[0] + '. ' + x[1] + '</b></div>';
+  }).join('') + '</div>';
+}
+function tvBigEmpty() {
+  return '<div class="so2tv-card so2tv-bigempty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>' +
+    '<div class="t">' + L('empty') + '</div><div class="s">' + (isAdmin() ? L('emptyAdm') : L('bracketHint')) + '</div></div>';
+}
+function tvCreate() {
+  return '<details class="so2tv-create"><summary>＋ ' + L('newT') + '</summary><div class="grid">' +
+    '<input class="so2x-inp" id="tvTitle" placeholder="' + L('fTitle') + '">' +
+    '<div class="cols"><select class="so2x-inp" id="tvMode"><option value="5v5">5v5</option><option value="2v2">2v2</option><option value="1v1">1v1</option></select>' +
+    '<select class="so2x-inp" id="tvSlots"><option value="4">4 ' + L('slots').toLowerCase() + '</option><option value="8" selected>8 ' + L('slots').toLowerCase() + '</option><option value="16">16 ' + L('slots').toLowerCase() + '</option></select>' +
+    '<input class="so2x-inp" id="tvPrize" placeholder="' + L('prize') + ' (1000 G)">' +
+    '<input class="so2x-inp" id="tvFee" type="number" min="0" placeholder="' + L('fee') + '"></div>' +
+    '<input class="so2x-inp" id="tvTime" placeholder="' + L('start') + '">' +
+    '<button class="so2x-btn" data-tv="create">' + L('publish') + '</button></div></details>';
+}
+function tvCard(t, idx) {
+  var parts = tvParts(t), br = tvBracket(t), ch = tvChamp(t), st = tvStatus(t);
+  var my = me(), myId = my ? String(my.tg_id) : null;
+  var myEntry = myId ? parts.find(function (p) { return String(p.tg_id) === myId; }) : null;
+  var tab = tvState.tabMap[t.id] || (st !== 'open' ? 'bracket' : 'overview');
+  var pct = Math.min(100, Math.round(parts.length / Math.max(1, t.max_slots) * 100));
+  var h = '<div class="so2tv-card" style="animation-delay:' + (idx * 70) + 'ms">';
+  h += '<div class="so2tv-top"><span style="display:flex;align-items:center;gap:8px;"><span class="so2tv-chip">' + esc(t.mode) + '</span><span class="so2tv-time">' + esc(t.start_time || '') + '</span></span>' +
+    '<span class="so2tv-status ' + st + '"><i></i>' + tvStatusText(st) + '</span></div>';
+  h += '<div class="so2tv-title">' + esc(t.title) + '</div>';
+  h += '<div class="so2tv-info"><div><div class="k">' + L('prizePool') + '</div><div class="v gold">' + esc(t.prize || '—') + '</div></div>' +
+    '<div><div class="k">' + L('entry') + '</div><div class="v">' + (Number(t.entry_fee) > 0 ? esc(t.entry_fee) + ' G' : L('free')) + '</div></div>' +
+    '<div><div class="k">' + L('tabRoster') + '</div><div class="v">' + parts.length + ' / ' + esc(t.max_slots) + '</div><div class="so2tv-prog"><i style="width:' + pct + '%"></i></div></div></div>';
+  if (st === 'live' && br && myEntry) h += tvMyMatch(t, br, myEntry, parts);
+  h += '<div class="so2tv-tabs"><button class="so2tv-tab ' + (tab === 'overview' ? 'active' : '') + '" data-tv="tab" data-id="' + t.id + '" data-tab="overview">' + L('tabRoster') + ' (' + parts.length + ')</button>' +
+    '<button class="so2tv-tab ' + (tab === 'bracket' ? 'active' : '') + '" data-tv="tab" data-id="' + t.id + '" data-tab="bracket">' + L('tabBracket') + '</button></div>';
+  h += tab === 'overview' ? tvOverview(t, parts, myEntry, myId) : tvBracketView(t, br, parts, ch);
+  if (isAdmin()) {
+    h += '<div class="so2tv-admbar"><button class="so2x-btn sm" style="flex:1;" data-tv="start" data-id="' + t.id + '">' + (st === 'open' ? L('startT') : L('rebuild')) + '</button>' +
+      '<button class="so2x-btn red sm" data-tv="del" data-id="' + t.id + '">' + L('del') + '</button></div>';
+  }
+  return h + '</div>';
+}
+function tvMyMatch(t, br, myEntry, parts) {
+  var mm = null, rn = '';
+  br.rounds.forEach(function (r) { r.matches.forEach(function (m) { if (!m.winner && (m.a === myEntry.name || m.b === myEntry.name)) { mm = m; rn = r.name; } }); });
+  if (!mm) return '';
+  var opp = mm.a === myEntry.name ? mm.b : mm.a;
+  var oppObj = parts.find(function (p) { return p.name === opp; });
+  var badge = mm.screen_pending
+    ? '<span class="so2tv-status live"><i></i>' + L('proofPending') + '</span>'
+    : '<span class="so2tv-status open"><i></i>' + L('inGame') + '</span>';
+  var h = '<div class="so2tv-match-banner"><div class="eyebrow"><span>' + L('myMatch') + ' · ' + L('round') + ': ' + esc(rn) + '</span>' + badge + '</div>' +
+    '<div class="so2tv-vs">' + esc(myEntry.name) + '<span>' + L('vs') + '</span>' + esc(opp) + '</div>';
+  h += oppObj
+    ? '<div class="so2tv-opp">' + L('captain') + ': <b>' + esc(oppObj.captain || '—') + '</b> · ' + L('idLabel') + ': <b>' + esc(oppObj.so2_id || '—') + '</b></div>'
+    : '<div class="so2tv-opp">' + L('waitOpp') + '</div>';
+  h += '<div class="so2tv-actions">';
+  if (oppObj && oppObj.so2_id) h += '<button class="so2x-btn ghost sm" data-tv="copy" data-copy="' + esc(oppObj.so2_id) + '">' + L('copyId') + ': ' + esc(oppObj.so2_id) + '</button>';
+  if (oppObj) h += '<button class="so2x-btn gold sm" data-tv="proof" data-id="' + t.id + '" data-r="' + esc(rn) + '" data-m="' + esc(myEntry.name) + '">' + (mm.screen_pending ? L('uploadOther') : L('uploadProof')) + '</button>';
+  return h + '</div></div>';
+}
+function tvOverview(t, parts, myEntry, myId) {
+  var h = '';
+  if (parts.length) {
+    h += '<div class="so2tv-roster">' + parts.map(function (p, i) {
+      var mine = myId && String(p.tg_id) === myId;
+      return '<div class="so2tv-prow ' + (mine ? 'mine' : '') + '"><span style="min-width:0;"><div class="so2tv-pname">' + (i + 1) + '. ' + esc(p.name) + (mine ? ' <span class="so2tv-chip" style="font-size:9px;padding:2px 6px;color:var(--p-cyan);border-color:rgba(62,199,244,.4);">' + L('you') + '</span>' : '') + '</div>' +
+        (p.roster ? '<div class="so2tv-psub">' + L('rosterOf') + ': ' + esc(p.roster) + '</div>' : '') + '</span>' +
+        '<span class="so2tv-pid"><b>' + esc(p.captain || '—') + '</b>' + L('idLabel') + ': ' + esc(p.so2_id || '—') + '</span></div>';
+    }).join('') + '</div>';
+  } else h += '<div class="so2tv-empty" style="margin-bottom:12px;">' + L('empty').replace('Active tournaments', 'Participants') + '</div>';
+  if (myEntry) {
+    h += '<div class="so2tv-myentry"><span>✓ ' + esc(myEntry.name) + '</span>' + (t.status === 'open' ? '<button class="so2x-btn red xs" data-tv="withdraw" data-id="' + t.id + '">' + L('withdraw') + '</button>' : '') + '</div>';
+  } else if (t.status === 'open' && parts.length < t.max_slots) {
+    var isTeam = t.mode !== '1v1'; var my = me();
+    var defName = isTeam ? ((my && my.clan_tag) ? my.clan_tag + ' Team' : '') : ((my && my.username) || '');
+    h += '<div class="so2tv-form">' +
+      '<input class="so2x-inp" id="tvName_' + t.id + '" placeholder="' + L('teamName') + '" value="' + esc(defName) + '">' +
+      '<input class="so2x-inp" id="tvId_' + t.id + '" placeholder="' + L('capId') + '" value="' + esc((my && my.so2_id) || '') + '">' +
+      '<input class="so2x-inp" id="tvRoster_' + t.id + '" placeholder="' + (isTeam ? L('roster') : L('rosterOpt')) + '">' +
+      '<button class="so2x-btn green" data-tv="register" data-id="' + t.id + '">' + (Number(t.entry_fee) > 0 ? L('submitFee', { n: t.entry_fee }) : L('submit')) + '</button>' +
+      '<div class="so2x-note">' + (Number(t.entry_fee) > 0 ? L('feeNote') + ' ' : '') + L('prizeNote') + '</div></div>';
+  } else if (t.status === 'open') h += '<div class="so2tv-empty">' + L('slotsFull') + '</div>';
+  return h;
+}
+function tvBracketView(t, br, parts, ch) {
+  if (!br) return '<div class="so2tv-empty">' + L('bracketHint') + '</div>';
+  var h = '<div class="so2tv-bracket">';
+  if (ch) {
+    h += '<div class="so2tv-champ"><div><div class="k">' + L('champion') + ' · ' + L('prize') + ' ' + esc(t.prize || '') + '</div><div class="v">🏆 ' + esc(ch) + '</div></div>';
+    if (isAdmin()) {
+      var paid = !!br.prize_paid;
+      h += '<button class="so2x-btn gold sm" data-tv="pay" data-id="' + t.id + '" ' + (paid ? 'disabled' : '') + '>' + (paid ? L('paid') : L('payPrize')) + '</button>';
+    }
+    h += '</div>';
+  }
+  h += '<div class="so2tv-rounds" style="grid-template-columns:repeat(' + br.rounds.length + ',minmax(225px,1fr));">';
+  br.rounds.forEach(function (rnd, ri) {
+    h += '<div><div class="so2tv-round-title"><span>' + esc(rnd.name) + '</span><span>' + rnd.matches.length + ' ' + L('matchN').toLowerCase() + '.</span></div>';
+    rnd.matches.forEach(function (m, mi) {
+      var stTxt = m.winner ? '<span style="color:var(--p-green);">' + L('done') + '</span>' : m.screen_pending ? '<span style="color:var(--p-gold);">' + L('proofPending') + '</span>' : '<span>' + L('inGame') + '</span>';
+      h += '<div class="so2tv-match"><div class="so2tv-match-head"><span>' + L('matchN') + ' #' + (mi + 1) + '</span>' + stTxt + '</div>';
+      ['a', 'b'].forEach(function (side) {
+        var team = m[side] || L('waiting');
+        var real = team !== L('waiting') && team !== L('bye');
+        var win = real && m.winner === team;
+        var pObj = real ? parts.find(function (p) { return p.name === team; }) : null;
+        h += '<div class="so2tv-team ' + (win ? 'win' : real ? '' : 'ghost') + '"><span class="nm">' + (win ? '✓ ' : '') + esc(team) +
+          (pObj ? '<div class="idsub">' + L('idLabel') + ': ' + esc(pObj.so2_id || '—') + '</div>' : '') + '</span>';
+        if (m.proof_url && (m.proof_by === team || isAdmin())) h += '<button class="so2x-btn ghost xs" data-tv="img" data-url="' + esc(m.proof_url) + '">📸</button>';
+        var opp = side === 'a' ? m.b : m.a;
+        if (isAdmin() && real && opp && opp !== L('waiting') && opp !== L('bye') && !m.winner)
+          h += '<button class="so2x-btn xs" data-tv="credit" data-id="' + t.id + '" data-r="' + ri + '" data-m="' + mi + '" data-side="' + side + '">' + L('creditW') + '</button>';
+        h += '</div>';
+      });
+      h += '</div>';
+    });
+    h += '</div>';
+  });
+  return h + '</div></div>';
+}
+async function tvClick(e) {
+  var el = e.target.closest('[data-tv]');
+  if (!el) return;
+  var a = el.dataset.tv, id = el.dataset.id, t = id ? tvById(id) : null;
+  if (a === 'close') { tvClose(); return; }
+  if (a === 'tab') { tvState.tabMap[id] = el.dataset.tab; window.openTournamentsModal(tvState.tabMap); return; }
+  if (a === 'copy') {
+    var v = el.dataset.copy;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).catch(function () {});
+    toast(L('copied')); hap('ok'); return;
+  }
+  if (a === 'img') {
+    var url = el.dataset.url;
+    if (typeof window.openScreenModal === 'function') window.openScreenModal(url); else window.open(url, '_blank');
+    return;
+  }
+  if (a === 'create') {
+    var title = ($('#tvTitle') || {}).value || ''; title = title.trim();
+    if (!title) { toast(L('fTitle')); hap('warn'); return; }
+    el.disabled = true;
+    var ins = await db.from('tournaments').insert({
+      title: title, mode: $('#tvMode').value, max_slots: Number($('#tvSlots').value) || 8,
+      prize: ($('#tvPrize').value || '').trim() || '500 G', entry_fee: Math.max(0, Number($('#tvFee').value) || 0),
+      start_time: ($('#tvTime').value || '').trim() || '—', status: 'open', participants: []
+    });
+    el.disabled = false;
+    if (ins.error) { toast(L('errLoad') + ': ' + ins.error.message); hap('err'); return; }
+    hap('ok'); toast(L('created')); window.openTournamentsModal(tvState.tabMap); return;
+  }
+  if (!t) return;
+  var parts = tvParts(t);
+  if (a === 'register') {
+    var my = me(); if (!my) return;
+    var nm = ($('#tvName_' + id) || {}).value || ''; nm = nm.trim();
+    var cid = ($('#tvId_' + id) || {}).value || ''; cid = cid.trim();
+    var rs = ($('#tvRoster_' + id) || {}).value || ''; rs = rs.trim();
+    if (!nm || !cid) { toast(L('fillNameId')); hap('warn'); return; }
+    if (t.mode !== '1v1' && !rs) { toast(L('fillRoster')); hap('warn'); return; }
+    if (parts.some(function (p) { return p.name.toLowerCase() === nm.toLowerCase(); })) nm += ' (' + (my.username || my.tg_id) + ')';
+    el.disabled = true;
+    try {
+      if (Number(t.entry_fee) > 0) {
+        var fr = await db.from('players').select('*').eq('tg_id', my.tg_id).maybeSingle();
+        var gc = goldCol(fr.data); var bal = Number((fr.data && fr.data[gc]) || 0);
+        if (bal < Number(t.entry_fee)) { el.disabled = false; toast(L('needGold', { n: t.entry_fee })); hap('warn'); return; }
+        var nb = Number((bal - Number(t.entry_fee)).toFixed(2));
+        var up = {}; up[gc] = nb;
+        await db.from('players').update(up).eq('tg_id', my.tg_id);
+        my[gc] = nb; if (gc === 'gold') my.gold_balance = nb; else my.gold = nb;
+        if (typeof applyPlayerCosmetics === 'function') applyPlayerCosmetics(my);
+      }
+      var entry = { tg_id: my.tg_id, name: nm, captain: my.username || String(my.tg_id), so2_id: cid, roster: rs };
+      var rr = await db.from('tournaments').update({ participants: parts.concat([entry]) }).eq('id', id);
+      if (rr.error) throw rr.error;
+      hap('ok'); toast(L('entryOk')); window.openTournamentsModal(tvState.tabMap);
+    } catch (err) { el.disabled = false; toast(L('errReg')); hap('err'); }
+    return;
+  }
+  if (a === 'withdraw') {
+    var my2 = me(); if (!my2) return;
+    await db.from('tournaments').update({ participants: parts.filter(function (p) { return String(p.tg_id) !== String(my2.tg_id); }) }).eq('id', id);
+    toast(L('withdrew')); window.openTournamentsModal(tvState.tabMap); return;
+  }
+  if (a === 'start') {
+    if (parts.length < 2) { toast(L('need2')); hap('warn'); return; }
+    el.disabled = true;
+    var nb2 = tvBuildBracket(parts);
+    (nb2.rounds[0] ? nb2.rounds[0].matches : []).forEach(function (m) {
+      var p1 = parts.find(function (p) { return p.name === m.a; });
+      var p2 = parts.find(function (p) { return p.name === m.b; });
+      if (p1 && p2 && p1.tg_id && p2.tg_id) {
+        notify(p1.tg_id, '🏆 ' + t.title + ' · ' + L('vs') + ' ' + p2.name + ' · ' + L('idLabel') + ': ' + (p2.so2_id || '—'));
+        notify(p2.tg_id, '🏆 ' + t.title + ' · ' + L('vs') + ' ' + p1.name + ' · ' + L('idLabel') + ': ' + (p1.so2_id || '—'));
+      } else if (p1 && p1.tg_id) notify(p1.tg_id, '🏆 ' + t.title + ' · ' + L('bye'));
+    });
+    await db.from('tournaments').update({ status: 'live', bracket: nb2 }).eq('id', id);
+    hap('ok'); toast(L('started')); window.openTournamentsModal(tvState.tabMap); return;
+  }
+  if (a === 'del') {
+    if (el.dataset.armed !== '1') {
+      el.dataset.armed = '1'; el.textContent = L('confirmDel');
+      setTimeout(function () { if (el.isConnected) { el.dataset.armed = '0'; el.textContent = L('del'); } }, 3000);
+      hap('warn'); return;
+    }
+    await db.from('tournaments').delete().eq('id', id);
+    toast(L('deleted')); window.openTournamentsModal(tvState.tabMap); return;
+  }
+  if (a === 'credit') {
+    var br = tvBracket(t); if (!br) return;
+    var ri = Number(el.dataset.r), mi = Number(el.dataset.m), side = el.dataset.side;
+    var m = br.rounds[ri].matches[mi]; var team = m[side];
+    m.winner = team; m.screen_pending = false;
+    if (br.rounds[ri + 1]) { var nx = br.rounds[ri + 1].matches[Math.floor(mi / 2)]; if (mi % 2 === 0) nx.a = team; else nx.b = team; }
+    var fin = ri === br.rounds.length - 1;
+    await db.from('tournaments').update({ bracket: br, status: fin ? 'finished' : 'live' }).eq('id', id);
+    hap('ok'); toast(L('winCredited', { n: team })); window.openTournamentsModal(tvState.tabMap); return;
+  }
+  if (a === 'pay') {
+    var br2 = tvBracket(t); var ch = tvChamp(t); if (!br2 || !ch) return;
+    var wObj = parts.find(function (p) { return p.name === ch; });
+    if (!wObj || !wObj.tg_id) { toast(L('noWinnerId')); hap('err'); return; }
+    var amt = Number(String(t.prize || '').replace(/\s+/g, '').replace(',', '.').match(/\d+(\.\d+)?/)[0] || 0);
+    if (!amt) { toast(L('noAmount')); hap('warn'); return; }
+    el.disabled = true; el.textContent = L('paying');
+    try {
+      var pr = await db.from('players').select('*').eq('tg_id', wObj.tg_id).maybeSingle();
+      var gc2 = goldCol(pr.data); var ng = Number((Number((pr.data && pr.data[gc2]) || 0) + amt).toFixed(2));
+      var gu = {}; gu[gc2] = ng;
+      await db.from('players').update(gu).eq('tg_id', wObj.tg_id);
+      br2.prize_paid = true;
+      await db.from('tournaments').update({ bracket: br2 }).eq('id', id);
+      notify(wObj.tg_id, '🏆 ' + t.title + ' · +' + amt + ' G');
+      var my3 = me(); if (my3 && String(my3.tg_id) === String(wObj.tg_id)) { my3[gc2] = ng; my3.gold_balance = ng; if (typeof applyPlayerCosmetics === 'function') applyPlayerCosmetics(my3); }
+      hap('ok'); toast(L('prizePaid', { n: amt })); window.openTournamentsModal(tvState.tabMap);
+    } catch (err) { el.disabled = false; el.textContent = L('payPrize'); toast(L('errPay')); hap('err'); }
+    return;
+  }
+  if (a === 'proof') {
+    var my4 = me(); if (!my4) return;
+    var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none';
+    document.body.appendChild(fi);
+    fi.onchange = async function () {
+      var file = fi.files && fi.files[0]; fi.remove(); if (!file) return;
+      el.disabled = true; var old = el.textContent; el.textContent = L('sending');
+      try {
+        var ext = (file.name.split('.').pop() || 'jpg');
+        var path = 'proof_' + id + '_' + my4.tg_id + '_' + Date.now() + '.' + ext;
+        var up2 = await db.storage.from('screenshots').upload(path, file);
+        if (up2.error) throw up2.error;
+        var pub = db.storage.from('screenshots').getPublicUrl(path).data.publicUrl;
+        var br3 = tvBracket(t); var rn = el.dataset.r, mn = el.dataset.m;
+        br3.rounds.forEach(function (r) { if (r.name !== rn) return; r.matches.forEach(function (m) { if (m.a === mn || m.b === mn) { m.screen_pending = true; m.proof_by = mn; m.proof_url = pub; } }); });
+        await db.from('tournaments').update({ bracket: br3 }).eq('id', id);
+        notify('5103437645', '📸 ' + L('proofFor') + ' · ' + t.title + ' · ' + mn + ' · ' + pub);
+        hap('ok'); toast(L('proofSent')); window.openTournamentsModal(tvState.tabMap);
+      } catch (err) { el.disabled = false; el.textContent = old; toast(L('errLoad') + ': ' + (err.message || '')); hap('err'); }
+    };
+    fi.click(); return;
+  }
+}
+
+/* ---------- periodic decoration + region sync ---------- */
+var lastLang = LANG();
+setInterval(function () {
+  decorateLeaderboard(); decorateProfile(); decorateAdminPanel();
+  if (LANG() !== lastLang) {
+    lastLang = LANG();
+    if ($('#so2tvOverlay')) window.openTournamentsModal(tvState.tabMap);
+    if ($('#so2peOverlay')) peClose();
+  }
+}, 900);
+
+})();
+</script>
 </body>
 </html>
