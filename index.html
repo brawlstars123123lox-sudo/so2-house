@@ -6672,5 +6672,234 @@ setInterval(function () {
 
 })();
 </script>
+  <script>
+/* =====================================================================
+   SO2 HOUSE • MONO FIX v3
+   — фикс кнопки «Турниры» (overlay больше не ломается stacking-правилом)
+   — без смайлика у турнира, стальные SVG-иконки шагов
+   — палитра интерфейса: серый / белый / чёрный
+   ===================================================================== */
+(function () {
+'use strict';
+if (window.__so2MonoFix) return; window.__so2MonoFix = true;
+
+var LANG = function () { var r = localStorage.getItem('so2_region') || 'ru'; return r === 'pl' ? 'pl' : r === 'us' ? 'en' : 'ru'; };
+var TT = {
+  ru: { btn: 'Турниры', title: 'Турниры и кубки' },
+  pl: { btn: 'Turnieje', title: 'Turnieje i puchary' },
+  en: { btn: 'Tournaments', title: 'Tournaments & cups' }
+};
+var T = function (k) { return (TT[LANG()] || TT.ru)[k] || TT.ru[k] || k; };
+
+/* ---------- монохромная дизайн-система + фиксы позиционирования ---------- */
+var st = document.createElement('style');
+st.id = 'so2MonoFix';
+st.textContent = `
+:root{
+  --m-bg:#0b0c0f; --m-s1:#16181d; --m-s2:#1c1f25; --m-s3:#2a2f38;
+  --m-line:rgba(255,255,255,.08); --m-line2:rgba(255,255,255,.16);
+  --m-tx:#f2f3f5; --m-mut:#9aa1ac; --m-dim:#646b76;
+  --m-steel:linear-gradient(180deg,#f4f6f8 0%,#c9cfd8 100%); --m-ink:#0e1013;
+}
+html{scrollbar-color:#3a4048 #0b0c0f;scrollbar-width:thin}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:#0b0c0f}
+::-webkit-scrollbar-thumb{background:#3a4048;border-radius:99px;border:2px solid #0b0c0f}
+::-webkit-scrollbar-thumb:hover{background:#6b7280}
+html,body{background:var(--m-bg)!important;color:var(--m-tx)!important}
+#so2GridBg{background:radial-gradient(circle at 50% 22%,#23272e 0%,#14161b 48%,#0a0b0e 100%)!important}
+#so2GridBg::after{background:radial-gradient(circle at 50% 45%,rgba(226,232,240,.10) 0%,rgba(148,163,184,.04) 32%,transparent 62%)!important}
+
+/* КРИТИЧЕСКИЙ ФИКС: оверлеи были position:relative из-за body>*:not(#so2GridBg) */
+#so2tvOverlay{position:fixed!important;inset:0!important;z-index:1460!important;overflow-y:auto!important;background:rgba(6,7,10,.92)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+#so2peOverlay{position:fixed!important;inset:0!important;z-index:1500!important;overflow-y:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(5,6,9,.86)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+#imgModal,#caseModal{position:fixed!important;inset:0!important;z-index:1600!important}
+#banScreen{position:fixed!important;inset:0!important;z-index:1700!important}
+
+.card:not([style*="background-image"]),[class*="card"]:not([style*="background-image"]),
+.fi-mr-box,#fiSeasonBanner,#fiDailyQuests,.so2-s-topcard,.so2-s-catrow,.shop-hero-card,.shop-item-card,.shop-cat-row,.friend-row,.stat-cell,.online-cell,.party-slot,.modal-bg .card{
+  background:linear-gradient(165deg,#191c22,#121419)!important;
+  border:1px solid var(--m-line)!important;border-radius:16px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 12px 30px rgba(0,0,0,.45)!important;
+}
+.btn:not(.win):not(.lose):not(.copy),.fi-play,.so2x-btn:not(.red):not(.ghost),.so2tv-btn,.chat-send{
+  background:var(--m-steel)!important;color:var(--m-ink)!important;border:1px solid rgba(255,255,255,.5)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 18px rgba(0,0,0,.35)!important;text-shadow:none!important;
+}
+.btn:not(.win):not(.lose):not(.copy):hover,.fi-play:hover,.so2x-btn:not(.red):not(.ghost):hover{filter:brightness(1.06)}
+.btn.copy,.so2x-btn.ghost{background:var(--m-s2)!important;border:1px solid var(--m-line2)!important;color:var(--m-tx)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}
+.so2x-btn.red{background:rgba(244,65,95,.16)!important;border:1px solid rgba(244,65,95,.4)!important;color:#ff9fae!important;box-shadow:none!important}
+.btn.searching{background:var(--m-s2)!important;border:1px solid rgba(255,255,255,.4)!important;color:#fff!important;animation:so2MonoPulse 1.6s infinite ease-in-out!important}
+@keyframes so2MonoPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.25)}50%{box-shadow:0 0 20px 4px rgba(255,255,255,.12)}}
+.mode-tab{color:var(--m-dim)!important}
+.mode-tab.active{background:var(--m-s3)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important}
+.gold-pill,#so2RegionBtn{background:var(--m-s1)!important;border:1px solid var(--m-line2)!important;color:var(--m-tx)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important}
+#topGoldBalance{color:var(--m-tx)!important}
+.so2reg-opt.active{background:rgba(255,255,255,.09)!important}
+.so2reg-check{color:#fff!important}
+#faceitSidebar{background:rgba(13,15,19,.94)!important;border-right:1px solid var(--m-line)!important}
+#faceitSidebar .fi-item{color:var(--m-mut)!important}
+#faceitSidebar .fi-item:hover{background:rgba(255,255,255,.05)!important;color:#fff!important}
+#faceitSidebar .fi-item.active{background:rgba(255,255,255,.09)!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important}
+#fiTourneyBtn:hover{background:rgba(255,255,255,.07)!important}
+input,select,textarea,.input-box,.chat-input,.so2x-inp,.so2pe-inp{background:#0c0d11!important;border:1px solid var(--m-line2)!important;color:var(--m-tx)!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)!important}
+input:focus,select:focus,textarea:focus,.so2x-inp:focus,.so2pe-inp:focus{border-color:rgba(255,255,255,.35)!important;box-shadow:0 0 0 3px rgba(255,255,255,.07)!important}
+input::placeholder,textarea::placeholder{color:var(--m-dim)!important}
+.leader-row{background:rgba(22,24,29,.7)!important;border:1px solid var(--m-line)!important}
+.leader-row:hover{border-color:rgba(255,255,255,.28)!important}
+.leader-row:nth-child(1){background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(22,24,29,.7))!important;border-color:rgba(255,255,255,.28)!important}
+.leader-row:nth-child(2){background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(22,24,29,.7))!important;border-color:rgba(255,255,255,.2)!important}
+.leader-row:nth-child(3){background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(22,24,29,.7))!important;border-color:rgba(255,255,255,.16)!important}
+.prize-banner{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.14)!important}
+.prize-cell{background:rgba(0,0,0,.35)!important}
+.elo-prog-fill{background:linear-gradient(90deg,#8b929c,#f2f3f5)!important}
+#matchTitle,#profElo,#eloNeedText,#statKd,#statWinrate,#statStreak,#statMatches,#caseResultText,#caseModal h3{color:var(--m-tx)!important}
+#matchTimer,#pickedMapBanner{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.18)!important;color:var(--m-tx)!important}
+#opponentSo2Id{color:#cfd4db!important}
+.file-label{border-color:rgba(255,255,255,.3)!important;color:#cfd4db!important;background:rgba(255,255,255,.04)!important}
+.msg-mine{background:#e8eaee!important;color:var(--m-ink)!important}
+.roulette-window{border-color:rgba(255,255,255,.25)!important}
+.roulette-pin{background:#f2f3f5!important}
+.avatar-edit-badge{background:#e8eaee!important;color:var(--m-ink)!important;border-color:#0b0c0f!important}
+.prof-big-avatar{box-shadow:0 0 18px rgba(255,255,255,.12)!important}
+.fi-mr-box{border-color:rgba(255,255,255,.14)!important}
+.fi-3col-center{border-color:rgba(255,255,255,.16)!important}
+.fi-3col-player{border-color:rgba(255,255,255,.16)!important}
+.so2-toast{background:rgba(19,21,26,.97)!important;border-color:rgba(255,255,255,.14)!important;border-left:3px solid #e8eaee!important}
+.so2-toast::before{color:#cfd4db!important}
+.so2-ripple{background:radial-gradient(circle,rgba(255,255,255,.3),rgba(255,255,255,0) 70%)!important}
+
+/* турниры / редактор — сталь */
+.so2tv-eyebrow{color:var(--m-mut)!important}
+.so2tv-step i{background:rgba(255,255,255,.08)!important;border:1px solid var(--m-line2)!important;color:#e8eaee!important}
+.so2tv-step i svg{width:14px;height:14px;display:block}
+.so2tv-card,.so2x-card{background:linear-gradient(165deg,#1a1d23,#121419)!important;border-color:var(--m-line)!important}
+.so2tv-chip{background:var(--m-s2)!important;border-color:var(--m-line2)!important;color:var(--m-tx)!important}
+.so2tv-info{background:rgba(11,12,16,.7)!important;border-color:var(--m-line)!important}
+.so2tv-info .v.gold{color:var(--m-tx)!important}
+.so2tv-prog i{background:linear-gradient(90deg,#8b929c,#f2f3f5)!important}
+.so2tv-tab{background:rgba(11,12,16,.6)!important;border-color:var(--m-line)!important;color:var(--m-mut)!important}
+.so2tv-tab.active{background:var(--m-s3)!important;border-color:rgba(255,255,255,.2)!important;color:#fff!important}
+.so2tv-match-banner{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.16)!important}
+.so2tv-match-banner .eyebrow{color:#cfd4db!important}
+.so2tv-prow{background:rgba(11,12,16,.65)!important;border-color:var(--m-line)!important}
+.so2tv-prow.mine{border-color:rgba(255,255,255,.3)!important;background:rgba(255,255,255,.06)!important}
+.so2tv-pid b{color:var(--m-tx)!important}
+.so2tv-form,.so2tv-empty,.so2tv-bracket{background:rgba(11,12,16,.6)!important;border-color:var(--m-line)!important}
+.so2tv-match{background:rgba(24,26,32,.85)!important;border-color:var(--m-line)!important}
+.so2tv-team{background:rgba(10,11,15,.7)!important;border-color:var(--m-line)!important}
+.so2tv-champ{background:linear-gradient(90deg,rgba(255,255,255,.12),rgba(255,255,255,.03))!important;border-color:rgba(255,255,255,.25)!important}
+.so2tv-champ .k{color:#cfd4db!important}
+.so2tv-bigempty svg{color:#cfd4db!important}
+.so2tv-create{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.14)!important}
+.so2tv-create summary{color:#e8eaee!important}
+.so2tv-admbar{border-color:var(--m-line)!important}
+.so2pe-head{background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(28,31,37,.6))!important;border-color:rgba(255,255,255,.16)!important}
+.so2pe-stat,.so2pe-prow{background:rgba(13,14,18,.7)!important;border-color:var(--m-line)!important}
+.so2pe-prow:hover{border-color:rgba(255,255,255,.3)!important}
+.so2pe-step{background:var(--m-s2)!important;border-color:var(--m-line2)!important}
+.so2pe-step:hover{border-color:rgba(255,255,255,.4)!important;color:#fff!important}
+.so2pe-chip{background:var(--m-s2)!important;border-color:var(--m-line)!important;color:var(--m-mut)!important}
+.so2pe-chip:hover{color:#fff!important;border-color:rgba(255,255,255,.35)!important}
+.so2pe-kd{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.16)!important;color:#cfd4db!important}
+.so2pe-rowbtn{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.25)!important;color:#e8eaee!important}
+.so2pe-openbtn,.so2pe-adminbtn{background:var(--m-steel)!important;color:var(--m-ink)!important}
+.so2x-x:hover{color:#fff!important;border-color:var(--m-line2)!important}
+@media(prefers-reduced-motion:reduce){.btn.searching{animation:none!important}}
+`;
+document.head.appendChild(st);
+
+/* ---------- инлайновый фикс оверлеев (страховка поверх CSS) ---------- */
+function fixOverlays() {
+  [['so2tvOverlay', '1460'], ['so2peOverlay', '1500']].forEach(function (p) {
+    var o = document.getElementById(p[0]);
+    if (!o) return;
+    o.style.setProperty('position', 'fixed', 'important');
+    o.style.setProperty('inset', '0', 'important');
+    o.style.setProperty('z-index', p[1], 'important');
+    o.style.setProperty('overflow-y', 'auto', 'important');
+  });
+}
+new MutationObserver(fixOverlays).observe(document.body, { childList: true });
+fixOverlays();
+
+/* ---------- стальные иконки шагов вместо эмодзи ---------- */
+var ICO = {
+  reg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1 1.3-1.8 3-1.8s3 .8 3 1.8-1.3 1.7-3 2-3 1-3 2 1.3 1.8 3 1.8 3-.8 3-1.8"/></svg>'
+};
+function polishTourney() {
+  var o = document.getElementById('so2tvOverlay');
+  if (!o) return;
+  var h = o.querySelector('.so2tv-h1');
+  if (h) h.textContent = T('title');
+  var keys = ['reg', 'play', 'cam', 'coin'];
+  o.querySelectorAll('.so2tv-step i').forEach(function (el, i) { el.innerHTML = ICO[keys[i]] || ''; });
+  var cv = o.querySelector('.so2tv-champ .v');
+  if (cv) cv.textContent = cv.textContent.replace(/^🏆\s*/, '');
+}
+
+/* ---------- обёртка открытия турниров: фикс + чистка + защита от ошибок ---------- */
+var origOpen = window.openTournamentsModal;
+if (typeof origOpen === 'function') {
+  window.openTournamentsModal = async function (map) {
+    try { await origOpen(map); }
+    catch (e) { if (window.showToast) window.showToast('Ошибка: ' + (e && e.message ? e.message : e)); }
+    fixOverlays();
+    polishTourney();
+  };
+}
+
+/* ---------- кнопка в сайдбаре: без смайлика, рабочий клик ---------- */
+function fixBtn() {
+  var b = document.getElementById('fiTourneyBtn');
+  if (!b) return;
+  var want = T('btn');
+  if (b.dataset.monoLabel !== want) { b.dataset.monoLabel = want; b.textContent = want; }
+  if (!b.dataset.monoBound) {
+    b.dataset.monoBound = '1';
+    b.onclick = function (e) {
+      e.preventDefault();
+      var sb = document.getElementById('faceitSidebar'); if (sb) sb.classList.remove('open');
+      var bd = document.getElementById('fiBackdrop'); if (bd) bd.classList.remove('open');
+      if (typeof window.openTournamentsModal === 'function') window.openTournamentsModal();
+    };
+  }
+}
+
+/* ---------- заметаем оранжевые/золотые инлайн-стили в модалках и вкладках ---------- */
+var ORANGE = /255,\s*85,\s*0|255,\s*107,\s*34|255,\s*119,\s*(34|51)|ff5500|ff6b22|ff7722|ff7733/i;
+var GOLD = /250,\s*204,\s*21|facc15|234,\s*179,\s*8|eab308/i;
+function sweep() {
+  ['clanModal', 'so2SettingsModal', 'welcomeRegModal', 'tabPlay', 'tabLadder', 'tabFriends', 'tabShop', 'tabProfile', 'so2tvOverlay', 'so2peOverlay'].forEach(function (id) {
+    var r = document.getElementById(id);
+    if (!r || r.style.display === 'none') return;
+    r.querySelectorAll('button,div,span,b,input,h2,h3').forEach(function (el) {
+      var s = el.style; if (!s || !s.cssText) return;
+      var css = s.cssText;
+      if (!ORANGE.test(css) && !GOLD.test(css)) return;
+      var tiny = el.offsetWidth > 0 && el.offsetWidth <= 22 && el.offsetHeight <= 22;
+      var bg = s.background || '';
+      if (ORANGE.test(bg) || GOLD.test(bg)) {
+        if (/rgba\(/.test(bg) && !/gradient/.test(bg)) {
+          s.setProperty('background', 'rgba(255,255,255,0.06)', 'important');
+          s.setProperty('color', '#f2f3f5', 'important');
+        } else if (!tiny) {
+          s.setProperty('background', 'linear-gradient(180deg,#f4f6f8,#c9cfd8)', 'important');
+          s.setProperty('color', '#0e1013', 'important');
+        }
+      }
+      if (s.color && (ORANGE.test(s.color) || GOLD.test(s.color))) s.setProperty('color', '#f2f3f5', 'important');
+      if (s.borderColor && ORANGE.test(s.borderColor)) s.setProperty('border-color', 'rgba(255,255,255,0.35)', 'important');
+    });
+  });
+}
+
+setInterval(function () { fixBtn(); fixOverlays(); sweep(); }, 900);
+fixBtn();
+})();
+</script>
 </body>
 </html>
